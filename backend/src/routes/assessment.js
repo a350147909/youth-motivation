@@ -21,6 +21,9 @@ router.post('/assessments', [
   body('answers').isObject().withMessage('answers必须是对象')
 ], assessmentController.submitAssessment);
 
+// 获取历史测评记录 (MUST be before /:id to avoid "history" matching as id param)
+router.get('/assessments/history', validateVisitorToken, assessmentController.getAssessmentHistory);
+
 // 获取测评结果
 router.get('/assessments/:id', validateVisitorToken, assessmentController.getAssessment);
 
@@ -30,9 +33,6 @@ router.post('/auth-codes/validate', [
   body('code').notEmpty().withMessage('授权码不能为空'),
   body('assessmentId').notEmpty().withMessage('测评ID不能为空')
 ], assessmentController.validateAuthCode);
-
-// 获取历史测评记录
-router.get('/assessments/history', validateVisitorToken, assessmentController.getAssessmentHistory);
 
 // 查询同设备上另一版本的测评记录
 router.get('/assessments/:id/sibling', validateVisitorToken, assessmentController.getSiblingAssessment);
