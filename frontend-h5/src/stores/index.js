@@ -43,7 +43,7 @@ export const useAssessmentStore = defineStore('assessment', {
     },
 
     setAnswer(questionNo, answer) {
-      this.answers[questionNo] = answer
+      this.answers = { ...this.answers, [questionNo]: answer }
     },
 
     nextQuestion() {
