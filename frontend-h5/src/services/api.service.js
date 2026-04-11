@@ -1,0 +1,59 @@
+import axios from 'axios'
+
+const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
+
+const api = axios.create({
+  baseURL: API_BASE,
+  timeout: 10000,
+  headers: { 'Content-Type': 'application/json' }
+})
+
+// Request interceptor - add token
+api.interceptors.request.use(config => {
+  const token = localStorage.getItem('visitorToken')
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+// Response interceptor - error handling
+api.interceptors.response.use(
+  response => response,
+  error => {
+    const { response } = error
+    if (response) {
+      const errorMessages = {
+        400: '请求参数错误',
+        401: '未授权，请重新认证',
+        404: '资源不存在',
+        409: '资源冲突',
+        429: '操作过于频繁，请稍后再试',
+        500: '服务器内部错误'
+      }
+      error.message = errorMessages[response.status] || error.message
+    }
+    return Promise.reject(error)
+  }
+)
+
+export const authService = {
+  deviceAuth: (visitorId) => api.post('/auth/device', { visitorId }),
+  validateAuthCode: (code, assessmentId) =>
+    api.post('/auth-codes/validate', { code, assessmentId })
+}
+
+export const assessmentService = {
+  getQuestions: (version) => api.get(`/questions/${version}`),
+  submitAssessment: (version, answers) =>
+    api.post('/assessments', { version, answers }),
+  getAssessment: (id) => api.get(`/assessments/${id}`),
+  getHistory: () => api.get('/assessments/history'),
+  getSiblingAssessment: (id) => api.get(`/assessments/${id}/sibling`),
+  canUnlockCombo: (id) => api.get(`/assessments/${id}/can-unlock-combo`),
+  getComboReport: (id) => api.get(`/assessments/${id}/combo-report`),
+  generateShareImage: (id, type = 'single') =>
+    api.post(`/assessments/${id}/share-image`, { type })
+}
+
+export default api

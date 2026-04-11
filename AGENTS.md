@@ -1,0 +1,93 @@
+# 少年学习动力觉醒测评系统 - 知识库
+
+**Generated:** 2026-04-11
+**Type:** Multi-app monorepo (3 independent apps, no workspace tool)
+
+## OVERVIEW
+Youth Learning Motivation Assessment System. 3 independent apps sharing no code, communicating via HTTP to Express backend. Stack: Vue3+Vite+Pinia (frontends), Express+Sequelize+MySQL (backend).
+
+## STRUCTURE
+```
+youth-assessment/
+├── admin-dashboard/     # Vue3 admin (Element Plus) → :3002
+├── backend/            # Express API (CommonJS) → :3000
+├── database/           # MySQL schema.sql + seeds/
+├── docker/             # docker-compose.yml + nginx.conf
+├── docs/               # API spec, deployment manual, requirements
+└── frontend-h5/        # Vue3 H5 mobile (Pinia) → :3001
+```
+
+## WHERE TO LOOK
+| Task | Location | Notes |
+|------|----------|-------|
+| Add API endpoint | backend/src/routes/ | + backend/src/controllers/ |
+| Fix admin UI | admin-dashboard/src/views/ | |
+| Fix H5 UI | frontend-h5/src/views/ | |
+| Change scoring | backend/src/utils/helpers.js | calculateChild/Teen/ParentResult |
+| Add question | database/seeds/seed.sql | + seed.js |
+| Change report text | backend/src/data/reports.js | 9 report types |
+| Modify auth/JWT | backend/src/middleware/auth.js | validateAdminToken |
+| Config env vars | backend/src/config/index.js | JWT_SECRET, DB creds, CORS |
+| Data retention | backend/src/services/dataRetention.js | Scheduled cleanup |
+
+## CODE MAP
+| Component | Location | Role |
+|-----------|----------|------|
+| Express app | backend/src/app.js | Entry, middleware, routes, DB sync, cron |
+| Admin routes | backend/src/routes/admin.js | JWT-protected `/api/v1/admin/*` |
+| Assessment routes | backend/src/routes/assessment.js | Public `/api/v1/assessment/*` |
+| Scoring logic | backend/src/utils/helpers.js | 3 version-specific functions |
+| Report content | backend/src/data/reports.js | 9 report types |
+| Sequelize models | backend/src/models/index.js | Model definitions + associations |
+| Rate limiter | backend/src/middleware/rateLimit.js | 60 req/min on /api/ |
+
+## CONVENTIONS (THIS PROJECT)
+- Backend: CommonJS (`require`/`module.exports`), frontends: ESM (`import`/`export`)
+- API response: `{ code, message, data }` via `formatResponse()` — code 0 = success
+- Route auth: `validateAdminToken` middleware on `/admin/*`
+- Frontend alias: `@` → `src/`
+- Naming: camelCase JS files, PascalCase .vue files, kebab-case route paths
+- No monorepo tool (no pnpm workspaces, lerna, etc.) — apps fully independent
+- No shared packages between apps — duplicated deps (vue, pinia, axios) per app
+
+## ANTI-PATTERNS (THIS PROJECT)
+- NO eslint/prettier — not configured anywhere
+- Backend Dockerfile: single-stage (frontends use multi-stage)
+- No CI/CD — manual deployment only (`docker-compose up -d --build`)
+- JWT_SECRET defaults to placeholder `'your-secret-key-change-in-production'`
+- Admin default creds: admin/admin123
+- No HTTPS in dev (CORS_ORIGIN must match exactly)
+- README references scripts/setup.sh and scripts/deploy.sh that don't exist on disk
+
+## TESTING
+| App | Framework | Runner | Files | Coverage |
+|-----|-----------|--------|-------|----------|
+| backend | Jest + Supertest | `npm test` | 8 files (~1700 lines) | 95% threshold |
+| frontend-h5 | Vitest + Vue Test Utils + axios-mock-adapter | `npm run test` | 6 files (~600 lines) | None |
+| admin-dashboard | **NONE** | — | 0 | — |
+
+## COMMANDS
+```bash
+# Development
+cd backend && npm run dev        # API on :3000
+cd frontend-h5 && npm run dev    # H5 on :3001
+cd admin-dashboard && npm run dev # Admin on :3002
+
+# Tests
+cd backend && npm test           # Jest
+cd frontend-h5 && npm run test   # Vitest run
+
+# Build
+cd frontend-h5 && npm run build
+cd admin-dashboard && npm run build
+
+# Docker
+cd docker && docker-compose up -d --build
+```
+
+## NOTES
+- Auth codes: E(child), T(teen), P(parent), C(combo)
+- Scoring: Q4/Q5 special rules in child version; teen A=1/B=2/C=3; parent 8 scoring questions
+- Rate limit: 60 req/min on /api/
+- Test describe blocks use Chinese labels (e.g., `'计分逻辑测试'`)
+- 3 assessment themes: child=#FF8C42 (活力橙), teen=#4A90D9 (电光蓝), parent=#2C3E50 (深海蓝)

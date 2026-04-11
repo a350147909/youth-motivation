@@ -1,0 +1,92 @@
+const { Assessment, User, AuditLog } = require('../models');
+const { Op } = require('sequelize');
+const config = require('../config');
+
+const LOGICAL_DELETE_DAYS = config.assessment.anonymousRetentionDays || 30;
+const PHYSICAL_DELETE_DAYS = 90;
+const AUDIT_RETENTION_YEARS = 2;
+
+async function logicalDeleteExpired() {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - LOGICAL_DELETE_DAYS);
+
+  const [count] = await Assessment.update(
+    { isDeleted: true, updatedAt: new Date() },
+    {
+      where: {
+        isDeleted: false,
+        createdAt: { [Op.lt]: cutoff }
+      }
+    }
+  );
+
+  return { logicalDeleted: count, cutoff };
+}
+
+async function physicalDeleteExpired() {
+  const cutoff = new Date();
+  cutoff.setDate(cutoff.getDate() - PHYSICAL_DELETE_DAYS);
+
+  const count = await Assessment.destroy({
+    where: {
+      isDeleted: true,
+      updatedAt: { [Op.lt]: cutoff }
+    }
+  });
+
+  return { physicalDeleted: count, cutoff };
+}
+
+async function cleanExpiredUsers() {
+  const assessmentCutOff = new Date();
+  assessmentCutOff.setDate(assessmentCutOff.getDate() - PHYSICAL_DELETE_DAYS);
+
+  const usersWithAssessments = await Assessment.findAll({
+    attributes: ['userId'],
+    where: { createdAt: { [Op.gte]: assessmentCutOff } },
+    group: ['userId'],
+    raw: true
+  });
+
+  const activeUserIds = usersWithAssessments.map(a => a.userId);
+
+  const count = await User.destroy({
+    where: {
+      id: { [Op.notIn]: activeUserIds.length > 0 ? activeUserIds : [0] },
+      lastActiveAt: { [Op.lt]: assessmentCutOff }
+    }
+  });
+
+  return { deletedUsers: count, cutoff: assessmentCutOff };
+}
+
+async function cleanExpiredAuditLogs() {
+  const cutoff = new Date();
+  cutoff.setFullYear(cutoff.getFullYear() - AUDIT_RETENTION_YEARS);
+
+  const count = await AuditLog.destroy({
+    where: { createdAt: { [Op.lt]: cutoff } }
+  });
+
+  return { deletedAuditLogs: count, cutoff };
+}
+
+async function runRetentionCleanup() {
+  const results = {};
+
+  results.logicalDelete = await logicalDeleteExpired();
+  results.physicalDelete = await physicalDeleteExpired();
+  results.userCleanup = await cleanExpiredUsers();
+  results.auditCleanup = await cleanExpiredAuditLogs();
+
+  console.log('[DataRetention] Cleanup completed:', JSON.stringify(results));
+  return results;
+}
+
+module.exports = {
+  logicalDeleteExpired,
+  physicalDeleteExpired,
+  cleanExpiredUsers,
+  cleanExpiredAuditLogs,
+  runRetentionCleanup
+};

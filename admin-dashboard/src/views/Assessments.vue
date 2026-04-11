@@ -1,0 +1,274 @@
+<template>
+  <div class="assessments">
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>测评管理</span>
+        </div>
+      </template>
+
+      <!-- 筛选区域 -->
+      <el-form :inline="true" :model="filters" class="filter-form">
+        <el-form-item label="版本">
+          <el-select v-model="filters.version" placeholder="选择版本" clearable @change="handleFilterChange">
+            <el-option label="儿童版" value="E" />
+            <el-option label="青少年版" value="T" />
+            <el-option label="家长版" value="P" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="类型">
+          <el-select v-model="filters.type" placeholder="选择类型" clearable @change="handleFilterChange">
+            <el-option label="任务驱动型" value="task_driven" />
+            <el-option label="兴趣驱动型" value="interest_driven" />
+            <el-option label="价值驱动型" value="value_driven" />
+            <el-option label="监工型" value="supervisor" />
+            <el-option label="悲情型" value="emotional" />
+            <el-option label="放任无力型" value="laissez_faire" />
+            <el-option label="教练支持型" value="coach" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="日期范围">
+          <el-date-picker
+            v-model="filters.dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            @change="handleFilterChange"
+          />
+        </el-form-item>
+        <el-form-item label="关键词">
+          <el-input
+            v-model="filters.keyword"
+            placeholder="搜索用户ID或访客ID"
+            clearable
+            @keyup.enter="handleFilterChange"
+            @clear="handleFilterChange"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleFilterChange">搜索</el-button>
+          <el-button @click="handleResetFilters">重置</el-button>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="success" @click="handleExport">导出Excel</el-button>
+        </el-form-item>
+      </el-form>
+
+      <el-table v-loading="loading" :data="assessments" style="width: 100%">
+        <el-table-column prop="id" label="测评ID" width="100" />
+        <el-table-column prop="userId" label="用户ID" width="100" />
+        <el-table-column prop="visitorId" label="访客ID" width="200" />
+        <el-table-column prop="versionName" label="版本" width="120" />
+        <el-table-column prop="typeName" label="类型" />
+        <el-table-column prop="score" label="得分" width="100" />
+        <el-table-column prop="authCode" label="授权码" width="150" />
+        <el-table-column prop="createdAt" label="测评时间" />
+        <el-table-column label="操作" width="200">
+          <template #default="{ row }">
+            <el-button type="primary" size="small" @click="handleView(row)">
+              查看
+            </el-button>
+            <el-button type="danger" size="small" @click="handleDelete(row)">
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-model:current-page="pagination.page"
+        v-model:page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next"
+        style="margin-top: 20px"
+        @size-change="fetchAssessments"
+        @current-change="fetchAssessments"
+      />
+    </el-card>
+
+    <el-dialog v-model="dialogVisible" title="测评详情" width="700px">
+      <el-descriptions v-if="currentAssessment" :column="2" border>
+        <el-descriptions-item label="测评ID">{{ currentAssessment.id }}</el-descriptions-item>
+        <el-descriptions-item label="用户ID">{{ currentAssessment.userId }}</el-descriptions-item>
+        <el-descriptions-item label="访客ID">{{ currentAssessment.visitorId }}</el-descriptions-item>
+        <el-descriptions-item label="版本">{{ currentAssessment.versionName }}</el-descriptions-item>
+        <el-descriptions-item label="类型">{{ currentAssessment.typeName }}</el-descriptions-item>
+        <el-descriptions-item label="类型编码">{{ currentAssessment.typeResult }}</el-descriptions-item>
+        <el-descriptions-item label="得分">{{ currentAssessment.score }}</el-descriptions-item>
+        <el-descriptions-item label="授权码">{{ currentAssessment.authCode || '未使用' }}</el-descriptions-item>
+        <el-descriptions-item label="测评时间">{{ currentAssessment.createdAt }}</el-descriptions-item>
+        <el-descriptions-item label="答案" :span="2">
+          <pre v-if="currentAssessment.answers" class="answers-json">{{ JSON.stringify(currentAssessment.answers, null, 2) }}</pre>
+          <span v-else>-</span>
+        </el-descriptions-item>
+      </el-descriptions>
+    </el-dialog>
+
+    <!-- 删除确认对话框 -->
+    <el-dialog v-model="deleteDialogVisible" title="删除确认" width="400px">
+      <el-form :model="deleteForm" label-width="80px">
+        <el-form-item label="管理员密码" required>
+          <el-input v-model="deleteForm.password" type="password" show-password placeholder="请输入密码确认删除" />
+        </el-form-item>
+        <el-form-item label="删除原因">
+          <el-input v-model="deleteForm.reason" type="textarea" :rows="2" placeholder="请输入删除原因（可选）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="deleteDialogVisible = false">取消</el-button>
+        <el-button type="danger" :loading="deleteLoading" @click="confirmDelete">确认删除</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import api from '@/api'
+
+const loading = ref(false)
+const assessments = ref([])
+const dialogVisible = ref(false)
+const deleteDialogVisible = ref(false)
+const currentAssessment = ref(null)
+const currentDeleteId = ref(null)
+const deleteLoading = ref(false)
+
+const pagination = reactive({
+  page: 1,
+  pageSize: 10,
+  total: 0
+})
+
+const filters = reactive({
+  version: '',
+  type: '',
+  keyword: '',
+  dateRange: null
+})
+
+const deleteForm = reactive({
+  password: '',
+  reason: ''
+})
+
+async function fetchAssessments() {
+  loading.value = true
+  try {
+    const params = {
+      page: pagination.page,
+      pageSize: pagination.pageSize,
+      version: filters.version || undefined,
+      type: filters.type || undefined,
+      keyword: filters.keyword || undefined
+    }
+    
+    if (filters.dateRange && filters.dateRange.length === 2) {
+      params.startDate = filters.dateRange[0]?.toISOString()
+      params.endDate = filters.dateRange[1]?.toISOString()
+    }
+    
+    const res = await api.getAssessments(params)
+    assessments.value = res.data || []
+    pagination.total = res.total || 0
+  } catch (e) {
+    // Error handled by interceptor
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleFilterChange() {
+  pagination.page = 1
+  fetchAssessments()
+}
+
+function handleResetFilters() {
+  filters.version = ''
+  filters.type = ''
+  filters.keyword = ''
+  filters.dateRange = null
+  handleFilterChange()
+}
+
+async function handleView(row) {
+  try {
+    const res = await api.getAssessment(row.id)
+    currentAssessment.value = res.data || row
+    dialogVisible.value = true
+  } catch (e) {
+    // Error handled by interceptor
+  }
+}
+
+function handleDelete(row) {
+  currentDeleteId.value = row.id
+  deleteForm.password = ''
+  deleteForm.reason = ''
+  deleteDialogVisible.value = true
+}
+
+async function confirmDelete() {
+  if (!deleteForm.password) {
+    ElMessage.error('请输入管理员密码')
+    return
+  }
+  
+  deleteLoading.value = true
+  try {
+    await api.deleteAssessment(currentDeleteId.value, {
+      password: deleteForm.password,
+      reason: deleteForm.reason
+    })
+    ElMessage.success('删除成功')
+    deleteDialogVisible.value = false
+    fetchAssessments()
+  } catch (e) {
+    // Error handled by interceptor
+  } finally {
+    deleteLoading.value = false
+  }
+}
+
+async function handleExport() {
+  try {
+    const params = {}
+    if (filters.version) params.version = filters.version
+    if (filters.type) params.type = filters.type
+    if (filters.dateRange && filters.dateRange.length === 2) {
+      params.startDate = filters.dateRange[0]?.toISOString()
+      params.endDate = filters.dateRange[1]?.toISOString()
+    }
+    
+    await api.exportAssessments(params)
+    ElMessage.success('导出成功')
+  } catch (e) {
+    // Error handled by interceptor
+  }
+}
+
+onMounted(fetchAssessments)
+</script>
+
+<style lang="scss" scoped>
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.filter-form {
+  margin-bottom: 20px;
+}
+
+.answers-json {
+  background-color: #f5f7fa;
+  padding: 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+</style>

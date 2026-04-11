@@ -1,0 +1,336 @@
+<template>
+  <div class="assessment-page" :class="version">
+    <div class="header">
+      <button class="back-btn" @click="goBack">← 返回</button>
+      <div class="progress-bar">
+        <div class="progress-fill" :style="{ width: progressPercent + '%' }"></div>
+      </div>
+      <span class="progress-text">{{ currentIndex + 1 }}/{{ questions.length }}</span>
+    </div>
+
+    <div class="content" v-if="currentQuestion">
+      <div class="illustration" v-if="version === 'child' && currentQuestion.illustration">
+        <img :src="getIllustrationUrl(currentQuestion.illustration)" :alt="currentQuestion.content">
+      </div>
+
+      <div class="question">
+        <h2>{{ currentQuestion.content }}</h2>
+      </div>
+
+      <div class="options">
+        <div
+          v-for="option in currentQuestion.options"
+          :key="option.label"
+          class="option"
+          :class="{ selected: answers[currentQuestion.questionNo] === option.label }"
+          @click="selectOption(option.label)"
+        >
+          <span class="option-label">{{ option.label }}</span>
+          <span class="option-text">{{ option.text }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <button 
+        class="btn-prev" 
+        v-if="currentIndex > 0"
+        @click="prevQuestion"
+      >
+        上一题
+      </button>
+      <button 
+        class="btn-next"
+        :disabled="!answers[currentQuestion?.questionNo]"
+        @click="nextOrSubmit"
+      >
+        {{ isLast ? '完成测评' : '下一题' }}
+      </button>
+    </div>
+
+    <div class="loading" v-if="submitting">
+      <div class="spinner"></div>
+      <p>正在生成测评报告...</p>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAssessmentStore } from '../stores'
+import { saveProgress, loadProgress, clearProgress } from '../utils/storage'
+
+const route = useRoute()
+const router = useRouter()
+const store = useAssessmentStore()
+
+const version = computed(() => route.params.version)
+const questions = computed(() => store.questions)
+const answers = computed(() => store.answers)
+const currentIndex = computed(() => store.currentQuestionIndex)
+const currentQuestion = computed(() => store.currentQuestion)
+const isLast = computed(() => store.isLastQuestion)
+const progressPercent = computed(() => ((currentIndex.value + 1) / questions.value.length) * 100)
+
+const submitting = ref(false)
+
+onMounted(async () => {
+  await store.fetchQuestions(version.value)
+
+  const saved = loadProgress()
+  if (saved && saved.version === version.value) {
+    if (saved.answers && Object.keys(saved.answers).length > 0) {
+      const confirmed = confirm('检测到未完成的测评，是否继续？')
+      if (confirmed) {
+        store.answers = saved.answers
+        store.currentQuestionIndex = saved.currentIndex || 0
+      }
+    }
+  }
+})
+
+const getIllustrationUrl = (filename) => {
+  return `/images/child/${filename}`
+}
+
+const selectOption = (label) => {
+  store.setAnswer(currentQuestion.value.questionNo, label)
+  saveProgress(version.value, store.answers, store.currentQuestionIndex)
+}
+
+const prevQuestion = () => {
+  store.prevQuestion()
+}
+
+const nextOrSubmit = async () => {
+  if (isLast.value) {
+    await submitAssessment()
+  } else {
+    store.nextQuestion()
+  }
+}
+
+const submitAssessment = async () => {
+  submitting.value = true
+  try {
+    const result = await store.submitAssessment()
+    clearProgress()
+    router.push(`/report/${result.assessmentId}`)
+  } catch (error) {
+    alert('提交失败，请重试')
+  } finally {
+    submitting.value = false
+  }
+}
+
+const goBack = () => {
+  router.push('/')
+}
+</script>
+
+<style lang="scss" scoped>
+.assessment-page {
+  min-height: 100vh;
+  background: #f5f5f5;
+  display: flex;
+  flex-direction: column;
+
+  &.child {
+    .progress-fill { background: #FF6B35; }
+    .option.selected { border-color: #FF6B35; background: #FFF3E0; }
+    .btn-next { background: #FF6B35; }
+  }
+
+  &.teen {
+    .progress-fill { background: #3B82F6; }
+    .option.selected { border-color: #3B82F6; background: #E3F2FD; }
+    .btn-next { background: #3B82F6; }
+  }
+
+  &.parent {
+    .progress-fill { background: #1E3A5F; }
+    .option.selected { border-color: #1E3A5F; background: #ECEFF1; }
+    .btn-next { background: #1E3A5F; }
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  padding: 16px;
+  background: white;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+
+  .back-btn {
+    background: none;
+    border: none;
+    font-size: 16px;
+    color: #666;
+    cursor: pointer;
+    padding: 8px;
+  }
+
+  .progress-bar {
+    flex: 1;
+    height: 8px;
+    background: #e0e0e0;
+    border-radius: 4px;
+    margin: 0 16px;
+    overflow: hidden;
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+  }
+
+  .progress-text {
+    font-size: 14px;
+    color: #666;
+    min-width: 50px;
+    text-align: right;
+  }
+}
+
+.content {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+
+  .illustration {
+    text-align: center;
+    margin-bottom: 24px;
+
+    img {
+      max-width: 100%;
+      max-height: 250px;
+      border-radius: 12px;
+    }
+  }
+
+  .question {
+    margin-bottom: 24px;
+
+    h2 {
+      font-size: 18px;
+      line-height: 1.6;
+      color: #333;
+    }
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    .option {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      background: white;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+
+      &:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      }
+
+      .option-label {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #f0f0f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: bold;
+        margin-right: 12px;
+        flex-shrink: 0;
+      }
+
+      .option-text {
+        font-size: 15px;
+        line-height: 1.5;
+        color: #333;
+      }
+
+      &.selected {
+        .option-label {
+          background: currentColor;
+          color: white;
+        }
+      }
+    }
+  }
+}
+
+.footer {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+  background: white;
+  box-shadow: 0 -2px 8px rgba(0,0,0,0.1);
+
+  button {
+    flex: 1;
+    padding: 14px 24px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+
+    &.btn-prev {
+      background: #f0f0f0;
+      color: #666;
+    }
+
+    &.btn-next {
+      color: white;
+      font-weight: bold;
+
+      &:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+      }
+    }
+  }
+}
+
+.loading {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255,255,255,0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+
+  .spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #f0f0f0;
+    border-top-color: #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  p {
+    margin-top: 16px;
+    color: #666;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+</style>

@@ -1,0 +1,64 @@
+# Admin Dashboard - /admin-dashboard/src/
+
+## OVERVIEW
+Vue 3 + Element Plus admin panel for managing assessments, auth codes, and users.
+
+## STRUCTURE
+```
+admin-dashboard/src/
+├── main.js             # App bootstrap (Vue, Pinia, Router, ElementPlus)
+├── App.vue             # Root component
+├── views/              # Page components (6 files)
+│   ├── Login.vue       # Admin login
+│   ├── Layout.vue      # Sidebar + content shell
+│   ├── Dashboard.vue   # Stats overview (charts)
+│   ├── AuthCodes.vue   # Auth code management
+│   ├── Users.vue       # User list
+│   └── Assessments.vue # Assessment records
+├── api/                # API client (index.js — axios instance)
+├── stores/             # Pinia stores (admin.js — auth state)
+├── router/             # Vue Router (protected routes)
+└── styles/             # SCSS
+```
+
+## KEY FILES
+| File | Purpose |
+|------|---------|
+| `views/Login.vue` | Admin login form |
+| `views/Dashboard.vue` | Stats overview with charts |
+| `views/AuthCodes.vue` | Auth code CRUD (generate, export, list) |
+| `views/Users.vue` | User list with search |
+| `views/Assessments.vue` | Assessment record browser |
+| `views/Layout.vue` | Sidebar navigation + content area |
+| `api/index.js` | Axios instance with JWT interceptor + 401 redirect |
+| `stores/admin.js` | Auth state (JWT token, login/logout) |
+
+## ROUTES
+- `/login` — Public
+- `/` → Dashboard — Protected (JWT required)
+- `/auth-codes` — Protected
+- `/users` — Protected
+- `/assessments` — Protected
+
+## CONVENTIONS
+- ESM `import`/`export`
+- `@` alias → `src/`
+- Element Plus components (ElTable, ElForm, ElMessage, etc.)
+- Pinia for state management
+- JWT stored in localStorage
+- All routes except `/login` require authentication
+
+## API INTEGRATION
+- Base URL: `/api/v1/admin`
+- Bearer token in Authorization header
+- Auto-redirect to `/login` on 401
+- Error notifications via `ElMessage.error()`
+
+## BUILD
+```bash
+npm run build  # Outputs to dist/
+VITE_API_BASE=/api/v1 npm run build
+```
+
+## TESTING
+**NONE** — No test framework, no test files, no test config.

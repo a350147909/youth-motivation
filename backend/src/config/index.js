@@ -1,0 +1,78 @@
+require('dotenv').config();
+
+const PLACEHOLDER_JWT_SECRET = 'your-secret-key-change-in-production';
+const isProduction = process.env.NODE_ENV === 'production';
+const jwtSecret = process.env.JWT_SECRET || PLACEHOLDER_JWT_SECRET;
+
+// JWT secret validation
+if (isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
+  throw new Error('JWT_SECRET cannot be placeholder in production. Set a secure secret in environment variables.');
+}
+if (!isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
+  console.warn('WARNING: Using placeholder JWT_SECRET in development. Set JWT_SECRET environment variable for production.');
+}
+
+// CORS origin validation
+const corsOrigin = process.env.CORS_ORIGIN;
+if (isProduction && !corsOrigin) {
+  throw new Error('CORS_ORIGIN must be set in production environment.');
+}
+if (!isProduction && !corsOrigin) {
+  console.warn('WARNING: CORS_ORIGIN not set, defaulting to "*" for development.');
+}
+
+module.exports = {
+  port: process.env.PORT || 3000,
+  env: process.env.NODE_ENV || 'development',
+  
+  // 数据库配置
+  database: {
+    host: process.env.DB_HOST || 'localhost',
+    port: process.env.DB_PORT || 3306,
+    username: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || 'password',
+    database: process.env.DB_NAME || 'youth_motivation',
+    dialect: 'mysql',
+    logging: process.env.NODE_ENV === 'development' ? console.log : false,
+    pool: {
+      max: 10,
+      min: 0,
+      acquire: 30000,
+      idle: 10000
+    }
+  },
+  
+  // JWT配置
+  jwt: {
+    secret: jwtSecret,
+    accessExpiresIn: '2h',
+    refreshExpiresIn: '7d'
+  },
+  
+  // 限流配置
+  rateLimit: {
+    windowMs: 60 * 1000, // 1分钟
+    max: 60, // 每分钟最多60次
+    message: '操作过于频繁，请稍后再试'
+  },
+  
+  // 测评配置
+  assessment: {
+    dailyLimit: 100, // 每日测评次数限制
+    tempIdLimit: 10, // 临时ID会话限制
+    ipLimit: 50, // IP每日限制
+    anonymousRetentionDays: 30 // 匿名数据保留天数
+  },
+  
+  // 授权码配置
+  authCode: {
+    length: 12, // 授权码长度（不含前缀）
+    expiresInDays: null // null表示永久有效
+  },
+  
+  // 跨域配置
+  cors: {
+    origin: corsOrigin || '*',
+    credentials: true
+  }
+};

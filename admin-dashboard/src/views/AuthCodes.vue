@@ -1,0 +1,218 @@
+<template>
+  <div class="auth-codes">
+    <el-card>
+      <template #header>
+        <div class="card-header">
+          <span>授权码管理</span>
+          <el-button type="primary" @click="handleCreate">生成授权码</el-button>
+        </div>
+      </template>
+      
+      <!-- 筛选区域 -->
+      <el-form :inline="true" :model="filters" class="filter-form">
+        <el-form-item label="版本">
+          <el-select v-model="filters.version" placeholder="选择版本" clearable @change="handleFilterChange">
+            <el-option label="儿童版" value="E" />
+            <el-option label="青少年版" value="T" />
+            <el-option label="家长版" value="P" />
+            <el-option label="组合版" value="C" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="filters.status" placeholder="选择状态" clearable @change="handleFilterChange">
+            <el-option label="未使用" value="unused" />
+            <el-option label="已使用" value="used" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="关键词">
+          <el-input
+            v-model="filters.keyword"
+            placeholder="搜索授权码"
+            clearable
+            @keyup.enter="handleFilterChange"
+            @clear="handleFilterChange"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleFilterChange">搜索</el-button>
+          <el-button @click="handleResetFilters">重置</el-button>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="success" @click="handleExport">导出Excel</el-button>
+        </el-form-item>
+      </el-form>
+
+      <el-table v-loading="loading" :data="codes" style="width: 100%">
+        <el-table-column prop="code" label="授权码" width="200" />
+        <el-table-column prop="versionName" label="版本" width="120" />
+        <el-table-column prop="status" label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 'used' ? 'success' : 'info'">
+              {{ row.status === 'used' ? '已使用' : '未使用' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="createdAt" label="创建时间" />
+        <el-table-column prop="usedAt" label="使用时间" />
+        <el-table-column label="操作" width="150">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.status !== 'used'"
+              type="danger"
+              size="small"
+              @click="handleDelete(row.id)"
+            >
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-model:current-page="pagination.page"
+        v-model:page-size="pagination.pageSize"
+        :total="pagination.total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next"
+        style="margin-top: 20px"
+        @size-change="fetchCodes"
+        @current-change="fetchCodes"
+      />
+    </el-card>
+
+    <el-dialog v-model="dialogVisible" title="生成授权码" width="500px">
+      <el-form ref="formRef" :model="form" label-width="80px">
+        <el-form-item label="数量">
+          <el-input-number v-model="form.count" :min="1" :max="1000" />
+        </el-form-item>
+        <el-form-item label="版本">
+          <el-select v-model="form.version" placeholder="选择版本">
+            <el-option label="儿童版(E)" value="E" />
+            <el-option label="青少年版(T)" value="T" />
+            <el-option label="家长版(P)" value="P" />
+            <el-option label="组合版(C)" value="C" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">生成</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import api from '@/api'
+
+const loading = ref(false)
+const codes = ref([])
+const dialogVisible = ref(false)
+const submitting = ref(false)
+const formRef = ref(null)
+
+const pagination = reactive({
+  page: 1,
+  pageSize: 10,
+  total: 0
+})
+
+const filters = reactive({
+  version: '',
+  status: '',
+  keyword: ''
+})
+
+const form = reactive({
+  count: 1,
+  version: 'E'
+})
+
+async function fetchCodes() {
+  loading.value = true
+  try {
+    const res = await api.getAuthCodes({
+      page: pagination.page,
+      pageSize: pagination.pageSize,
+      ...filters
+    })
+    codes.value = res.data || []
+    pagination.total = res.total || 0
+  } catch (e) {
+    // Error handled by interceptor
+  } finally {
+    loading.value = false
+  }
+}
+
+function handleCreate() {
+  form.count = 1
+  form.version = 'E'
+  dialogVisible.value = true
+}
+
+function handleFilterChange() {
+  pagination.page = 1
+  fetchCodes()
+}
+
+function handleResetFilters() {
+  filters.version = ''
+  filters.status = ''
+  filters.keyword = ''
+  handleFilterChange()
+}
+
+async function handleSubmit() {
+  submitting.value = true
+  try {
+    await api.createAuthCode(form)
+    ElMessage.success('生成成功')
+    dialogVisible.value = false
+    fetchCodes()
+  } catch (e) {
+    // Error handled by interceptor
+  } finally {
+    submitting.value = false
+  }
+}
+
+async function handleDelete(id) {
+  await ElMessageBox.confirm('确定要删除这个授权码吗？', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  })
+  try {
+    await api.deleteAuthCode(id)
+    ElMessage.success('删除成功')
+    fetchCodes()
+  } catch (e) {
+    // Error handled by interceptor
+  }
+}
+
+async function handleExport() {
+  try {
+    await api.exportAuthCodes(filters)
+    ElMessage.success('导出成功')
+  } catch (e) {
+    // Error handled by interceptor
+  }
+}
+
+onMounted(fetchCodes)
+</script>
+
+<style lang="scss" scoped>
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.filter-form {
+  margin-bottom: 20px;
+}
+</style>
