@@ -156,16 +156,16 @@ const Assessment = sequelize.define('Assessment', {
   indexes: [
     {
       name: 'idx_assessments_user_version',
-      fields: ['userId', 'version']
+      fields: ['user_id', 'version']
     },
-    { name: 'idx_user_id', fields: ['userId'] },
+    { name: 'idx_user_id', fields: ['user_id'] },
     { name: 'idx_version', fields: ['version'] },
-    { name: 'idx_type_result', fields: ['typeResult'] },
-    { name: 'idx_auth_code', fields: ['authCodeId'] },
+    { name: 'idx_type_result', fields: ['type_result'] },
+    { name: 'idx_auth_code', fields: ['auth_code_id'] },
     { name: 'idx_created_at', fields: ['created_at'] },
-    { name: 'idx_is_deleted', fields: ['isDeleted'] },
-    { name: 'idx_combo_child', fields: ['comboChildId'] },
-    { name: 'idx_combo_parent', fields: ['comboParentId'] }
+    { name: 'idx_is_deleted', fields: ['is_deleted'] },
+    { name: 'idx_combo_child', fields: ['combo_child_id'] },
+    { name: 'idx_combo_parent', fields: ['combo_parent_id'] }
   ]
 });
 
