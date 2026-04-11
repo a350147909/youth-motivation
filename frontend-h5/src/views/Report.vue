@@ -6,7 +6,7 @@
         <h1 class="report-title">{{ titleText }}</h1>
         <div class="type-badge" :class="themeClass">
           <span class="badge-icon">{{ typeIcon }}</span>
-          <span class="badge-text">{{ result.typeName || '探索者' }}</span>
+          <span class="badge-text">{{ mergedResult.typeName || '探索者' }}</span>
         </div>
       </div>
 
