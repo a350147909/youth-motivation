@@ -17,7 +17,7 @@ describe('History.vue', () => {
   })
 
   it('renders history page', async () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: [] } })
+    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
     const wrapper = mount(History)
     await flushPromises()
     
@@ -26,7 +26,7 @@ describe('History.vue', () => {
   })
 
   it('displays empty state when no history', async () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: [] } })
+    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
     const wrapper = mount(History)
     await flushPromises()
     
@@ -39,7 +39,7 @@ describe('History.vue', () => {
       { id: 1, version: 'child', score: 25, typeResult: '任务驱动型探险家', createdAt: '2026-01-15T10:00:00Z' },
       { id: 2, version: 'parent', score: 0, typeResult: '教练支持型家长', createdAt: '2026-01-16T14:30:00Z' }
     ]
-    assessmentService.getHistory.mockResolvedValue({ data: { data: mockHistory } })
+    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: mockHistory } } })
     
     const wrapper = mount(History)
     await flushPromises()
@@ -50,7 +50,7 @@ describe('History.vue', () => {
   })
 
   it('returns correct version name', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: [] } })
+    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
     const wrapper = mount(History)
     
     expect(wrapper.vm.getVersionName('child')).toBe('儿童版')
@@ -59,7 +59,7 @@ describe('History.vue', () => {
   })
 
   it('returns correct version icon', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: [] } })
+    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
     const wrapper = mount(History)
     
     expect(wrapper.vm.getVersionIcon('child')).toBe('🧒')
@@ -68,7 +68,7 @@ describe('History.vue', () => {
   })
 
   it('returns correct version class', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: [] } })
+    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
     const wrapper = mount(History)
     
     expect(wrapper.vm.getVersionClass('child')).toBe('adventure')
@@ -77,7 +77,7 @@ describe('History.vue', () => {
   })
 
   it('formats date correctly', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: [] } })
+    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
     const wrapper = mount(History)
     
     const formatted = wrapper.vm.formatDate('2026-01-15T10:00:00Z')

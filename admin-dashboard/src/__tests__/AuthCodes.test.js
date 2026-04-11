@@ -50,8 +50,11 @@ describe('AuthCodes.vue', () => {
     setActivePinia(createPinia())
     vi.clearAllMocks()
     api.getAuthCodes.mockResolvedValue({
-      data: mockCodes,
-      total: 2
+      code: 0,
+      data: {
+        codes: mockCodes,
+        total: 2
+      }
     })
   })
 

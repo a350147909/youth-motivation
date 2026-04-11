@@ -17,8 +17,7 @@ describe('Dashboard.vue', () => {
 
   const mockStats = {
     totalUsers: 150,
-    totalCodes: 200,
-    usedCodes: 80,
+    authCodeStats: { total: 200, used: 80 },
     totalAssessments: 120,
     recentUsers: [
       { username: 'user1', createdAt: '2024-01-15 10:30:00' },
@@ -112,10 +111,10 @@ describe('Dashboard.vue', () => {
       expect(statLabels[3].text()).toBe('评测总数')
     })
 
-    it('should render recent users table', async () => {
+    it('should render trends chart card', async () => {
       wrapper = await createWrapper()
-      const tables = wrapper.findAll('.el-card')
-      expect(tables.length).toBeGreaterThanOrEqual(2)
+      const cards = wrapper.findAll('.el-card')
+      expect(cards.length).toBeGreaterThanOrEqual(1)
     })
   })
 
@@ -216,10 +215,11 @@ describe('Dashboard.vue', () => {
 
     it('should handle empty stats response gracefully', async () => {
       api.getDashboardStats.mockResolvedValue({ code: 0, data: null })
+      api.getDashboardTrends.mockResolvedValue({ code: 0, data: null })
       wrapper = await createWrapper()
       
       expect(wrapper.vm.stats.totalUsers).toBe(0)
-      expect(wrapper.vm.recentUsers).toEqual([])
+      expect(wrapper.vm.trendsData).toEqual([])
     })
   })
 })

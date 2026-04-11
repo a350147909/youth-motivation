@@ -135,7 +135,7 @@ describe('Login.vue', () => {
   describe('API Integration', () => {
     it('should call login API with correct parameters on submit', async () => {
       wrapper = createWrapper()
-      api.login.mockResolvedValue({ token: 'test-token', user: { id: 1, username: 'admin' } })
+      api.login.mockResolvedValue({ code: 0, data: { accessToken: 'test-token' } })
       
       await wrapper.findAll('input')[0].setValue('admin')
       await wrapper.findAll('input')[1].setValue('admin123')
@@ -147,8 +147,7 @@ describe('Login.vue', () => {
 
     it('should set auth data and redirect on successful login', async () => {
       wrapper = createWrapper()
-      const mockResponse = { token: 'test-token', user: { id: 1, username: 'admin' } }
-      api.login.mockResolvedValue(mockResponse)
+      api.login.mockResolvedValue({ code: 0, data: { accessToken: 'test-token' } })
       
       await wrapper.findAll('input')[0].setValue('admin')
       await wrapper.findAll('input')[1].setValue('admin123')
@@ -161,8 +160,7 @@ describe('Login.vue', () => {
 
     it('should store token in localStorage on successful login', async () => {
       wrapper = createWrapper()
-      const mockResponse = { token: 'test-token', user: { id: 1, username: 'admin' } }
-      api.login.mockResolvedValue(mockResponse)
+      api.login.mockResolvedValue({ code: 0, data: { accessToken: 'test-token' } })
       
       await wrapper.findAll('input')[0].setValue('admin')
       await wrapper.findAll('input')[1].setValue('admin123')
@@ -170,7 +168,6 @@ describe('Login.vue', () => {
       await flushPromises()
       
       expect(localStorage.getItem('admin_token')).toBe('test-token')
-      expect(localStorage.getItem('admin_user')).toBe(JSON.stringify({ id: 1, username: 'admin' }))
     })
 
     it('should handle login failure gracefully', async () => {
