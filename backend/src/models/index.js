@@ -15,6 +15,19 @@ const sequelize = new Sequelize(
       min: 0,
       acquire: 30000,
       idle: 10000
+    },
+    operatorsAliases: {
+      $gte: Sequelize.Op.gte,
+      $gt: Sequelize.Op.gt,
+      $lte: Sequelize.Op.lte,
+      $lt: Sequelize.Op.lt,
+      $eq: Sequelize.Op.eq,
+      $ne: Sequelize.Op.ne,
+      $like: Sequelize.Op.like,
+      $notLike: Sequelize.Op.notLike,
+      $between: Sequelize.Op.between,
+      $and: Sequelize.Op.and,
+      $or: Sequelize.Op.or
     }
   }
 );

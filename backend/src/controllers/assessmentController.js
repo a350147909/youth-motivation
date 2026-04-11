@@ -1,5 +1,6 @@
 const { validationResult } = require('express-validator');
 const { User, AuthCode, Assessment, Question } = require('../models');
+const { col } = require('sequelize');
 const { 
   calculateChildResult, 
   calculateTeenResult, 
@@ -391,7 +392,7 @@ async function checkComboUnlockStatus(assessment, user) {
       score: { [require('sequelize').Op.ne]: null },
       typeResult: { [require('sequelize').Op.ne]: null }
     },
-    order: [['createdAt', 'DESC']]
+    order: [[col('created_at'), 'DESC']]
   });
   
   if (siblingAssessment) {
@@ -514,7 +515,7 @@ exports.getAssessmentHistory = async (req, res) => {
 
     const assessments = await Assessment.findAll({
       where: { userId: user.id, isDeleted: 0 },
-      order: [['createdAt', 'DESC']],
+      order: [[col('created_at'), 'DESC']],
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
@@ -667,7 +668,7 @@ exports.canUnlockCombo = async (req, res) => {
         typeResult: { [require('sequelize').Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
-      order: [['createdAt', 'DESC']]
+      order: [[col('created_at'), 'DESC']]
     });
 
     if (siblingAssessment) {
@@ -745,7 +746,7 @@ exports.getComboReport = async (req, res) => {
         typeResult: { [require('sequelize').Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
-      order: [['createdAt', 'DESC']]
+      order: [[col('created_at'), 'DESC']]
     });
 
     if (!siblingAssessment) {

@@ -1,6 +1,7 @@
 const { validationResult } = require('express-validator');
 const { Admin, AuditLog, User, Assessment, AuthCode } = require('../models');
 const { generateTokens, verifyPassword, hashPassword, formatResponse } = require('../utils/helpers');
+const { col } = require('sequelize');
 const dayjs = require('dayjs');
 const XLSX = require('xlsx');
 
@@ -52,7 +53,7 @@ exports.getOverview = async (req, res) => {
     
     const today = dayjs().startOf('day').toDate();
     const todayAssessments = await Assessment.count({ 
-      where: { createdAt: { $gte: today }, isDeleted: 0 } 
+      where: { created_at: { $gte: today }, isDeleted: 0 } 
     });
 
     const versionDistribution = await Assessment.findAll({
@@ -105,7 +106,7 @@ exports.getTrends = async (req, res) => {
     const end = dayjs(endDate || dayjs()).endOf('day');
     
     const where = { 
-      createdAt: { $between: [start.toDate(), end.toDate()] },
+      created_at: { $between: [start.toDate(), end.toDate()] },
       isDeleted: 0 
     };
     if (version) where.version = version;
@@ -113,7 +114,7 @@ exports.getTrends = async (req, res) => {
     const assessments = await Assessment.findAll({
       where,
       attributes: ['createdAt', 'version'],
-      order: [['createdAt', 'ASC']]
+      order: [[col('created_at'), 'ASC']]
     });
 
     const dates = [];
@@ -196,7 +197,7 @@ exports.getAuthCodes = async (req, res) => {
       where,
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [['createdAt', 'DESC']],
+      order: [[col('created_at'), 'DESC']],
       include: [{ model: Assessment, as: 'assessment', required: false }]
     });
 
@@ -236,14 +237,14 @@ exports.getUsers = async (req, res) => {
       ];
     }
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const { count, rows } = await User.findAndCountAll({
       where,
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [['createdAt', 'DESC']]
+      order: [[col('created_at'), 'DESC']]
     });
 
     const usersWithCount = await Promise.all(rows.map(async user => {
@@ -280,14 +281,14 @@ exports.getAssessments = async (req, res) => {
     if (version) where.version = version;
     if (type) where.typeResult = type;
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const { count, rows } = await Assessment.findAndCountAll({
       where,
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [['createdAt', 'DESC']],
+      order: [[col('created_at'), 'DESC']],
       include: [
         { model: User, as: 'user', required: false },
         { model: AuthCode, as: 'authCode', required: false }
@@ -405,7 +406,7 @@ exports.getUser = async (req, res) => {
 
     const assessments = await Assessment.findAll({
       where: { userId: id, isDeleted: 0 },
-      order: [['createdAt', 'DESC']]
+      order: [[col('created_at'), 'DESC']]
     });
 
     res.json(formatResponse(0, 'success', {
@@ -494,7 +495,7 @@ exports.getUserAssessments = async (req, res) => {
       where: { userId: id, isDeleted: 0 },
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [['createdAt', 'DESC']],
+      order: [[col('created_at'), 'DESC']],
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
@@ -581,12 +582,12 @@ exports.exportAssessments = async (req, res) => {
     if (version) where.version = version;
     if (type) where.typeResult = type;
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const assessments = await Assessment.findAll({
       where,
-      order: [['createdAt', 'DESC']],
+      order: [[col('created_at'), 'DESC']],
       include: [
         { model: User, as: 'user', required: false },
         { model: AuthCode, as: 'authCode', required: false }
@@ -652,12 +653,12 @@ exports.exportAuthCodes = async (req, res) => {
     if (version) where.version = version;
     if (status) where.status = status;
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const authCodes = await AuthCode.findAll({
       where,
-      order: [['createdAt', 'DESC']],
+      order: [[col('created_at'), 'DESC']],
       include: [{ model: Assessment, as: 'assessment', required: false }]
     });
 
@@ -713,7 +714,7 @@ exports.exportUserData = async (req, res) => {
 
     const assessments = await Assessment.findAll({
       where: { userId: id, isDeleted: 0 },
-      order: [['createdAt', 'DESC']],
+      order: [[col('created_at'), 'DESC']],
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
