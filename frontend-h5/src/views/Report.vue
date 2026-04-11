@@ -92,7 +92,7 @@
       </div>
 
       <!-- Combo Report Modal -->
-      <BaseModal v-model="showComboModal" title="亲子组合报告">
+      <BaseModal :visible="showComboModal" title="亲子组合报告" @close="showComboModal = false">
         <div v-if="comboData" class="combo-report-content" :class="themeClass">
           <!-- Type Match Header -->
           <div class="combo-header">
@@ -175,7 +175,7 @@
       </div>
 
       <!-- Share Modal -->
-      <BaseModal v-model="showShareModal" title="分享你的测评结果">
+      <BaseModal :visible="showShareModal" title="分享你的测评结果" @close="showShareModal = false">
         <div class="share-preview" v-if="shareImageUrl">
           <div class="preview-container">
             <img :src="shareImageUrl" alt="分享图片预览" />
