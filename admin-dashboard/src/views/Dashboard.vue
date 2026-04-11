@@ -39,31 +39,6 @@
       </el-col>
     </el-row>
     <el-row :gutter="20" style="margin-top: 20px">
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <span>最近注册用户</span>
-          </template>
-          <el-table :data="recentUsers" style="width: 100%">
-            <el-table-column prop="username" label="用户名" />
-            <el-table-column prop="createdAt" label="注册时间" />
-          </el-table>
-        </el-card>
-      </el-col>
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <span>最近评测</span>
-          </template>
-          <el-table :data="recentAssessments" style="width: 100%">
-            <el-table-column prop="userId" label="用户ID" />
-            <el-table-column prop="score" label="得分" />
-            <el-table-column prop="createdAt" label="时间" />
-          </el-table>
-        </el-card>
-      </el-col>
-    </el-row>
-    <el-row :gutter="20" style="margin-top: 20px">
       <el-col :span="24">
         <el-card class="chart-card">
           <template #header>
@@ -106,8 +81,6 @@ const stats = ref({
   totalAssessments: 0
 })
 
-const recentUsers = ref([])
-const recentAssessments = ref([])
 const dateRange = ref([])
 const trendsData = ref([])
 
@@ -137,9 +110,13 @@ const fetchTrends = async () => {
 onMounted(async () => {
   try {
     const res = await api.getDashboardStats()
-    stats.value = res.data || stats.value
-    recentUsers.value = res.data?.recentUsers || []
-    recentAssessments.value = res.data?.recentAssessments || []
+    const data = res.data || {}
+    stats.value = {
+      totalUsers: data.totalUsers || 0,
+      totalCodes: data.authCodeStats?.total || 0,
+      usedCodes: data.authCodeStats?.used || 0,
+      totalAssessments: data.totalAssessments || 0
+    }
     await fetchTrends()
   } catch (e) {
     // Handle error
