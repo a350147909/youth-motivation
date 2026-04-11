@@ -101,8 +101,8 @@ docker run -d \
 
 #### 初始化数据库
 ```bash
-docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD < database/schema.sql
-docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD youth_motivation < database/seeds/seed.sql
+docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 < database/schema.sql
+docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 youth_motivation < database/seeds/seed.sql
 ```
 
 ### 2. 后端部署
@@ -359,10 +359,10 @@ docker logs -f youth-motivation-mysql
 #### 数据库备份
 ```bash
 # 完整备份
-docker exec mysql mysqldump -uroot -p$MYSQL_ROOT_PASSWORD youth_motivation > backup_$(date +%Y%m%d).sql
+docker exec mysql mysqldump -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 youth_motivation > backup_$(date +%Y%m%d).sql
 
 # 定时备份 (crontab)
-0 2 * * * docker exec mysql mysqldump -uroot -p$MYSQL_ROOT_PASSWORD youth_motivation > /backup/backup_$(date +\%Y\%m\%d).sql
+0 2 * * * docker exec mysql mysqldump -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 youth_motivation > /backup/backup_$(date +\%Y\%m\%d).sql
 ```
 
 ### 监控建议
@@ -407,7 +407,7 @@ upstream backend {
 docker logs youth-motivation-mysql
 
 # 检查连接
-docker exec -it youth-motivation-mysql mysql -uroot -p
+docker exec -it youth-motivation-mysql mysql -uroot -p --default-character-set=utf8mb4
 
 # 重启 MySQL
 docker-compose restart mysql
@@ -432,7 +432,7 @@ docker-compose restart backend
 #### 4. 授权码验证失败
 ```bash
 # 检查数据库中授权码是否存在
-docker exec -it mysql mysql -uroot -p youth_motivation -e "SELECT * FROM auth_codes LIMIT 10;"
+docker exec -it mysql mysql -uroot -p youth_motivation --default-character-set=utf8mb4 -e "SELECT * FROM auth_codes LIMIT 10;"
 
 # 检查授权码格式是否匹配
 # E码只能解锁儿童版，T码只能解锁青少年版，P码只能解锁家长版，C码可解锁任意单版本
@@ -482,7 +482,7 @@ docker-compose up -d --build
 docker exec -it youth-motivation-backend sh
 
 # 进入数据库
-docker exec -it youth-motivation-mysql mysql -uroot -p youth_motivation
+docker exec -it youth-motivation-mysql mysql -uroot -p youth_motivation --default-character-set=utf8mb4
 
 # 清理未使用的资源
 docker system prune -f
