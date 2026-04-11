@@ -222,8 +222,8 @@ const props = defineProps({
   },
   version: {
     type: String,
-    default: 'child',
-    validator: (value) => ['child', 'teen', 'parent'].includes(value)
+    default: null,
+    validator: (value) => value === null || ['child', 'teen', 'parent'].includes(value)
   },
   result: {
     type: Object,
@@ -249,7 +249,7 @@ const comboData = ref(null)
 
 // Computed: Get version from props or route or API data
 const currentVersion = computed(() => {
-  return props.version || route.params.version || mergedResult.value.version || 'child'
+  return props.version || mergedResult.value?.version || 'child'
 })
 
 // Computed: Theme class mapping
