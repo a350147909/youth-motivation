@@ -32,8 +32,7 @@ CREATE TABLE IF NOT EXISTS auth_codes (
     UNIQUE KEY uk_code (code),
     KEY idx_version (version),
     KEY idx_status (status),
-    KEY idx_assessment (assessment_id),
-    CONSTRAINT fk_auth_codes_assessment FOREIGN KEY (assessment_id) REFERENCES assessments(id) ON DELETE SET NULL
+    KEY idx_assessment (assessment_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='授权码表';
 
 -- 测评记录表
@@ -60,14 +59,8 @@ CREATE TABLE IF NOT EXISTS assessments (
     KEY idx_is_deleted (is_deleted),
     KEY idx_user_version (user_id, version) COMMENT '同用户不同版本查询优化',
     KEY idx_combo_child (combo_child_id) COMMENT '组合报告-儿童版关联查询',
-    KEY idx_combo_parent (combo_parent_id) COMMENT '组合报告-家长版关联查询',
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (auth_code_id) REFERENCES auth_codes(id),
-    FOREIGN KEY (combo_child_id) REFERENCES assessments(id) COMMENT '自关联-儿童/青少年版',
-    FOREIGN KEY (combo_parent_id) REFERENCES assessments(id) COMMENT '自关联-家长版'
+    KEY idx_combo_parent (combo_parent_id) COMMENT '组合报告-家长版关联查询'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='测评记录表';
-
-CREATE INDEX idx_assessments_user_version ON assessments(user_id, version);
 
 -- 题目库表
 CREATE TABLE IF NOT EXISTS questions (
@@ -109,8 +102,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     KEY idx_admin_id (admin_id),
     KEY idx_action (action),
-    KEY idx_created_at (created_at),
-    FOREIGN KEY (admin_id) REFERENCES admins(id)
+    KEY idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审计日志表';
 
 -- 限流记录表

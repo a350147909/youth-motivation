@@ -54,11 +54,7 @@ CREATE TABLE assessments (
     KEY idx_is_deleted (is_deleted),
     KEY idx_user_version (user_id, version) COMMENT '同用户不同版本查询优化',
     KEY idx_combo_child (combo_child_id) COMMENT '组合报告-儿童版关联查询',
-    KEY idx_combo_parent (combo_parent_id) COMMENT '组合报告-家长版关联查询',
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (auth_code_id) REFERENCES auth_codes(id),
-    FOREIGN KEY (combo_child_id) REFERENCES assessments(id) COMMENT '自关联-儿童/青少年版',
-    FOREIGN KEY (combo_parent_id) REFERENCES assessments(id) COMMENT '自关联-家长版'
+    KEY idx_combo_parent (combo_parent_id) COMMENT '组合报告-家长版关联查询'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='测评记录表';
 ```
 
@@ -80,8 +76,7 @@ CREATE TABLE auth_codes (
     UNIQUE KEY uk_code (code),
     KEY idx_version (version),
     KEY idx_status (status),
-    KEY idx_assessment (assessment_id),
-    CONSTRAINT fk_auth_codes_assessment FOREIGN KEY (assessment_id) REFERENCES assessments(id) ON DELETE SET NULL
+    KEY idx_assessment (assessment_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='授权码表';
 ```
 
@@ -164,8 +159,7 @@ CREATE TABLE audit_logs (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     KEY idx_admin_id (admin_id),
     KEY idx_action (action),
-    KEY idx_created_at (created_at),
-    FOREIGN KEY (admin_id) REFERENCES admins(id)
+    KEY idx_created_at (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='审计日志表';
 ```
 
@@ -192,11 +186,13 @@ CREATE TABLE rate_limits (
 
 ## 数据关系图
 
+> 注：表间关联由 Sequelize ORM 在应用层管理（hasMany/belongsTo），数据库层面不使用外键约束。
+
 ```
 users ||--o{ assessments : has
 assessments ||--o| auth_codes : uses
 auth_codes ||--o| assessments : binds_to
-users ||--o{ audit_logs : creates
+admins ||--o{ audit_logs : creates
 ```
 
 ---
@@ -205,7 +201,7 @@ users ||--o{ audit_logs : creates
 
 1. **高频查询字段**: 添加单列索引
 2. **组合查询**: 添加联合索引
-3. **外键字段**: 自动创建索引
+3. **关联字段**: 为关联查询常用的字段手动创建索引
 4. **时间范围查询**: 为created_at添加索引
 
 ---
