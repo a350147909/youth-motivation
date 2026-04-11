@@ -90,7 +90,7 @@ const fetchHistory = async () => {
   try {
     const response = await assessmentService.getHistory()
     if (response.data && response.data.data) {
-      history.value = response.data.data
+      history.value = response.data.data.assessments
     }
   } catch (error) {
     console.error('Failed to fetch history:', error)
