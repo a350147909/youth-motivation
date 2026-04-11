@@ -332,6 +332,10 @@ exports.deleteAssessment = async (req, res) => {
     const { id } = req.params;
     const { password, reason } = req.body;
 
+    if (!password) {
+      return res.status(400).json(formatResponse(400, '请输入管理员密码'));
+    }
+
     const admin = await Admin.findByPk(req.admin.adminId);
     const isValid = await verifyPassword(password, admin.passwordHash);
     
