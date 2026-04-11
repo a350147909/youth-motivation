@@ -49,8 +49,16 @@
         <el-table-column prop="ip" label="IP地址" width="150" />
         <el-table-column prop="source" label="来源" width="120" />
         <el-table-column prop="assessmentCount" label="测评次数" width="100" />
-        <el-table-column prop="createdAt" label="注册时间" />
-        <el-table-column prop="lastActiveAt" label="最后活跃" />
+        <el-table-column label="注册时间">
+          <template #default="{ row }">
+            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="最后活跃">
+          <template #default="{ row }">
+            {{ row.lastActiveAt ? formatDate(row.lastActiveAt) : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="handleView(row)">
@@ -81,8 +89,8 @@
         <el-descriptions-item label="IP地址">{{ currentUser.ip }}</el-descriptions-item>
         <el-descriptions-item label="来源">{{ currentUser.source }}</el-descriptions-item>
         <el-descriptions-item label="测评次数">{{ currentUser.assessmentCount }}</el-descriptions-item>
-        <el-descriptions-item label="注册时间">{{ currentUser.createdAt }}</el-descriptions-item>
-        <el-descriptions-item label="最后活跃">{{ currentUser.lastActiveAt }}</el-descriptions-item>
+        <el-descriptions-item label="注册时间">{{ currentUser.createdAt ? formatDate(currentUser.createdAt) : '-' }}</el-descriptions-item>
+        <el-descriptions-item label="最后活跃">{{ currentUser.lastActiveAt ? formatDate(currentUser.lastActiveAt) : '-' }}</el-descriptions-item>
       </el-descriptions>
       
       <div v-if="currentUser?.assessments?.length" class="assessments-section">
@@ -92,7 +100,11 @@
           <el-table-column prop="version" label="版本" width="120" />
           <el-table-column prop="score" label="分数" width="100" />
           <el-table-column prop="typeResult" label="类型" />
-          <el-table-column prop="createdAt" label="测评时间" />
+          <el-table-column label="测评时间">
+          <template #default="{ row }">
+            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+          </template>
+        </el-table-column>
         </el-table>
       </div>
     </el-dialog>
@@ -120,6 +132,18 @@ const filters = reactive({
   version: '',
   dateRange: null
 })
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-'
+  const d = new Date(dateStr)
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hours = String(d.getHours()).padStart(2, '0')
+  const minutes = String(d.getMinutes()).padStart(2, '0')
+  const seconds = String(d.getSeconds()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+}
 
 async function fetchUsers() {
   loading.value = true

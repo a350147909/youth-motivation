@@ -52,8 +52,16 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createdAt" label="创建时间" />
-        <el-table-column prop="usedAt" label="使用时间" />
+        <el-table-column label="创建时间">
+          <template #default="{ row }">
+            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column label="使用时间">
+          <template #default="{ row }">
+            {{ row.usedAt ? formatDate(row.usedAt) : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="150">
           <template #default="{ row }">
             <el-button
@@ -128,6 +136,18 @@ const form = reactive({
   count: 1,
   version: 'E'
 })
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-'
+  const d = new Date(dateStr)
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hours = String(d.getHours()).padStart(2, '0')
+  const minutes = String(d.getMinutes()).padStart(2, '0')
+  const seconds = String(d.getSeconds()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+}
 
 async function fetchCodes() {
   loading.value = true

@@ -63,7 +63,11 @@
         <el-table-column prop="typeName" label="类型" />
         <el-table-column prop="score" label="得分" width="100" />
         <el-table-column prop="authCode" label="授权码" width="150" />
-        <el-table-column prop="createdAt" label="测评时间" />
+        <el-table-column label="测评时间">
+          <template #default="{ row }">
+            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+          </template>
+        </el-table-column>
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
             <el-button type="primary" size="small" @click="handleView(row)">
@@ -97,7 +101,7 @@
         <el-descriptions-item label="类型编码">{{ currentAssessment.typeResult }}</el-descriptions-item>
         <el-descriptions-item label="得分">{{ currentAssessment.score }}</el-descriptions-item>
         <el-descriptions-item label="授权码">{{ currentAssessment.authCode || '未使用' }}</el-descriptions-item>
-        <el-descriptions-item label="测评时间">{{ currentAssessment.createdAt }}</el-descriptions-item>
+        <el-descriptions-item label="测评时间">{{ currentAssessment.createdAt ? formatDate(currentAssessment.createdAt) : '-' }}</el-descriptions-item>
         <el-descriptions-item label="答案" :span="2">
           <pre v-if="currentAssessment.answers" class="answers-json">{{ JSON.stringify(currentAssessment.answers, null, 2) }}</pre>
           <span v-else>-</span>
@@ -153,6 +157,18 @@ const deleteForm = reactive({
   password: '',
   reason: ''
 })
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-'
+  const d = new Date(dateStr)
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hours = String(d.getHours()).padStart(2, '0')
+  const minutes = String(d.getMinutes()).padStart(2, '0')
+  const seconds = String(d.getSeconds()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+}
 
 async function fetchAssessments() {
   loading.value = true
