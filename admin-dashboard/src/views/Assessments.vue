@@ -171,8 +171,8 @@ async function fetchAssessments() {
     }
     
     const res = await api.getAssessments(params)
-    assessments.value = res.data || []
-    pagination.total = res.total || 0
+    assessments.value = res.data?.assessments || []
+    pagination.total = res.data?.total || 0
   } catch (e) {
     // Error handled by interceptor
   } finally {

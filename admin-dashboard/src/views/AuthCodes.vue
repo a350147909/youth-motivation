@@ -137,8 +137,8 @@ async function fetchCodes() {
       pageSize: pagination.pageSize,
       ...filters
     })
-    codes.value = res.data || []
-    pagination.total = res.total || 0
+    codes.value = res.data?.codes || []
+    pagination.total = res.data?.total || 0
   } catch (e) {
     // Error handled by interceptor
   } finally {

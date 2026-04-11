@@ -137,8 +137,8 @@ async function fetchUsers() {
     }
     
     const res = await api.getUsers(params)
-    users.value = res.data || []
-    pagination.total = res.total || 0
+    users.value = res.data?.users || []
+    pagination.total = res.data?.total || 0
   } catch (e) {
     // Error handled by interceptor
   } finally {
