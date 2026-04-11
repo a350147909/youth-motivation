@@ -25,7 +25,8 @@ const routes = [
   {
     path: '/auth-code',
     name: 'AuthCode',
-    component: AuthCode
+    component: AuthCode,
+    props: (route) => ({ assessmentId: route.query.assessmentId })
   },
   {
     path: '/history',
