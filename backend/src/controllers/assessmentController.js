@@ -115,7 +115,7 @@ exports.submitAssessment = async (req, res) => {
       answers,
       score: result.score,
       typeResult: result.type,
-      reportContent: generateReport(version, result)
+      reportContent: JSON.stringify(generateReport(version, result))
     });
 
     const portraits = {
