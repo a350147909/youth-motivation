@@ -113,7 +113,7 @@ exports.getTrends = async (req, res) => {
 
     const assessments = await Assessment.findAll({
       where,
-      attributes: ['createdAt', 'version'],
+      attributes: [['created_at', 'createdAt'], 'version'],
       order: [[col('created_at'), 'ASC']]
     });
 
