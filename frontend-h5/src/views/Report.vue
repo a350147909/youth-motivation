@@ -247,9 +247,9 @@ const showComboModal = ref(false)
 const loadingCombo = ref(false)
 const comboData = ref(null)
 
-// Computed: Get version from props or route
+// Computed: Get version from props or route or API data
 const currentVersion = computed(() => {
-  return props.version || route.params.version || 'child'
+  return props.version || route.params.version || mergedResult.value.version || 'child'
 })
 
 // Computed: Theme class mapping
