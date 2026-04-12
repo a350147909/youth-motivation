@@ -135,8 +135,8 @@ export async function generateShareImage(version, result, reportUrl) {
     }
 
     ctx.fillStyle = '#666'
-    ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif'
-    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, 1110)
+    ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, 1160)
   }
 
   // Bottom brand bar
