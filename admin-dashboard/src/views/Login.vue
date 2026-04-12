@@ -67,7 +67,11 @@ async function handleLogin() {
       loading.value = true
       try {
         const res = await api.login(form.username, form.password)
-        adminStore.setAuth(res.data.accessToken, null)
+        adminStore.setAuth(res.data.accessToken, {
+          id: res.data.id,
+          username: form.username,
+          isSuperAdmin: res.data.isSuperAdmin
+        })
         ElMessage.success('登录成功')
         router.push('/')
       } catch (error) {

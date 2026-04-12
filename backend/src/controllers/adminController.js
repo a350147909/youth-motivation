@@ -30,6 +30,7 @@ exports.login = async (req, res) => {
     const tokens = generateTokens({ adminId: admin.id, username: admin.username, isSuperAdmin: admin.isSuperAdmin });
 
     res.json(formatResponse(0, 'success', {
+      id: admin.id,
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
       expiresIn: 7200,
