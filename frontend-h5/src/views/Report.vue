@@ -567,10 +567,13 @@ const handleShare = async () => {
       portrait: mergedResult.value.portrait || mergedResult.value.typeDescription || '通过测评了解你的学习动力类型'
     }
     
+    // Generate QR code locally pointing to this report page
+    const reportUrl = `${window.location.origin}/report/${props.assessmentId}`
+    
     shareImageUrl.value = await generateShareImage(
       currentVersion.value,
       result,
-      mergedResult.value.qrCodeUrl
+      reportUrl
     )
     showShareModal.value = true
   } catch (error) {

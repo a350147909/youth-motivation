@@ -5,6 +5,8 @@
  * Supports three themes: adventure (child), challenge (teen), professional (parent)
  */
 
+import QRCode from 'qrcode'
+
 const CANVAS_WIDTH = 750
 const CANVAS_HEIGHT = 1334
 
@@ -42,10 +44,10 @@ const THEMES = {
  * @param {string} result.typeName - The type name (e.g., "探索型学习者")
  * @param {number} result.score - The assessment score
  * @param {string} result.portrait - User portrait/description
- * @param {string} [qrCodeUrl] - Optional QR code image URL
+ * @param {string} [reportUrl] - Optional URL for QR code (if provided, QR code will be generated)
  * @returns {Promise<string>} Base64 encoded PNG image
  */
-export async function generateShareImage(version, result, qrCodeUrl) {
+export async function generateShareImage(version, result, reportUrl) {
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_WIDTH
   canvas.height = CANVAS_HEIGHT
@@ -107,8 +109,8 @@ export async function generateShareImage(version, result, qrCodeUrl) {
     ctx.fillText(line, CANVAS_WIDTH / 2, startY + i * lineHeight)
   })
 
-  // QR Code section
-  if (qrCodeUrl) {
+  // QR Code section (generated locally)
+  if (reportUrl) {
     const qrY = CANVAS_HEIGHT - 390
     ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'
     ctx.beginPath()
@@ -116,10 +118,18 @@ export async function generateShareImage(version, result, qrCodeUrl) {
     ctx.fill()
 
     try {
-      const qrImg = await loadImage(qrCodeUrl)
-      ctx.drawImage(qrImg, CANVAS_WIDTH / 2 - 84, qrY + 14, 168, 168)
+      // Generate QR code locally as canvas
+      const qrCanvas = await QRCode.toCanvas(reportUrl, {
+        width: 168,
+        margin: 0,
+        color: {
+          dark: '#000000',
+          light: '#FFFFFF'
+        }
+      })
+      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 84, qrY + 14, 168, 168)
     } catch (error) {
-      console.warn('Failed to load QR code image:', error)
+      console.warn('Failed to generate QR code:', error)
     }
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'
