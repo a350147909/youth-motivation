@@ -214,7 +214,7 @@ exports.getAuthCodes = async (req, res) => {
         versionName: versionNames[code.version],
         status: code.status,
         assessmentId: code.assessmentId,
-        usedAt: code.used_at,
+        usedAt: code.usedAt,
         createdAt: code.created_at
       }))
     }));
@@ -256,7 +256,7 @@ exports.getUsers = async (req, res) => {
         source: user.source,
         assessmentCount,
         createdAt: user.created_at,
-        lastActiveAt: user.last_active_at
+        lastActiveAt: user.lastActiveAt
       };
     }));
 
@@ -434,7 +434,7 @@ exports.getUser = async (req, res) => {
         createdAt: a.created_at
       })),
       createdAt: user.created_at,
-      lastActiveAt: user.last_active_at
+      lastActiveAt: user.lastActiveAt
     }));
   } catch (error) {
     console.error('Get user error:', error);
