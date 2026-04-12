@@ -981,11 +981,9 @@ $professional-text: #1E293B;
 
   .placeholder-line {
     height: 16px;
-    background: linear-gradient(90deg, #e8e8e8 25%, #f5f5f5 50%, #e8e8e8 75%);
-    background-size: 200% 100%;
+    background: #e8e8e8;
     border-radius: 8px;
     margin-bottom: 12px;
-    animation: shimmer 1.5s infinite;
 
     &.short {
       width: 60%;
