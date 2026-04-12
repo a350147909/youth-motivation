@@ -33,3 +33,5 @@ mysql_data/
 
 # Sisyphus
 .sisyphus/
+
+.playwright-mcp/
