@@ -554,10 +554,23 @@ const handleViewCombo = async () => {
     // Fetch combo report data from API
     const comboReportData = await assessmentStore.getComboReport(props.assessmentId)
     
+    // Map English type codes to Chinese type names
+    const childTypeMap = {
+      'task_driven': '任务驱动型',
+      'interest_driven': '兴趣驱动型',
+      'value_driven': '价值驱动型'
+    }
+    const parentTypeMap = {
+      'supervisor': '监工型',
+      'emotional': '悲情型',
+      'laissez_faire': '放任无力型',
+      'coach': '教练支持型'
+    }
+    
     // Transform backend response to frontend expected format
     comboData.value = {
-      childType: comboReportData.childAssessment?.type || '',
-      parentType: comboReportData.parentAssessment?.type || '',
+      childType: childTypeMap[comboReportData.childAssessment?.type] || comboReportData.childAssessment?.type || '',
+      parentType: parentTypeMap[comboReportData.parentAssessment?.type] || comboReportData.parentAssessment?.type || '',
       analysis: comboReportData.comboReport?.matchDescription || '',
       suggestions: comboReportData.comboReport?.childAdvice?.tips || [],
       actionTips: comboReportData.comboReport?.parentAdvice?.tips || []
