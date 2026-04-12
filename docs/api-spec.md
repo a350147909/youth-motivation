@@ -710,45 +710,6 @@ Authorization: Bearer {accessToken}
 
 ### 管理员管理（仅超级管理员可用）
 
-#### POST /admin/admins
-创建新管理员
-
-**请求头**:
-```
-Authorization: Bearer {accessToken}
-```
-
-**请求参数**:
-```json
-{
-  "username": "newadmin",       // 用户名（3-50字符）
-  "password": "password123",    // 密码（至少6位）
-  "isSuperAdmin": false         // 是否为超级管理员（可选，默认false）
-}
-```
-
-**响应**:
-```json
-{
-  "code": 0,
-  "message": "success",
-  "data": {
-    "id": "string",
-    "username": "newadmin",
-    "isSuperAdmin": false
-  }
-}
-```
-
-**错误码**:
-- 403: 权限不足，仅超级管理员可创建新管理员
-- 400: 用户名已存在
-- 400: 请求参数错误（用户名/密码不符合要求）
-
----
-
-### 管理员管理（仅超级管理员可用）
-
 #### GET /admin/admins
 获取管理员列表
 
@@ -762,18 +723,16 @@ Authorization: Bearer {accessToken}
 {
   "code": 0,
   "message": "success",
-  "data": {
-    "admins": [
-      {
-        "id": "string",
-        "username": "admin",
-        "isSuperAdmin": true,
-        "isActive": true,
-        "lastLoginAt": "2026-04-10T10:00:00Z",
-        "createdAt": "2026-04-10T08:00:00Z"
-      }
-    ]
-  }
+  "data": [
+    {
+      "id": "string",
+      "username": "admin",
+      "isSuperAdmin": true,
+      "isActive": true,
+      "lastLoginAt": "2026-04-10T10:00:00Z",
+      "createdAt": "2026-04-10T08:00:00Z"
+    }
+  ]
 }
 ```
 
@@ -811,6 +770,93 @@ Authorization: Bearer {accessToken}
 - 403: 权限不足，仅超级管理员可创建新管理员
 - 400: 用户名已存在
 - 400: 请求参数错误（用户名/密码不符合要求）
+
+#### DELETE /admin/admins/:id
+删除管理员（仅超级管理员可用）
+
+**路径参数**:
+- `id`: 管理员ID
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success"
+}
+```
+
+**错误码**:
+- 403: 权限不足，仅超级管理员可删除管理员
+- 400: 不能删除自己
+- 400: 不能删除超级管理员
+- 404: 管理员不存在
+
+#### PUT /admin/admins/:id/password
+重置管理员密码（仅超级管理员可用）
+
+**路径参数**:
+- `id`: 管理员ID
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**请求参数**:
+```json
+{
+  "newPassword": "newpassword123"  // 新密码（至少6位）
+}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success"
+}
+```
+
+**错误码**:
+- 403: 权限不足，仅超级管理员可重置密码
+- 404: 管理员不存在
+
+---
+
+### 管理员个人操作
+
+#### PUT /admin/admins/me/password
+修改自己的密码（任何管理员）
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**请求参数**:
+```json
+{
+  "oldPassword": "oldpassword",     // 原密码
+  "newPassword": "newpassword123"   // 新密码（至少6位）
+}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success"
+}
+```
+
+**错误码**:
+- 400: 原密码错误
+- 400: 请求参数错误
 
 ---
 

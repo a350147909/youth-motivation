@@ -49,6 +49,28 @@
             {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
           </template>
         </el-table-column>
+        <el-table-column v-if="adminStore.userInfo?.isSuperAdmin" label="操作" min-width="150" fixed="right">
+          <template #default="{ row }">
+            <el-button 
+              v-if="!row.isSuperAdmin"
+              type="warning" 
+              size="small" 
+              link
+              @click="handleResetPassword(row)"
+            >
+              重置密码
+            </el-button>
+            <el-button 
+              v-if="!row.isSuperAdmin"
+              type="danger" 
+              size="small" 
+              link
+              @click="handleDelete(row)"
+            >
+              删除
+            </el-button>
+          </template>
+        </el-table-column>
       </el-table>
     </el-card>
 
@@ -86,12 +108,41 @@
         <el-button type="primary" :loading="submitting" @click="handleSubmit">创建</el-button>
       </template>
     </el-dialog>
+
+    <!-- 重置密码对话框 -->
+    <el-dialog v-model="resetPasswordDialogVisible" title="重置密码" width="400px">
+      <p style="margin-bottom: 16px">
+        确定要重置管理员 <strong>{{ selectedAdmin?.username }}</strong> 的密码吗？
+      </p>
+      <el-form ref="resetPasswordFormRef" :model="resetPasswordForm" :rules="resetPasswordRules" label-width="80px">
+        <el-form-item label="新密码" prop="newPassword">
+          <el-input 
+            v-model="resetPasswordForm.newPassword" 
+            type="password" 
+            placeholder="请输入新密码（至少6位）"
+            show-password
+          />
+        </el-form-item>
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input 
+            v-model="resetPasswordForm.confirmPassword" 
+            type="password" 
+            placeholder="请再次输入新密码"
+            show-password
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="resetPasswordDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="resetPasswordLoading" @click="handleResetPasswordSubmit">确认</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAdminStore } from '@/stores/admin'
 import api from '@/api'
 
@@ -102,6 +153,11 @@ const dialogVisible = ref(false)
 const submitting = ref(false)
 const formRef = ref(null)
 
+const resetPasswordDialogVisible = ref(false)
+const resetPasswordLoading = ref(false)
+const resetPasswordFormRef = ref(null)
+const selectedAdmin = ref(null)
+
 const form = reactive({
   username: '',
   password: '',
@@ -109,8 +165,21 @@ const form = reactive({
   isSuperAdmin: false
 })
 
+const resetPasswordForm = reactive({
+  newPassword: '',
+  confirmPassword: ''
+})
+
 const validateConfirmPassword = (rule, value, callback) => {
   if (value !== form.password) {
+    callback(new Error('两次输入的密码不一致'))
+  } else {
+    callback()
+  }
+}
+
+const validateResetConfirmPassword = (rule, value, callback) => {
+  if (value !== resetPasswordForm.newPassword) {
     callback(new Error('两次输入的密码不一致'))
   } else {
     callback()
@@ -132,6 +201,17 @@ const rules = {
   ]
 }
 
+const resetPasswordRules = {
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, message: '密码长度至少6位', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    { validator: validateResetConfirmPassword, trigger: 'blur' }
+  ]
+}
+
 function formatDate(dateStr) {
   if (!dateStr) return '-'
   const d = new Date(dateStr)
@@ -147,7 +227,6 @@ function formatDate(dateStr) {
 async function fetchAdmins() {
   loading.value = true
   try {
-    // 只有超级管理员才能获取管理员列表
     if (!adminStore.userInfo?.isSuperAdmin) {
       admins.value = []
       loading.value = false
@@ -192,6 +271,52 @@ async function handleSubmit() {
     // Error handled by interceptor
   } finally {
     submitting.value = false
+  }
+}
+
+function handleResetPassword(row) {
+  selectedAdmin.value = row
+  resetPasswordForm.newPassword = ''
+  resetPasswordForm.confirmPassword = ''
+  resetPasswordDialogVisible.value = true
+}
+
+async function handleResetPasswordSubmit() {
+  const valid = await resetPasswordFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+
+  resetPasswordLoading.value = true
+  try {
+    await api.changeAdminPassword(selectedAdmin.value.id, {
+      newPassword: resetPasswordForm.newPassword
+    })
+    ElMessage.success('密码重置成功')
+    resetPasswordDialogVisible.value = false
+  } catch (e) {
+    // Error handled by interceptor
+  } finally {
+    resetPasswordLoading.value = false
+  }
+}
+
+async function handleDelete(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确定要删除管理员 "${row.username}" 吗？此操作不可恢复。`,
+      '删除确认',
+      {
+        confirmButtonText: '删除',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    await api.deleteAdmin(row.id)
+    ElMessage.success('删除成功')
+    fetchAdmins()
+  } catch (e) {
+    if (e !== 'cancel') {
+      // Error handled by interceptor or user cancelled
+    }
   }
 }
 

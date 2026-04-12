@@ -52,4 +52,17 @@ router.post('/admins', [
   body('password').notEmpty().withMessage('密码不能为空').isLength({ min: 6 }).withMessage('密码长度至少6位')
 ], adminController.createAdmin);
 
+router.put('/admins/me/password', [
+  validateAdminToken,
+  body('oldPassword').notEmpty().withMessage('原密码不能为空'),
+  body('newPassword').notEmpty().withMessage('新密码不能为空').isLength({ min: 6 }).withMessage('新密码长度至少6位')
+], adminController.changeOwnPassword);
+
+router.delete('/admins/:id', validateAdminToken, adminController.deleteAdmin);
+
+router.put('/admins/:id/password', [
+  validateAdminToken,
+  body('newPassword').notEmpty().withMessage('新密码不能为空').isLength({ min: 6 }).withMessage('新密码长度至少6位')
+], adminController.changeAdminPassword);
+
 module.exports = router;

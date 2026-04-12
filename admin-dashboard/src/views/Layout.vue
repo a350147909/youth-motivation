@@ -33,27 +33,86 @@
           <h3 class="page-title">{{ pageTitle }}</h3>
         </div>
         <div class="header-right">
-          <span class="admin-name">{{ adminStore.userInfo?.username || '管理员' }}</span>
-          <el-button type="danger" size="small" @click="handleLogout">退出</el-button>
+          <el-dropdown @command="handleCommand">
+            <span class="admin-name">
+              {{ adminStore.userInfo?.username || '管理员' }} ▼
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="changePassword">修改密码</el-dropdown-item>
+                <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </header>
       <main class="content">
         <router-view />
       </main>
     </div>
+
+    <el-dialog v-model="passwordDialogVisible" title="修改密码" width="400px">
+      <el-form ref="passwordFormRef" :model="passwordForm" :rules="passwordRules" label-width="80px">
+        <el-form-item label="原密码" prop="oldPassword">
+          <el-input v-model="passwordForm.oldPassword" type="password" show-password placeholder="请输入原密码" />
+        </el-form-item>
+        <el-form-item label="新密码" prop="newPassword">
+          <el-input v-model="passwordForm.newPassword" type="password" show-password placeholder="请输入新密码（至少6位）" />
+        </el-form-item>
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input v-model="passwordForm.confirmPassword" type="password" show-password placeholder="请再次输入新密码" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="passwordDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="passwordLoading" @click="handleChangePassword">确认</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessageBox } from 'element-plus'
+import { ElMessageBox, ElMessage } from 'element-plus'
 import { useAdminStore } from '@/stores/admin'
 import api from '@/api'
 
 const route = useRoute()
 const router = useRouter()
 const adminStore = useAdminStore()
+
+const passwordDialogVisible = ref(false)
+const passwordLoading = ref(false)
+const passwordFormRef = ref(null)
+
+const passwordForm = reactive({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
+const validateConfirmPassword = (rule, value, callback) => {
+  if (value !== passwordForm.newPassword) {
+    callback(new Error('两次输入的密码不一致'))
+  } else {
+    callback()
+  }
+}
+
+const passwordRules = {
+  oldPassword: [
+    { required: true, message: '请输入原密码', trigger: 'blur' }
+  ],
+  newPassword: [
+    { required: true, message: '请输入新密码', trigger: 'blur' },
+    { min: 6, message: '密码长度至少6位', trigger: 'blur' }
+  ],
+  confirmPassword: [
+    { required: true, message: '请确认密码', trigger: 'blur' },
+    { validator: validateConfirmPassword, trigger: 'blur' }
+  ]
+}
 
 const pageTitle = computed(() => {
   const titles = {
@@ -65,6 +124,17 @@ const pageTitle = computed(() => {
   }
   return titles[route.name] || ''
 })
+
+function handleCommand(command) {
+  if (command === 'logout') {
+    handleLogout()
+  } else if (command === 'changePassword') {
+    passwordForm.oldPassword = ''
+    passwordForm.newPassword = ''
+    passwordForm.confirmPassword = ''
+    passwordDialogVisible.value = true
+  }
+}
 
 async function handleLogout() {
   await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
@@ -79,6 +149,25 @@ async function handleLogout() {
   }
   adminStore.logout()
   router.push('/login')
+}
+
+async function handleChangePassword() {
+  const valid = await passwordFormRef.value?.validate().catch(() => false)
+  if (!valid) return
+
+  passwordLoading.value = true
+  try {
+    await api.changeOwnPassword({
+      oldPassword: passwordForm.oldPassword,
+      newPassword: passwordForm.newPassword
+    })
+    ElMessage.success('密码修改成功')
+    passwordDialogVisible.value = false
+  } catch (e) {
+    // Error handled by interceptor
+  } finally {
+    passwordLoading.value = false
+  }
 }
 </script>
 

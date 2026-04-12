@@ -93,5 +93,14 @@ export default {
   },
   getAdmins() {
     return api.get('/admins')
+  },
+  deleteAdmin(id) {
+    return api.delete(`/admins/${id}`)
+  },
+  changeOwnPassword(data) {
+    return api.put('/admins/me/password', data)
+  },
+  changeAdminPassword(id, data) {
+    return api.put(`/admins/${id}/password`, data)
   }
 }

@@ -930,3 +930,119 @@ exports.getAdmins = async (req, res) => {
     res.status(500).json(formatResponse(500, '服务器内部错误'));
   }
 };
+
+// 修改自己的密码（任何管理员）
+exports.changeOwnPassword = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }));
+    }
+
+    const { oldPassword, newPassword } = req.body;
+    const admin = await Admin.findByPk(req.admin.adminId);
+
+    if (!admin) {
+      return res.status(404).json(formatResponse(404, '管理员不存在'));
+    }
+
+    const isValid = await verifyPassword(oldPassword, admin.passwordHash);
+    if (!isValid) {
+      return res.status(400).json(formatResponse(400, '原密码错误'));
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await admin.update({ passwordHash });
+
+    await AuditLog.create({
+      adminId: req.admin.adminId,
+      action: 'CHANGE_OWN_PASSWORD',
+      targetType: 'admin',
+      targetId: admin.id,
+      details: { username: admin.username }
+    });
+
+    res.json(formatResponse(0, 'success'));
+  } catch (error) {
+    console.error('Change own password error:', error);
+    res.status(500).json(formatResponse(500, '服务器内部错误'));
+  }
+};
+
+// 删除管理员（仅超级管理员）
+exports.deleteAdmin = async (req, res) => {
+  try {
+    const currentAdmin = await Admin.findByPk(req.admin.adminId);
+    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
+      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可删除管理员'));
+    }
+
+    const adminId = parseInt(req.params.id);
+    if (adminId === currentAdmin.id) {
+      return res.status(400).json(formatResponse(400, '不能删除自己'));
+    }
+
+    const targetAdmin = await Admin.findByPk(adminId);
+    if (!targetAdmin) {
+      return res.status(404).json(formatResponse(404, '管理员不存在'));
+    }
+
+    if (targetAdmin.isSuperAdmin) {
+      return res.status(400).json(formatResponse(400, '不能删除超级管理员'));
+    }
+
+    await targetAdmin.destroy();
+
+    await AuditLog.create({
+      adminId: req.admin.adminId,
+      action: 'DELETE_ADMIN',
+      targetType: 'admin',
+      targetId: adminId,
+      details: { username: targetAdmin.username }
+    });
+
+    res.json(formatResponse(0, 'success'));
+  } catch (error) {
+    console.error('Delete admin error:', error);
+    res.status(500).json(formatResponse(500, '服务器内部错误'));
+  }
+};
+
+// 修改其他管理员密码（仅超级管理员）
+exports.changeAdminPassword = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }));
+    }
+
+    const currentAdmin = await Admin.findByPk(req.admin.adminId);
+    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
+      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可修改其他管理员密码'));
+    }
+
+    const adminId = parseInt(req.params.id);
+    const { newPassword } = req.body;
+
+    const targetAdmin = await Admin.findByPk(adminId);
+    if (!targetAdmin) {
+      return res.status(404).json(formatResponse(404, '管理员不存在'));
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await targetAdmin.update({ passwordHash });
+
+    await AuditLog.create({
+      adminId: req.admin.adminId,
+      action: 'CHANGE_ADMIN_PASSWORD',
+      targetType: 'admin',
+      targetId: adminId,
+      details: { username: targetAdmin.username }
+    });
+
+    res.json(formatResponse(0, 'success'));
+  } catch (error) {
+    console.error('Change admin password error:', error);
+    res.status(500).json(formatResponse(500, '服务器内部错误'));
+  }
+};
