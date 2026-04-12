@@ -194,7 +194,18 @@ async function handleView(row) {
 
 async function handleExport(row) {
   try {
-    await api.exportUserData(row.id)
+    const res = await api.exportUserData(row.id)
+    
+    // 创建下载链接
+    const blob = new Blob([res], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `用户_${row.id}_数据_${new Date().toLocaleDateString()}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(link.href)
+    
     ElMessage.success('导出成功')
   } catch (e) {
     // Error handled by interceptor

@@ -94,6 +94,14 @@ const AuthCode = sequelize.define('AuthCode', {
   usedAt: {
     type: DataTypes.DATE,
     field: 'used_at'
+  },
+  childUsedAt: {
+    type: DataTypes.DATE,
+    field: 'child_used_at'
+  },
+  parentUsedAt: {
+    type: DataTypes.DATE,
+    field: 'parent_used_at'
   }
 }, {
   tableName: 'auth_codes',
@@ -236,6 +244,11 @@ const Admin = sequelize.define('Admin', {
     type: DataTypes.STRING(255),
     allowNull: false,
     field: 'password_hash'
+  },
+  isSuperAdmin: {
+    type: DataTypes.TINYINT(1),
+    defaultValue: 0,
+    field: 'is_super_admin'
   },
   isActive: {
     type: DataTypes.TINYINT(1),

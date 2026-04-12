@@ -291,16 +291,27 @@ exports.validateAuthCode = async (req, res) => {
 };
 
 async function handleCCodeValidation(authCode, assessment, user, versionMap, res) {
+  const now = new Date();
+  const isChildOrTeen = ['child', 'teen'].includes(assessment.version);
+  
   if (authCode.status === 'unused') {
     if (!versionMap[assessment.version]) {
       return res.status(400).json(formatResponse(400, '无效的测评版本', { error: 'INVALID_VERSION' }));
     }
     
-    await authCode.update({
+    const updateData = {
       status: 'used',
       assessmentId: assessment.id,
-      usedAt: new Date()
-    });
+      usedAt: now
+    };
+    
+    if (isChildOrTeen) {
+      updateData.childUsedAt = now;
+    } else {
+      updateData.parentUsedAt = now;
+    }
+    
+    await authCode.update(updateData);
 
     await assessment.update({ authCodeId: authCode.id });
 
@@ -356,6 +367,14 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
     }
     
     await assessment.update({ authCodeId: authCode.id });
+    
+    const updateData = {};
+    if (isChildOrTeen) {
+      updateData.childUsedAt = now;
+    } else {
+      updateData.parentUsedAt = now;
+    }
+    await authCode.update(updateData);
     
     const comboResult = await generateComboReportPair(originalAssessment, assessment);
     

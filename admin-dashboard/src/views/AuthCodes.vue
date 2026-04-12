@@ -24,6 +24,16 @@
             <el-option label="已使用" value="used" />
           </el-select>
         </el-form-item>
+        <el-form-item label="创建时间">
+          <el-date-picker
+            v-model="filters.dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            @change="handleFilterChange"
+          />
+        </el-form-item>
         <el-form-item label="关键词">
           <el-input
             v-model="filters.keyword"
@@ -43,26 +53,39 @@
       </el-form>
 
       <el-table v-loading="loading" :data="codes" style="width: 100%">
-        <el-table-column prop="code" label="授权码" width="200" />
-        <el-table-column prop="versionName" label="版本" width="120" />
-        <el-table-column prop="status" label="状态" width="100">
+        <el-table-column prop="code" label="授权码" width="180" />
+        <el-table-column prop="versionName" label="版本" width="100" />
+        <el-table-column prop="status" label="状态" width="90">
           <template #default="{ row }">
             <el-tag :type="row.status === 'used' ? 'success' : 'info'">
               {{ row.status === 'used' ? '已使用' : '未使用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间">
+        <el-table-column label="创建时间" width="160">
           <template #default="{ row }">
             {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="使用时间">
+        <el-table-column label="儿童/青少年版使用时间" width="170">
           <template #default="{ row }">
-            {{ row.usedAt ? formatDate(row.usedAt) : '-' }}
+            <span v-if="row.version === 'C'">
+              {{ row.childUsedAt ? formatDate(row.childUsedAt) : (row.status === 'used' ? '未使用' : '-') }}
+            </span>
+            <span v-else>
+              {{ row.usedAt ? formatDate(row.usedAt) : '-' }}
+            </span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150">
+        <el-table-column label="家长版使用时间" width="150">
+          <template #default="{ row }">
+            <span v-if="row.version === 'C'">
+              {{ row.parentUsedAt ? formatDate(row.parentUsedAt) : (row.status === 'used' ? '未使用' : '-') }}
+            </span>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="120">
           <template #default="{ row }">
             <el-button
               v-if="row.status !== 'used'"
@@ -129,7 +152,8 @@ const pagination = reactive({
 const filters = reactive({
   version: '',
   status: '',
-  keyword: ''
+  keyword: '',
+  dateRange: null
 })
 
 const form = reactive({
@@ -152,11 +176,20 @@ function formatDate(dateStr) {
 async function fetchCodes() {
   loading.value = true
   try {
-    const res = await api.getAuthCodes({
+    const params = {
       page: pagination.page,
       pageSize: pagination.pageSize,
-      ...filters
-    })
+      version: filters.version || undefined,
+      status: filters.status || undefined,
+      keyword: filters.keyword || undefined
+    }
+    
+    if (filters.dateRange && filters.dateRange.length === 2) {
+      params.startDate = filters.dateRange[0]?.toISOString()
+      params.endDate = filters.dateRange[1]?.toISOString()
+    }
+    
+    const res = await api.getAuthCodes(params)
     codes.value = res.data?.codes || []
     pagination.total = res.data?.total || 0
   } catch (e) {
@@ -181,6 +214,7 @@ function handleResetFilters() {
   filters.version = ''
   filters.status = ''
   filters.keyword = ''
+  filters.dateRange = null
   handleFilterChange()
 }
 
@@ -215,7 +249,17 @@ async function handleDelete(id) {
 
 async function handleExport() {
   try {
-    const res = await api.exportAuthCodes(filters)
+    const params = {
+      version: filters.version || undefined,
+      status: filters.status || undefined
+    }
+    
+    if (filters.dateRange && filters.dateRange.length === 2) {
+      params.startDate = filters.dateRange[0]?.toISOString()
+      params.endDate = filters.dateRange[1]?.toISOString()
+    }
+    
+    const res = await api.exportAuthCodes(params)
     
     // 创建下载链接
     const blob = new Blob([res], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })

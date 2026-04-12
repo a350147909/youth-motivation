@@ -87,5 +87,8 @@ export default {
     return api.get(`/export/users/${userId}`, { 
       responseType: 'blob'
     })
+  },
+  createAdmin(data) {
+    return api.post('/admins', data)
   }
 }

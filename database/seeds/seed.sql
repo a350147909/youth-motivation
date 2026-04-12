@@ -4,8 +4,8 @@
 USE youth_motivation;
 
 -- Insert default admin account (username: admin, password: admin123)
-INSERT INTO admins (username, password_hash, is_active) VALUES
-('admin', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1)
+INSERT INTO admins (username, password_hash, is_super_admin, is_active) VALUES
+('admin', '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', 1, 1)
 ON DUPLICATE KEY UPDATE username=username;
 
 -- Insert child questions (15 questions)

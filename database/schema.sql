@@ -28,11 +28,15 @@ CREATE TABLE IF NOT EXISTS auth_codes (
     status ENUM('unused', 'used') DEFAULT 'unused' COMMENT '状态',
     assessment_id BIGINT UNSIGNED COMMENT '绑定的测评记录ID',
     used_at TIMESTAMP NULL COMMENT '使用时间',
+    child_used_at TIMESTAMP NULL COMMENT '儿童/青少年版使用时间(C码专用)',
+    parent_used_at TIMESTAMP NULL COMMENT '家长版使用时间(C码专用)',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_code (code),
     KEY idx_version (version),
     KEY idx_status (status),
-    KEY idx_assessment (assessment_id)
+    KEY idx_assessment (assessment_id),
+    KEY idx_child_used_at (child_used_at),
+    KEY idx_parent_used_at (parent_used_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='授权码表';
 
 -- 测评记录表
@@ -82,6 +86,7 @@ CREATE TABLE IF NOT EXISTS admins (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL COMMENT '用户名',
     password_hash VARCHAR(255) NOT NULL COMMENT '密码哈希',
+    is_super_admin TINYINT(1) DEFAULT 0 COMMENT '是否为超级管理员',
     is_active TINYINT(1) DEFAULT 1 COMMENT '是否启用',
     last_login_at TIMESTAMP NULL COMMENT '最后登录时间',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

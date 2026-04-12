@@ -27,12 +27,13 @@ exports.login = async (req, res) => {
 
     await admin.update({ lastLoginAt: new Date() });
 
-    const tokens = generateTokens({ adminId: admin.id, username: admin.username });
+    const tokens = generateTokens({ adminId: admin.id, username: admin.username, isSuperAdmin: admin.isSuperAdmin });
 
     res.json(formatResponse(0, 'success', {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken,
-      expiresIn: 7200
+      expiresIn: 7200,
+      isSuperAdmin: admin.isSuperAdmin
     }));
   } catch (error) {
     console.error('Admin login error:', error);
@@ -186,12 +187,15 @@ exports.generateAuthCodes = async (req, res) => {
 // 获取授权码列表
 exports.getAuthCodes = async (req, res) => {
   try {
-    const { page = 1, pageSize = 50, version, status, keyword } = req.query;
+    const { page = 1, pageSize = 50, version, status, keyword, startDate, endDate } = req.query;
     const where = {};
     
     if (version) where.version = version;
     if (status) where.status = status;
     if (keyword) where.code = { $like: `%${keyword}%` };
+    if (startDate && endDate) {
+      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
+    }
 
     const { count, rows } = await AuthCode.findAndCountAll({
       where,
@@ -215,6 +219,8 @@ exports.getAuthCodes = async (req, res) => {
         status: code.status,
         assessmentId: code.assessmentId,
         usedAt: code.usedAt,
+        childUsedAt: code.childUsedAt,
+        parentUsedAt: code.parentUsedAt,
         createdAt: code.created_at
       }))
     }));
@@ -681,13 +687,15 @@ exports.exportAuthCodes = async (req, res) => {
       '状态': code.status === 'used' ? '已使用' : '未使用',
       '创建时间': dayjs(code.created_at).format('YYYY-MM-DD HH:mm:ss'),
       '使用时间': code.usedAt ? dayjs(code.usedAt).format('YYYY-MM-DD HH:mm:ss') : '',
+      '儿童/青少年使用时间': code.childUsedAt ? dayjs(code.childUsedAt).format('YYYY-MM-DD HH:mm:ss') : '',
+      '家长使用时间': code.parentUsedAt ? dayjs(code.parentUsedAt).format('YYYY-MM-DD HH:mm:ss') : '',
       '绑定测评ID': code.assessment?.id || ''
     }));
 
     const wb = XLSX.utils.book_new();
     const ws = XLSX.utils.json_to_sheet(excelData);
     
-    ws['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 20 }, { wch: 20 }, { wch: 12 }];
+    ws['!cols'] = [{ wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 20 }, { wch: 20 }, { wch: 22 }, { wch: 20 }, { wch: 12 }];
     
     XLSX.utils.book_append_sheet(wb, ws, '授权码');
     
@@ -842,5 +850,55 @@ exports.exportUserData = async (req, res) => {
   } catch (error) {
     console.error('Export user data error:', error);
     res.status(500).json(formatResponse(500, '导出失败'));
+  }
+};
+
+// 创建管理员（仅超级管理员可用）
+exports.createAdmin = async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }));
+    }
+
+    // 检查当前管理员是否为超级管理员
+    const currentAdmin = await Admin.findByPk(req.admin.adminId);
+    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
+      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可创建新管理员'));
+    }
+
+    const { username, password, isSuperAdmin: newAdminIsSuperAdmin } = req.body;
+
+    // 检查用户名是否已存在
+    const existingAdmin = await Admin.findOne({ where: { username } });
+    if (existingAdmin) {
+      return res.status(400).json(formatResponse(400, '用户名已存在'));
+    }
+
+    // 创建新管理员
+    const passwordHash = await hashPassword(password);
+    const newAdmin = await Admin.create({
+      username,
+      passwordHash,
+      isSuperAdmin: newAdminIsSuperAdmin || false,
+      isActive: true
+    });
+
+    await AuditLog.create({
+      adminId: req.admin.adminId,
+      action: 'CREATE_ADMIN',
+      targetType: 'admin',
+      targetId: newAdmin.id,
+      details: { username, isSuperAdmin: newAdminIsSuperAdmin || false }
+    });
+
+    res.json(formatResponse(0, 'success', {
+      id: newAdmin.id,
+      username: newAdmin.username,
+      isSuperAdmin: newAdmin.isSuperAdmin
+    }));
+  } catch (error) {
+    console.error('Create admin error:', error);
+    res.status(500).json(formatResponse(500, '服务器内部错误'));
   }
 };
