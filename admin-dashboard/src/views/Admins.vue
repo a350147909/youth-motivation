@@ -147,20 +147,16 @@ function formatDate(dateStr) {
 async function fetchAdmins() {
   loading.value = true
   try {
-    // 使用现有API获取管理员列表（这里需要后端支持，暂时模拟数据）
-    // 实际应该调用 api.getAdmins()
-    const res = await api.getAdmins?.() || { data: [] }
+    // 只有超级管理员才能获取管理员列表
+    if (!adminStore.userInfo?.isSuperAdmin) {
+      admins.value = []
+      loading.value = false
+      return
+    }
+    const res = await api.getAdmins()
     admins.value = res.data || []
   } catch (e) {
-    // 如果API不存在，显示当前登录的管理员信息
-    admins.value = [{
-      id: adminStore.userInfo?.id || 1,
-      username: adminStore.userInfo?.username || 'admin',
-      isSuperAdmin: adminStore.userInfo?.isSuperAdmin || true,
-      isActive: true,
-      lastLoginAt: new Date().toISOString(),
-      createdAt: new Date().toISOString()
-    }]
+    admins.value = []
   } finally {
     loading.value = false
   }
