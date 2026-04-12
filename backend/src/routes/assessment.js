@@ -27,6 +27,9 @@ router.get('/assessments/history', validateVisitorToken, assessmentController.ge
 // 获取测评结果
 router.get('/assessments/:id', validateVisitorToken, assessmentController.getAssessment);
 
+// 通过授权码查找已绑定的报告（用于清除数据后恢复报告查看）
+router.get('/assessments/by-auth-code/:code', validateVisitorToken, assessmentController.getAssessmentByAuthCode);
+
 router.post('/auth-codes/validate', [
   authCodeLimiter,
   validateVisitorToken,

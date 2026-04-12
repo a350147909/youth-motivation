@@ -704,6 +704,92 @@ exports.canUnlockCombo = async (req, res) => {
   }
 };
 
+// 通过授权码查找已绑定的报告（用于清除数据后恢复报告查看）
+exports.getAssessmentByAuthCode = async (req, res) => {
+  try {
+    const { code } = req.params;
+    const visitorId = req.headers.authorization?.replace('Bearer ', '');
+
+    const user = await User.findOne({ where: { visitorId } });
+    if (!user) {
+      return res.status(401).json(formatResponse(401, '未授权'));
+    }
+
+    if (!code || code.length < 8 || code.length > 16) {
+      return res.status(400).json(formatResponse(400, '授权码格式不正确'));
+    }
+
+    const authCode = await AuthCode.findOne({ where: { code } });
+
+    if (!authCode) {
+      return res.status(404).json(formatResponse(404, '授权码不存在'));
+    }
+
+    if (authCode.status === 'unused') {
+      return res.status(400).json(formatResponse(400, '该授权码尚未使用'));
+    }
+
+    const assessment = await Assessment.findOne({
+      where: { id: authCode.assessmentId, isDeleted: 0 },
+      include: [{ model: AuthCode, as: 'authCode' }]
+    });
+
+    if (!assessment) {
+      return res.status(404).json(formatResponse(404, '绑定的测评记录不存在'));
+    }
+
+    const typeNames = {
+      task_driven: assessment.version === 'child' ? '任务驱动型探险家' : 
+                   assessment.version === 'teen' ? '任务驱动型闯关者' : '监工型家长',
+      interest_driven: assessment.version === 'child' ? '兴趣驱动型探险家' :
+                       assessment.version === 'teen' ? '兴趣驱动型闯关者' : '悲情型家长',
+      value_driven: assessment.version === 'child' ? '价值驱动型探险家' :
+                    assessment.version === 'teen' ? '价值驱动型闯关者' : '教练支持型家长',
+      supervisor: '监工型家长',
+      emotional: '悲情型家长',
+      laissez_faire: '放任无力型家长',
+      coach: '教练支持型家长'
+    };
+
+    const portraits = {
+      task_driven: '你是稳妥靠谱的路线执行者，是探险队里最能守住计划、保障安全的核心成员！',
+      interest_driven: '你是充满好奇心的奇遇发现者，是探险队里总能找到新鲜事、带来惊喜的快乐源泉！',
+      value_driven: '你是善于钻研的岛屿研究者，是探险队里能解开谜题、发现规律的智慧核心！',
+      supervisor: '您是严于律己也严于要求孩子的监工型家长，关注结果和效率，善于设定规则和目标。',
+      emotional: '您是对孩子充满期望和付出的悲情型家长，习惯用情感和牺牲来激励孩子。',
+      coach: '您是善于引导和支持的教练支持型家长，关注孩子的内在动力，用引导代替控制。',
+      laissez_faire: '您是给孩子充分自由的放任无力型家长，对孩子的学习和成长基本放任自流。'
+    };
+
+    const response = {
+      id: assessment.id,
+      version: assessment.version,
+      score: assessment.score,
+      typeResult: assessment.typeResult,
+      typeName: typeNames[assessment.typeResult] || assessment.typeResult,
+      portrait: portraits[assessment.typeResult] || '',
+      createdAt: assessment.createdAt,
+      isAuthorized: true,
+      isReclaimed: assessment.userId !== user.id
+    };
+
+    if (assessment.reportContent) {
+      try {
+        response.reportContent = JSON.parse(assessment.reportContent);
+      } catch (e) {
+        response.reportContent = assessment.reportContent;
+      }
+    }
+
+    console.log(`[getAssessmentByAuthCode] code=${code}, assessmentId=${assessment.id}, userId=${user.id}, originalUserId=${assessment.userId}, isReclaimed=${response.isReclaimed}`);
+
+    res.json(formatResponse(0, 'success', response));
+  } catch (error) {
+    console.error('Get assessment by auth code error:', error);
+    res.status(500).json(formatResponse(500, '服务器内部错误'));
+  }
+};
+
 // 获取组合报告
 exports.getComboReport = async (req, res) => {
   try {

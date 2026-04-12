@@ -48,6 +48,7 @@ export const assessmentService = {
   submitAssessment: (version, answers) =>
     api.post('/assessments', { version, answers }),
   getAssessment: (id) => api.get(`/assessments/${id}`),
+  getAssessmentByAuthCode: (code) => api.get(`/assessments/by-auth-code/${code}`),
   getHistory: () => api.get('/assessments/history'),
   getSiblingAssessment: (id) => api.get(`/assessments/${id}/sibling`),
   canUnlockCombo: (id) => api.get(`/assessments/${id}/can-unlock-combo`),

@@ -63,6 +63,12 @@
       <span class="history-text">测评历史</span>
       <span class="history-arrow">→</span>
     </div>
+
+    <div class="auth-lookup-entry" @click="goToAuthLookup">
+      <span class="auth-icon">🔑</span>
+      <span class="auth-text">使用授权码查看报告</span>
+      <span class="auth-arrow">→</span>
+    </div>
   </div>
 </template>
 
@@ -80,6 +86,10 @@ const startAssessment = (version) => {
 
 const goToHistory = () => {
   router.push('/history')
+}
+
+const goToAuthLookup = () => {
+  router.push('/auth-lookup')
 }
 </script>
 
@@ -246,6 +256,40 @@ const goToHistory = () => {
   .history-arrow {
     font-size: 16px;
     color: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.auth-lookup-entry {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 28px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateY(-2px);
+  }
+
+  .auth-icon {
+    font-size: 20px;
+  }
+
+  .auth-text {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 500;
+  }
+
+  .auth-arrow {
+    font-size: 16px;
+    color: rgba(255, 255, 255, 0.5);
   }
 }
 </style>

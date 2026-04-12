@@ -4,6 +4,7 @@ import Assessment from '../views/Assessment.vue'
 import Report from '../views/Report.vue'
 import AuthCode from '../views/AuthCode.vue'
 import History from '../views/History.vue'
+import AuthCodeLookup from '../views/AuthCodeLookup.vue'
 
 const routes = [
   {
@@ -27,6 +28,11 @@ const routes = [
     name: 'AuthCode',
     component: AuthCode,
     props: (route) => ({ assessmentId: route.query.assessmentId })
+  },
+  {
+    path: '/auth-lookup',
+    name: 'AuthCodeLookup',
+    component: AuthCodeLookup
   },
   {
     path: '/history',
