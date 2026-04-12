@@ -22,10 +22,9 @@
              <span class="label">总分</span>
            </div>
          </div>
-         <div class="portrait-section" v-if="isAuthorized">
-           <p class="portrait">{{ mergedResult.portrait || mergedResult.reportContent?.portrait || mergedResult.typeDescription }}</p>
+         <div class="portrait-section">
+           <p class="portrait">{{ mergedResult.portrait || mergedResult.reportContent?.portrait || mergedResult.typeDescription || '暂无描述' }}</p>
          </div>
-         <LockedContent v-else @unlock="toggleAuthSection" :themeClass="buttonTheme" />
        </div>
   
        <!-- Core Traits Section -->
@@ -34,10 +33,15 @@
            <span class="section-icon">✨</span>
            <h2>{{ traitsTitle }}</h2>
          </div>
-         <div class="section-content" v-if="isAuthorized">
-           <p>{{ mergedResult.traits || mergedResult.reportContent?.traits }}</p>
+         <div class="section-content" :class="{ blurred: !isAuthorized }">
+           <p>{{ mergedResult.traits || mergedResult.reportContent?.traits || '暂无特质描述' }}</p>
          </div>
-         <LockedContent v-else @unlock="toggleAuthSection" />
+         <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
+           <div class="blur-content">
+             <span class="blur-icon">🔒</span>
+             <span class="blur-text">解锁后查看完整内容</span>
+           </div>
+         </div>
        </div>
 
       <!-- Advantages Section -->
@@ -46,7 +50,7 @@
           <span class="section-icon">🌟</span>
           <h2>{{ advantagesTitle }}</h2>
         </div>
-        <div class="section-content" v-if="isAuthorized">
+        <div class="section-content" :class="{ blurred: !isAuthorized }">
           <ul v-if="hasAdvantages">
             <li v-for="(adv, index) in advantagesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
               <span class="list-marker">▸</span>
@@ -55,7 +59,12 @@
           </ul>
           <p v-else class="empty-state">暂无优势数据</p>
         </div>
-        <LockedContent v-else @unlock="toggleAuthSection" />
+        <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
+          <div class="blur-content">
+            <span class="blur-icon">🔒</span>
+            <span class="blur-text">解锁后查看完整内容</span>
+          </div>
+        </div>
       </div>
 
       <!-- Weaknesses Section -->
@@ -64,7 +73,7 @@
           <span class="section-icon">🎯</span>
           <h2>{{ weaknessesTitle }}</h2>
         </div>
-        <div class="section-content" v-if="isAuthorized">
+        <div class="section-content" :class="{ blurred: !isAuthorized }">
           <ul v-if="hasWeaknesses">
             <li v-for="(weak, index) in weaknessesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
               <span class="list-marker">▸</span>
@@ -73,7 +82,12 @@
           </ul>
           <p v-else class="empty-state">暂无成长建议</p>
         </div>
-        <LockedContent v-else @unlock="toggleAuthSection" />
+        <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
+          <div class="blur-content">
+            <span class="blur-icon">🔒</span>
+            <span class="blur-text">解锁后查看完整内容</span>
+          </div>
+        </div>
       </div>
 
       <!-- Authorization Code Section (shown when not authorized) -->
@@ -258,7 +272,6 @@ import { useAssessmentStore } from '../stores'
 import BaseButton from '../components/base/BaseButton.vue'
 import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
-import LockedContent from '../components/LockedContent.vue'
 import { generateShareImage, downloadImage, shareImage, canShare } from '../utils/share-canvas.js'
 
 const props = defineProps({
@@ -852,6 +865,7 @@ $professional-text: #1E293B;
   margin-bottom: 20px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
   animation: slideUp 0.5s ease;
+  position: relative;
 
   &.challenge {
     background: rgba(255, 255, 255, 0.08);
@@ -946,6 +960,67 @@ $professional-text: #1E293B;
         color: rgba(255, 255, 255, 0.5);
       }
     }
+
+    &.blurred {
+      filter: blur(8px);
+      user-select: none;
+      pointer-events: none;
+    }
+  }
+}
+
+// Blur overlay for locked sections
+.blur-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.4) 0%,
+    rgba(255, 255, 255, 0.7) 50%,
+    rgba(255, 255, 255, 0.4) 100%
+  );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+
+  &:hover {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.5) 0%,
+      rgba(255, 255, 255, 0.8) 50%,
+      rgba(255, 255, 255, 0.5) 100%
+    );
+  }
+
+  .report-section.blur-overlay {
+    backdrop-filter: blur(0);
+  }
+}
+
+.blur-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 32px;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+
+  .blur-icon {
+    font-size: 36px;
+  }
+
+  .blur-text {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
   }
 }
 
