@@ -34,7 +34,10 @@
            <h2>{{ traitsTitle }}</h2>
          </div>
          <div class="section-content" :class="{ blurred: !isAuthorized }">
-           <p>{{ mergedResult.traits || mergedResult.reportContent?.traits || '暂无特质描述' }}</p>
+           <p v-if="isAuthorized">{{ mergedResult.traits || mergedResult.reportContent?.traits }}</p>
+           <p v-else class="placeholder-line"></p>
+           <p v-else class="placeholder-line"></p>
+           <p v-else class="placeholder-line short"></p>
          </div>
          <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
            <div class="blur-content">
@@ -51,13 +54,15 @@
           <h2>{{ advantagesTitle }}</h2>
         </div>
         <div class="section-content" :class="{ blurred: !isAuthorized }">
-          <ul v-if="hasAdvantages">
+          <ul v-if="isAuthorized && hasAdvantages">
             <li v-for="(adv, index) in advantagesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
               <span class="list-marker">▸</span>
               <span>{{ adv }}</span>
             </li>
           </ul>
-          <p v-else class="empty-state">暂无优势数据</p>
+          <template v-else>
+            <li v-for="i in 3" :key="i" class="placeholder-item"><span class="list-marker">▸</span><span class="placeholder-line"></span></li>
+          </template>
         </div>
         <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
           <div class="blur-content">
@@ -74,13 +79,15 @@
           <h2>{{ weaknessesTitle }}</h2>
         </div>
         <div class="section-content" :class="{ blurred: !isAuthorized }">
-          <ul v-if="hasWeaknesses">
+          <ul v-if="isAuthorized && hasWeaknesses">
             <li v-for="(weak, index) in weaknessesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
               <span class="list-marker">▸</span>
               <span>{{ weak }}</span>
             </li>
           </ul>
-          <p v-else class="empty-state">暂无成长建议</p>
+          <template v-else>
+            <li v-for="i in 3" :key="i" class="placeholder-item"><span class="list-marker">▸</span><span class="placeholder-line"></span></li>
+          </template>
         </div>
         <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
           <div class="blur-content">
@@ -965,6 +972,33 @@ $professional-text: #1E293B;
       filter: blur(8px);
       user-select: none;
       pointer-events: none;
+    }
+  }
+
+  .placeholder-line {
+    height: 16px;
+    background: linear-gradient(90deg, #e8e8e8 25%, #f5f5f5 50%, #e8e8e8 75%);
+    background-size: 200% 100%;
+    border-radius: 8px;
+    margin-bottom: 12px;
+    animation: shimmer 1.5s infinite;
+
+    &.short {
+      width: 60%;
+      margin-bottom: 0;
+    }
+  }
+
+  .placeholder-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+
+    .placeholder-line {
+      flex: 1;
+      margin-bottom: 0;
     }
   }
 }
