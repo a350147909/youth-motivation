@@ -34,10 +34,14 @@
            <h2>{{ traitsTitle }}</h2>
          </div>
          <div class="section-content" :class="{ blurred: !isAuthorized }">
-           <p v-if="isAuthorized">{{ mergedResult.traits || mergedResult.reportContent?.traits }}</p>
-           <p v-else class="placeholder-line"></p>
-           <p v-else class="placeholder-line"></p>
-           <p v-else class="placeholder-line short"></p>
+           <template v-if="isAuthorized">
+             <p>{{ mergedResult.traits || mergedResult.reportContent?.traits }}</p>
+           </template>
+           <template v-else>
+             <p class="placeholder-line"></p>
+             <p class="placeholder-line"></p>
+             <p class="placeholder-line short"></p>
+           </template>
          </div>
          <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
            <div class="blur-content">
