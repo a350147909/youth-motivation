@@ -93,12 +93,9 @@ exports.submitAssessment = async (req, res) => {
     }
 
     const { version, answers } = req.body;
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
+    const visitorId = req.visitorId;
+    const user = req.user;
 
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
 
     let result;
     if (version === 'child') {
@@ -148,12 +145,8 @@ exports.submitAssessment = async (req, res) => {
 exports.getAssessment = async (req, res) => {
   try {
     const { id } = req.params;
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
-
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
+    const visitorId = req.visitorId;
+    const user = req.user;
 
     const assessment = await Assessment.findOne({
       where: { id, userId: user.id, isDeleted: 0 },
@@ -229,12 +222,8 @@ exports.validateAuthCode = async (req, res) => {
     }
 
     const { code, assessmentId } = req.body;
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
-
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
+    const visitorId = req.visitorId;
+    const user = req.user;
 
     if (!code || code.length < 8 || code.length > 16) {
       return res.status(400).json(formatResponse(400, '授权码格式不正确', { error: 'AUTH_CODE_INVALID' }));
@@ -539,12 +528,8 @@ function generateComboReport(childAssessment, parentAssessment) {
 // 获取历史测评记录
 exports.getAssessmentHistory = async (req, res) => {
   try {
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
-
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
+    const visitorId = req.visitorId;
+    const user = req.user;
 
     const assessments = await Assessment.findAll({
       where: { userId: user.id, isDeleted: 0 },
@@ -578,12 +563,8 @@ exports.getAssessmentHistory = async (req, res) => {
 exports.getSiblingAssessment = async (req, res) => {
   try {
     const { id } = req.params;
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
-
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
+    const visitorId = req.visitorId;
+    const user = req.user;
 
     // 查询当前assessment
     const currentAssessment = await Assessment.findOne({
@@ -652,12 +633,8 @@ exports.getSiblingAssessment = async (req, res) => {
 exports.canUnlockCombo = async (req, res) => {
   try {
     const { id } = req.params;
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
-
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
+    const visitorId = req.visitorId;
+    const user = req.user;
 
     const assessment = await Assessment.findOne({
       where: { id, userId: user.id, isDeleted: 0 },
@@ -733,12 +710,8 @@ exports.canUnlockCombo = async (req, res) => {
 exports.getAssessmentByAuthCode = async (req, res) => {
   try {
     const { code } = req.params;
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
-
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
+    const visitorId = req.visitorId;
+    const user = req.user;
 
     if (!code || code.length < 8 || code.length > 16) {
       return res.status(400).json(formatResponse(400, '授权码格式不正确'));
@@ -819,16 +792,10 @@ exports.getAssessmentByAuthCode = async (req, res) => {
 exports.getComboReport = async (req, res) => {
   try {
     const { id } = req.params;
-    const visitorId = req.headers.authorization?.replace('Bearer ', '');
+    const visitorId = req.visitorId;
+    const user = req.user;
 
     console.log(`[getComboReport] 开始获取组合报告: assessmentId=${id}, visitorId=${visitorId}`);
-
-    // 1. 验证用户
-    const user = await User.findOne({ where: { visitorId } });
-    if (!user) {
-      console.log(`[getComboReport] 未授权访问: visitorId=${visitorId}`);
-      return res.status(401).json(formatResponse(401, '未授权'));
-    }
 
     // 2. 查询当前assessment
     const currentAssessment = await Assessment.findOne({

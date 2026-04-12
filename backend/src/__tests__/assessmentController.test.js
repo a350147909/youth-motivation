@@ -258,14 +258,13 @@ describe('submitAssessment', () => {
   const answers = { 1: 'A', 2: 'B', 3: 'C' };
 
   it('should submit child assessment successfully', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     calculateChildResult.mockReturnValue({ score: 20, type: 'task_driven', typeName: '任务驱动型探险家', portrait: 'portrait text' });
     generateReport.mockReturnValue('report content');
     Assessment.create.mockResolvedValue({ id: 100 });
 
     const req = mockReq({
       body: { version: 'child', answers },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -283,14 +282,13 @@ describe('submitAssessment', () => {
   });
 
   it('should submit teen assessment successfully', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     calculateTeenResult.mockReturnValue({ score: 18, type: 'interest_driven', typeName: '兴趣驱动型闯关者', portrait: 'p' });
     generateReport.mockReturnValue('report');
     Assessment.create.mockResolvedValue({ id: 101 });
 
     const req = mockReq({
       body: { version: 'teen', answers },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -304,14 +302,13 @@ describe('submitAssessment', () => {
   });
 
   it('should submit parent assessment successfully', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     calculateParentResult.mockReturnValue({ score: 5, type: 'supervisor', typeName: '监工型家长', scores: {} });
     generateReport.mockReturnValue('report');
     Assessment.create.mockResolvedValue({ id: 102 });
 
     const req = mockReq({
       body: { version: 'parent', answers },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -324,30 +321,10 @@ describe('submitAssessment', () => {
     );
   });
 
-  it('should return 401 when user not found', async () => {
-    User.findOne.mockResolvedValue(null);
-
-    const req = mockReq({
-      body: { version: 'child', answers },
-      headers: { authorization: 'Bearer nonexistent' }
-    });
-    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
-
-    const res = mockRes();
-    await controller.submitAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(401);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 401 })
-    );
-  });
-
   it('should return 400 for invalid version', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const req = mockReq({
       body: { version: 'invalid', answers },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -363,7 +340,7 @@ describe('submitAssessment', () => {
   it('should return 400 on validation errors', async () => {
     validationResult.mockReturnValue({ isEmpty: () => false, array: () => [{ msg: 'version is required' }] });
 
-    const req = mockReq({ body: {}, headers: {} });
+    const req = mockReq({ body: {}, headers: {} , user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.submitAssessment(req, res);
 
@@ -371,11 +348,12 @@ describe('submitAssessment', () => {
   });
 
   it('should return 500 on database error', async () => {
-    User.findOne.mockRejectedValue(new Error('DB error'));
+    calculateChildResult.mockReturnValue({ score: 20, type: 'task_driven', typeName: 'test' });
+    Assessment.create.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({
       body: { version: 'child', answers },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -386,14 +364,13 @@ describe('submitAssessment', () => {
   });
 
   it('should return empty portrait for unknown type (fallback branch)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     calculateChildResult.mockReturnValue({ score: 20, type: 'unknown_type', typeName: '未知类型' });
     generateReport.mockReturnValue('report');
     Assessment.create.mockResolvedValue({ id: 200 });
 
     const req = mockReq({
       body: { version: 'child', answers },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -425,10 +402,9 @@ describe('getAssessment', () => {
       createdAt: '2024-01-01',
       authCode: { id: 10, version: 'E' }
     };
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(assessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -453,10 +429,9 @@ describe('getAssessment', () => {
       createdAt: '2024-01-01',
       authCode: null
     };
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(assessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -465,21 +440,10 @@ describe('getAssessment', () => {
     expect(responseData).not.toHaveProperty('reportContent');
   });
 
-  it('should return 401 when user not found', async () => {
-    User.findOne.mockResolvedValue(null);
-
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer bad' } });
-    const res = mockRes();
-    await controller.getAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(401);
-  });
-
   it('should return 404 when assessment not found', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(null);
 
-    const req = mockReq({ params: { id: '999' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '999' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -490,9 +454,9 @@ describe('getAssessment', () => {
   });
 
   it('should return 500 on database error', async () => {
-    User.findOne.mockRejectedValue(new Error('DB error'));
+    Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -504,10 +468,9 @@ describe('getAssessment', () => {
       id: 1, version: 'child', score: 20, typeResult: 'task_driven',
       authCodeId: null, createdAt: '2024-01-01', authCode: null
     };
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(assessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -523,10 +486,9 @@ describe('getAssessment', () => {
       id: 2, version: 'parent', score: 5, typeResult: 'supervisor',
       authCodeId: null, createdAt: '2024-01-01', authCode: null
     };
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(assessment);
 
-    const req = mockReq({ params: { id: '2' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '2' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -542,10 +504,9 @@ describe('getAssessment', () => {
       id: 3, version: 'parent', score: 5, typeResult: 'supervisor',
       authCodeId: null, createdAt: '2024-01-01', authCode: null
     };
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(assessment);
 
-    const req = mockReq({ params: { id: '3' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '3' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -562,13 +523,12 @@ describe('validateAuthCode', () => {
   // ── E/T/P code tests ──────────────────────────────────────────────────────
 
   it('should bind unused E code to child assessment', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'unused', update: jest.fn().mockResolvedValue(true) });
     Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', update: jest.fn().mockResolvedValue(true) });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -584,13 +544,12 @@ describe('validateAuthCode', () => {
   });
 
   it('should return already-used E code for same assessment', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'used', assessmentId: 1, update: jest.fn() });
     Assessment.findOne.mockResolvedValue({ id: 1, version: 'child' });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -606,13 +565,12 @@ describe('validateAuthCode', () => {
   });
 
   it('should return 409 when E code used on different assessment', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'used', assessmentId: 2 });
     Assessment.findOne.mockResolvedValue({ id: 1, version: 'child' });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -626,13 +584,12 @@ describe('validateAuthCode', () => {
   });
 
   it('should return 400 when E code version mismatches (teen assessment)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'unused', update: jest.fn() });
     Assessment.findOne.mockResolvedValue({ id: 1, version: 'teen' });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -646,13 +603,12 @@ describe('validateAuthCode', () => {
   });
 
   it('should return 400 when P code used on child assessment (version mismatch)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'P12345678', version: 'P', status: 'unused', update: jest.fn() });
     Assessment.findOne.mockResolvedValue({ id: 1, version: 'child' });
 
     const req = mockReq({
       body: { code: 'P12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -668,7 +624,6 @@ describe('validateAuthCode', () => {
   // ── C code tests ──────────────────────────────────────────────────────────
 
   it('C code first use (unused) → binds to assessment, returns unlockType: single', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const authCode = { id: 20, code: 'C12345678', version: 'C', status: 'unused', update: jest.fn().mockResolvedValue(true) };
     AuthCode.findOne.mockResolvedValue(authCode);
     const assessment = { id: 1, version: 'child', update: jest.fn().mockResolvedValue(true) };
@@ -676,7 +631,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -694,7 +649,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code reuse on same assessment → checks combo status', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
     const assessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven', authCodeId: 20 };
     Assessment.findOne.mockResolvedValue(assessment);
@@ -705,7 +659,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -721,7 +675,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code reuse on same assessment → no sibling → canUnlockCombo: false', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
     const assessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven', authCodeId: 20 };
     Assessment.findOne
@@ -730,7 +683,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -746,7 +699,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code on different assessment, complementary version → generates combo report', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2, update: jest.fn().mockResolvedValue(true) });
     const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven', update: jest.fn().mockResolvedValue(true) };
     const originalAssessment = { id: 2, version: 'parent', score: 5, typeResult: 'supervisor', update: jest.fn().mockResolvedValue(true) };
@@ -756,7 +708,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -772,7 +724,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code on different assessment, same version (child+teen) → error 400', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
     const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven' };
     const originalAssessment = { id: 2, version: 'teen', score: 18, typeResult: 'interest_driven' };
@@ -782,7 +733,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -796,7 +747,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code on different assessment, parent+parent → error 400 (same version)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
     const currentAssessment = { id: 1, version: 'parent', score: 5, typeResult: 'supervisor' };
     const originalAssessment = { id: 2, version: 'parent', score: 4, typeResult: 'coach' };
@@ -806,7 +756,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -817,7 +767,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code on different assessment, original not completed → error 400 SIBLING_NOT_COMPLETED', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
     const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven' };
     const originalAssessment = { id: 2, version: 'parent', score: null, typeResult: null };
@@ -827,7 +776,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -841,7 +790,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code on different assessment, current not completed → error 400 ASSESSMENT_NOT_COMPLETED', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
     const currentAssessment = { id: 1, version: 'child', score: null, typeResult: null };
     const originalAssessment = { id: 2, version: 'parent', score: 5, typeResult: 'supervisor' };
@@ -851,7 +799,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -869,34 +817,17 @@ describe('validateAuthCode', () => {
   it('should return 400 on validation errors', async () => {
     validationResult.mockReturnValue({ isEmpty: () => false, array: () => [{ msg: 'code is required' }] });
 
-    const req = mockReq({ body: {} });
+    const req = mockReq({ body: {} , user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.validateAuthCode(req, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  it('should return 401 when user not found', async () => {
-    User.findOne.mockResolvedValue(null);
-
-    const req = mockReq({
-      body: { code: 'E12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer bad' }
-    });
-    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
-
-    const res = mockRes();
-    await controller.validateAuthCode(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(401);
-  });
-
   it('should return 400 when code format invalid (too short)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const req = mockReq({
       body: { code: 'E12', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -910,11 +841,9 @@ describe('validateAuthCode', () => {
   });
 
   it('should return 400 when code format invalid (too long)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const req = mockReq({
       body: { code: 'E12345678901234567', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -925,12 +854,11 @@ describe('validateAuthCode', () => {
   });
 
   it('should return 404 when auth code not found', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue(null);
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -944,13 +872,12 @@ describe('validateAuthCode', () => {
   });
 
   it('should return 404 when assessment not found', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'unused' });
     Assessment.findOne.mockResolvedValue(null);
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '999' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -961,11 +888,11 @@ describe('validateAuthCode', () => {
   });
 
   it('should return 500 on unexpected error', async () => {
-    User.findOne.mockRejectedValue(new Error('DB error'));
+    AuthCode.findOne.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -976,7 +903,6 @@ describe('validateAuthCode', () => {
   });
 
   it('C code on different assessment, original not found → 404', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 999 });
     const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven' };
 
@@ -985,7 +911,7 @@ describe('validateAuthCode', () => {
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -996,14 +922,13 @@ describe('validateAuthCode', () => {
   });
 
   it('C code first use on invalid version assessment → 400 INVALID_VERSION', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'unused', update: jest.fn() });
     // version not in versionMap (child→E, teen→T, parent→P)
     Assessment.findOne.mockResolvedValue({ id: 1, version: 'invalid_version' });
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -1023,13 +948,12 @@ describe('validateAuthCode', () => {
 
 describe('getAssessmentHistory', () => {
   it('should return assessment history list', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findAll.mockResolvedValue([
       { id: 1, version: 'child', typeResult: 'task_driven', score: 20, authCodeId: 10, createdAt: '2024-01-01', authCode: { id: 10 } },
       { id: 2, version: 'parent', typeResult: 'supervisor', score: 5, authCodeId: null, createdAt: '2024-01-02', authCode: null }
     ]);
 
-    const req = mockReq({ headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessmentHistory(req, res);
 
@@ -1044,21 +968,10 @@ describe('getAssessmentHistory', () => {
     );
   });
 
-  it('should return 401 when user not found', async () => {
-    User.findOne.mockResolvedValue(null);
-
-    const req = mockReq({ headers: { authorization: 'Bearer bad' } });
-    const res = mockRes();
-    await controller.getAssessmentHistory(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(401);
-  });
-
   it('should return empty list when no assessments', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findAll.mockResolvedValue([]);
 
-    const req = mockReq({ headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessmentHistory(req, res);
 
@@ -1071,9 +984,9 @@ describe('getAssessmentHistory', () => {
   });
 
   it('should return 500 on database error', async () => {
-    User.findOne.mockRejectedValue(new Error('DB error'));
+    Assessment.findAll.mockRejectedValue(new Error('DB error'));
 
-    const req = mockReq({ headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessmentHistory(req, res);
 
@@ -1087,7 +1000,6 @@ describe('getAssessmentHistory', () => {
 
 describe('getSiblingAssessment', () => {
   it('should return null when no sibling assessment exists', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', userId: 1 });
     User.findAll.mockResolvedValue([{ id: 1, visitorId: 'v1' }]);
     // Second Assessment.findOne for sibling returns null
@@ -1095,7 +1007,7 @@ describe('getSiblingAssessment', () => {
       .mockResolvedValueOnce({ id: 1, version: 'child', userId: 1 })
       .mockResolvedValueOnce(null);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getSiblingAssessment(req, res);
 
@@ -1104,21 +1016,10 @@ describe('getSiblingAssessment', () => {
     );
   });
 
-  it('should return 401 when user not found', async () => {
-    User.findOne.mockResolvedValue(null);
-
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer bad' } });
-    const res = mockRes();
-    await controller.getSiblingAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(401);
-  });
-
   it('should return 404 when current assessment not found', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(null);
 
-    const req = mockReq({ params: { id: '999' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '999' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getSiblingAssessment(req, res);
 
@@ -1126,14 +1027,13 @@ describe('getSiblingAssessment', () => {
   });
 
   it('should return sibling data when same user has both versions', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne
       .mockResolvedValueOnce({ id: 1, version: 'child', userId: 1 })
       .mockResolvedValueOnce({ id: 2, version: 'parent', userId: 1, typeResult: 'supervisor', score: 5,
         authCodeId: 10, authCode: { id: 10 }, createdAt: new Date('2024-01-01') });
     User.findAll.mockResolvedValue([{ id: 1, visitorId: 'v1' }]);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getSiblingAssessment(req, res);
 
@@ -1150,9 +1050,9 @@ describe('getSiblingAssessment', () => {
   });
 
   it('should return 500 on database error', async () => {
-    User.findOne.mockRejectedValue(new Error('DB error'));
+    Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getSiblingAssessment(req, res);
 
@@ -1166,10 +1066,9 @@ describe('getSiblingAssessment', () => {
 
 describe('canUnlockCombo', () => {
   it('should return 404 when assessment not found', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(null);
 
-    const req = mockReq({ params: { id: '999' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '999' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -1177,7 +1076,6 @@ describe('canUnlockCombo', () => {
   });
 
   it('should return hasCCode: false when no C code', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const assessment = {
       id: 1, version: 'child', score: 20, typeResult: 'task_driven',
       authCodeId: 10, authCode: { id: 10, version: 'E' }, hasComboReport: 0
@@ -1186,7 +1084,7 @@ describe('canUnlockCombo', () => {
       .mockResolvedValueOnce(assessment)
       .mockResolvedValueOnce(null); // no sibling
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -1199,7 +1097,6 @@ describe('canUnlockCombo', () => {
   });
 
   it('should return hasCCode: true when C code is present', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const assessment = {
       id: 1, version: 'child', score: 20, typeResult: 'task_driven',
       authCodeId: 20, authCode: { id: 20, version: 'C' }, hasComboReport: 0,
@@ -1209,7 +1106,7 @@ describe('canUnlockCombo', () => {
       .mockResolvedValueOnce(assessment)
       .mockResolvedValueOnce({ id: 2, version: 'parent', score: 5, typeResult: 'supervisor', authCodeId: 30 });
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -1222,7 +1119,6 @@ describe('canUnlockCombo', () => {
   });
 
   it('should return canUnlock: true when C code + completed sibling', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const assessment = {
       id: 1, version: 'child', score: 20, typeResult: 'task_driven',
       authCodeId: 20, authCode: { id: 20, version: 'C' }, hasComboReport: 0,
@@ -1232,7 +1128,7 @@ describe('canUnlockCombo', () => {
       .mockResolvedValueOnce(assessment)
       .mockResolvedValueOnce({ id: 2, version: 'parent', score: 5, typeResult: 'supervisor', authCodeId: 30 });
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -1245,7 +1141,6 @@ describe('canUnlockCombo', () => {
   });
 
   it('should return siblingCompleted: false when no sibling', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const assessment = {
       id: 1, version: 'child', score: 20, typeResult: 'task_driven',
       authCodeId: 20, authCode: { id: 20, version: 'C' }, hasComboReport: 0
@@ -1254,7 +1149,7 @@ describe('canUnlockCombo', () => {
       .mockResolvedValueOnce(assessment)
       .mockResolvedValueOnce(null); // no sibling
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -1266,20 +1161,10 @@ describe('canUnlockCombo', () => {
     );
   });
 
-  it('should return 401 when user not found', async () => {
-    User.findOne.mockResolvedValue(null);
-
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer bad' } });
-    const res = mockRes();
-    await controller.canUnlockCombo(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(401);
-  });
-
   it('should return 500 on database error', async () => {
-    User.findOne.mockRejectedValue(new Error('DB error'));
+    Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -1294,21 +1179,10 @@ describe('canUnlockCombo', () => {
 describe('getComboReport', () => {
   const { getComboReport } = require('../data/reports');
 
-  it('should return 401 when user not found', async () => {
-    User.findOne.mockResolvedValue(null);
-
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer bad' } });
-    const res = mockRes();
-    await controller.getComboReport(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(401);
-  });
-
   it('should return 404 when assessment not found', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue(null);
 
-    const req = mockReq({ params: { id: '999' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '999' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1316,14 +1190,13 @@ describe('getComboReport', () => {
   });
 
   it('should return 403 with C_CODE_REQUIRED when no C code', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const assessment = {
       id: 1, version: 'child', authCodeId: 10,
       authCode: { id: 10, version: 'E' }
     };
     Assessment.findOne.mockResolvedValue(assessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1334,13 +1207,12 @@ describe('getComboReport', () => {
   });
 
   it('should return 403 when no auth code at all', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const assessment = {
       id: 1, version: 'child', authCodeId: null, authCode: null
     };
     Assessment.findOne.mockResolvedValue(assessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1348,7 +1220,6 @@ describe('getComboReport', () => {
   });
 
   it('should return 404 when sibling assessment not found', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const assessment = {
       id: 1, version: 'child', authCodeId: 20,
       authCode: { id: 20, version: 'C' },
@@ -1358,7 +1229,7 @@ describe('getComboReport', () => {
       .mockResolvedValueOnce(assessment)
       .mockResolvedValueOnce(null); // no sibling
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1372,7 +1243,6 @@ describe('getComboReport', () => {
     const { getComboReport } = require('../data/reports');
     getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
 
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const currentAssessment = {
       id: 1, version: 'child', authCodeId: 20, score: 20, typeResult: 'task_driven',
       authCode: { id: 20, version: 'C' },
@@ -1389,7 +1259,7 @@ describe('getComboReport', () => {
       .mockResolvedValueOnce(currentAssessment)
       .mockResolvedValueOnce(siblingAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1401,7 +1271,6 @@ describe('getComboReport', () => {
   });
 
   it('should return combo report successfully', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const currentAssessment = {
       id: 1, version: 'child', authCodeId: 20, score: 20, typeResult: 'task_driven',
       authCode: { id: 20, version: 'C' },
@@ -1421,7 +1290,7 @@ describe('getComboReport', () => {
     const mockComboReport = { title: '亲子组合测评报告', compatibility: 'test advice' };
     getComboReport.mockReturnValue(mockComboReport);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1439,7 +1308,6 @@ describe('getComboReport', () => {
   });
 
   it('should return 500 when getComboReport returns null', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const currentAssessment = {
       id: 1, version: 'child', authCodeId: 20, score: 20, typeResult: 'task_driven',
       authCode: { id: 20, version: 'C' },
@@ -1458,7 +1326,7 @@ describe('getComboReport', () => {
 
     getComboReport.mockReturnValue(null);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1466,9 +1334,9 @@ describe('getComboReport', () => {
   });
 
   it('should return 500 on unexpected error', async () => {
-    User.findOne.mockRejectedValue(new Error('DB error'));
+    Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -1515,7 +1383,7 @@ describe('generateShareImage', () => {
   it('should return 404 when assessment not found', async () => {
     Assessment.findByPk.mockResolvedValue(null);
 
-    const req = mockReq({ params: { id: '999' }, query: {} });
+    const req = mockReq({ params: { id: '999' }, query: {} , user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.generateShareImage(req, res);
 
@@ -1554,7 +1422,7 @@ describe('generateShareImage', () => {
   it('should return 500 on database error', async () => {
     Assessment.findByPk.mockRejectedValue(new Error('DB error'));
 
-    const req = mockReq({ params: { id: '1' }, query: {} });
+    const req = mockReq({ params: { id: '1' }, query: {} , user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.generateShareImage(req, res);
 
@@ -1570,8 +1438,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('getAssessment: parent task_driven maps to 监工型家长 (ternary else branch)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'task_driven', authCodeId: null, reportContent: null,
@@ -1579,7 +1445,7 @@ describe('assessmentController - branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1590,8 +1456,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('getAssessment: with authCodeId returns isAuthorized: true', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: 20,
       typeResult: 'task_driven', authCodeId: 5, reportContent: 'report content',
@@ -1599,7 +1463,7 @@ describe('assessmentController - branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1610,8 +1474,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('canUnlockCombo: parent version should target child/teen versions', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'supervisor', hasComboReport: 0,
@@ -1627,7 +1489,7 @@ describe('assessmentController - branch coverage', () => {
         typeResult: 'task_driven', authCodeId: 11, hasComboReport: 0
       });
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.canUnlockCombo(req, res);
@@ -1639,8 +1501,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('getSiblingAssessment: child/teen version targets parent sibling', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockCurrent = {
       id: 1, userId: 1, version: 'child', isDeleted: 0
     };
@@ -1650,7 +1510,7 @@ describe('assessmentController - branch coverage', () => {
 
     User.findAll.mockResolvedValue([{ id: 1, visitorId: 'v1' }]);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getSiblingAssessment(req, res);
@@ -1659,8 +1519,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('getAssessmentHistory: typeNames with invalid typeResult triggers fallback', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: 20,
       typeResult: 'weird_type', authCodeId: null,
@@ -1668,7 +1526,7 @@ describe('assessmentController - branch coverage', () => {
     };
     Assessment.findAll.mockResolvedValue([mockAssessment]);
 
-    const req = mockReq({ headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessmentHistory(req, res);
@@ -1678,8 +1536,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('getAssessment: teen task_driven maps to 任务驱动型闯关者', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'teen', score: 15,
       typeResult: 'task_driven', authCodeId: null, reportContent: null,
@@ -1687,7 +1543,7 @@ describe('assessmentController - branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1697,8 +1553,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('getAssessment: parent interest_driven maps to 悲情型家长', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'interest_driven', authCodeId: null, reportContent: null,
@@ -1706,7 +1560,7 @@ describe('assessmentController - branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1717,8 +1571,6 @@ describe('assessmentController - branch coverage', () => {
   });
 
   it('getAssessment: parent value_driven maps to 教练支持型家长', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'value_driven', authCodeId: null, reportContent: null,
@@ -1726,7 +1578,7 @@ describe('assessmentController - branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1743,8 +1595,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('validateAuthCode: C-code used on same assessment → returns combo status', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAuthCode = {
       id: 10, code: 'C123456789012', version: 'C', status: 'used',
       assessmentId: 1, update: jest.fn()
@@ -1762,7 +1612,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
 
@@ -1774,8 +1624,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('validateAuthCode: C-code unused → first use binds to assessment', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAuthCode = {
       id: 10, code: 'C123456789012', version: 'C', status: 'unused',
       update: jest.fn()
@@ -1790,7 +1638,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
 
@@ -1803,7 +1651,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getComboReport: child version current → child=current, parent=sibling', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
 
     const currentAssessment = {
@@ -1825,7 +1672,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
       .mockResolvedValueOnce(currentAssessment)
       .mockResolvedValueOnce(siblingAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getComboReport(req, res);
@@ -1836,7 +1683,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getComboReport: parent version current → parent=current, child=sibling', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
 
     const currentAssessment = {
@@ -1858,7 +1704,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
       .mockResolvedValueOnce(currentAssessment)
       .mockResolvedValueOnce(siblingAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getComboReport(req, res);
@@ -1869,7 +1715,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getComboReport: teen version as child assessment', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
 
     const currentAssessment = {
@@ -1891,7 +1736,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
       .mockResolvedValueOnce(currentAssessment)
       .mockResolvedValueOnce(siblingAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getComboReport(req, res);
@@ -1900,8 +1745,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getAssessment: supervisor type renders correctly', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'supervisor', authCodeId: null, reportContent: null,
@@ -1909,7 +1752,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1919,8 +1762,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getAssessment: emotional type renders correctly', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'emotional', authCodeId: null, reportContent: null,
@@ -1928,7 +1769,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1938,8 +1779,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getAssessment: laissez_faire type renders correctly', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'laissez_faire', authCodeId: null, reportContent: null,
@@ -1947,7 +1786,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1957,8 +1796,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getAssessment: coach type renders correctly', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'coach', authCodeId: null, reportContent: null,
@@ -1966,7 +1803,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getAssessment(req, res);
@@ -1976,8 +1813,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('canUnlockCombo: child version should target parent sibling', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: 20,
       typeResult: 'task_driven', hasComboReport: 0,
@@ -1995,7 +1830,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
       .mockResolvedValueOnce(mockAssessment)
       .mockResolvedValueOnce(mockSibling);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.canUnlockCombo(req, res);
@@ -2007,8 +1842,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('getSiblingAssessment: parent version targets child/teen siblings', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockCurrent = {
       id: 1, userId: 1, version: 'parent', isDeleted: 0
     };
@@ -2026,7 +1859,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
 
     User.findAll.mockResolvedValue([{ id: 1, visitorId: 'v1' }]);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
 
     await controller.getSiblingAssessment(req, res);
@@ -2037,8 +1870,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
   });
 
   test('submitAssessment: parent version calls calculateParentResult', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent',
       answers: { 1: 'A', 2: 'A', 3: 'A', 4: 'A', 5: 'A', 6: 'A', 7: 'A', 8: 'A' },
@@ -2057,7 +1888,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
         version: 'parent',
         answers: { 1: 'A', 2: 'A', 3: 'A', 4: 'A', 5: 'A', 6: 'A', 7: 'A', 8: 'A' }
       },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
 
@@ -2076,7 +1907,6 @@ describe('assessmentController - C-code and combo branch coverage', () => {
 describe('Branch coverage: checkComboUnlockStatus with parent version (lines 370-371)', () => {
   it('C code reuse on parent assessment → checkComboUnlockStatus targets child/teen', async () => {
     // Parent assessment with C code being reused
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const parentAssessment = { id: 1, version: 'parent', score: 5, typeResult: 'supervisor', authCodeId: 20 };
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
     Assessment.findOne
@@ -2085,7 +1915,7 @@ describe('Branch coverage: checkComboUnlockStatus with parent version (lines 370
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -2105,7 +1935,6 @@ describe('Branch coverage: checkComboUnlockStatus with parent version (lines 370
 describe('Branch coverage: generateComboReportPair with assessment1 as child (lines 405-406)', () => {
   it('C code on parent assessment + child original → child is assessment1', async () => {
     // Current assessment is parent, original assessment (from C code) is child
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2, update: jest.fn().mockResolvedValue(true) });
     const parentAssessment = {
       id: 1, version: 'parent', score: 5, typeResult: 'supervisor',
@@ -2121,7 +1950,7 @@ describe('Branch coverage: generateComboReportPair with assessment1 as child (li
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
@@ -2142,7 +1971,6 @@ describe('Branch coverage: generateComboReportPair with assessment1 as child (li
 
 describe('Branch coverage: getSiblingAssessment with different userId response (lines 588-605)', () => {
   it('should return sibling response when sibling belongs to different user on same device', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne
       .mockResolvedValueOnce({ id: 1, version: 'parent', userId: 1 })  // current assessment
       .mockResolvedValueOnce({ // sibling assessment (different user)
@@ -2152,7 +1980,7 @@ describe('Branch coverage: getSiblingAssessment with different userId response (
       });
     User.findAll.mockResolvedValue([{ id: 1, visitorId: 'v1' }, { id: 2, visitorId: 'v1' }]); // same device, different user
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getSiblingAssessment(req, res);
 
@@ -2171,7 +1999,6 @@ describe('Branch coverage: getSiblingAssessment with different userId response (
   });
 
   it('should use typeName fallback for unknown version in sibling response', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne
       .mockResolvedValueOnce({ id: 1, version: 'parent', userId: 1 })
       .mockResolvedValueOnce({
@@ -2181,7 +2008,7 @@ describe('Branch coverage: getSiblingAssessment with different userId response (
       });
     User.findAll.mockResolvedValue([{ id: 1, visitorId: 'v1' }, { id: 2, visitorId: 'v1' }]);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getSiblingAssessment(req, res);
 
@@ -2203,14 +2030,13 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('getAssessment: unknown typeResult triggers typeName fallback (line 181)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     Assessment.findOne.mockResolvedValue({
       id: 99, userId: 1, version: 'parent', score: 5,
       typeResult: 'unknown_parent_type', authCodeId: null, reportContent: null,
       isDeleted: 0, createdAt: new Date()
     });
 
-    const req = mockReq({ params: { id: '99' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '99' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getAssessment(req, res);
 
@@ -2219,7 +2045,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('validateAuthCode: C-code used on different assessment triggers combo check (lines 299, 313)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const mockAuthCode = {
       id: 10, code: 'C123456789012', version: 'C', status: 'used',
       assessmentId: 2,
@@ -2242,7 +2067,7 @@ describe('assessmentController - final branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
     await controller.validateAuthCode(req, res);
@@ -2254,8 +2079,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('checkComboUnlockStatus: sibling with null score/typeResult → canUnlock false (line 389)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: null, typeResult: null,
       hasComboReport: 0, authCodeId: 10,
@@ -2272,7 +2095,7 @@ describe('assessmentController - final branch coverage', () => {
       .mockResolvedValueOnce(mockAssessment)
       .mockResolvedValueOnce(mockSibling);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -2282,7 +2105,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('getComboReport: parent/child typeNames resolve correctly (lines 480-488)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
 
     const currentAssessment = {
@@ -2304,7 +2126,7 @@ describe('assessmentController - final branch coverage', () => {
       .mockResolvedValueOnce(currentAssessment)
       .mockResolvedValueOnce(siblingAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -2314,8 +2136,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('canUnlockCombo: sibling found with combo conditions → canUnlock true and update hasComboReport (lines 672-675)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: 20, typeResult: 'task_driven',
       hasComboReport: 0, authCodeId: 10,
@@ -2332,7 +2152,7 @@ describe('assessmentController - final branch coverage', () => {
       .mockResolvedValueOnce(mockAssessment)
       .mockResolvedValueOnce(mockSibling);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -2343,7 +2163,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('getComboReport: update combo IDs when currentAssessment has null comboChildId (lines 776-784)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
 
     const currentAssessment = {
@@ -2365,7 +2184,7 @@ describe('assessmentController - final branch coverage', () => {
       .mockResolvedValueOnce(currentAssessment)
       .mockResolvedValueOnce(siblingAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -2380,7 +2199,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('getComboReport: skip update when combo IDs already set (lines 776-784 else)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
 
     const currentAssessment = {
@@ -2402,7 +2220,7 @@ describe('assessmentController - final branch coverage', () => {
       .mockResolvedValueOnce(currentAssessment)
       .mockResolvedValueOnce(siblingAssessment);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
@@ -2413,8 +2231,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('getAssessmentHistory: unknown version triggers typeNames version fallback (line 518)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, version: 'unknown_ver', score: 20, typeResult: 'task_driven',
       authCodeId: null, isDeleted: 0, createdAt: new Date()
@@ -2422,7 +2238,7 @@ describe('assessmentController - final branch coverage', () => {
     Assessment.findAll.mockResolvedValue([mockAssessment]);
 
     const req = mockReq({
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
     await controller.getAssessmentHistory(req, res);
@@ -2433,7 +2249,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('validateAuthCode: C-code used different assessment, non-complementary versions (line 328-329)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const mockAuthCode = {
       id: 10, code: 'C123456789012', version: 'C', status: 'used',
       assessmentId: 2
@@ -2456,7 +2271,7 @@ describe('assessmentController - final branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
     await controller.validateAuthCode(req, res);
@@ -2467,7 +2282,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('validateAuthCode: C-code with invalid status returns 400 error', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const mockAuthCode = {
       id: 10, code: 'C123456789012', version: 'C', status: 'expired',
       assessmentId: null,
@@ -2484,7 +2298,7 @@ describe('assessmentController - final branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
     await controller.validateAuthCode(req, res);
@@ -2496,8 +2310,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('canUnlockCombo: hasComboReport already true skips update (line 675 else)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: 20, typeResult: 'task_driven',
       hasComboReport: 1, authCodeId: 10,
@@ -2514,7 +2326,7 @@ describe('assessmentController - final branch coverage', () => {
       .mockResolvedValueOnce(mockAssessment)
       .mockResolvedValueOnce(mockSibling);
 
-    const req = mockReq({ params: { id: '1' }, headers: { authorization: 'Bearer v1' } });
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.canUnlockCombo(req, res);
 
@@ -2525,7 +2337,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('checkComboUnlockStatus: assessment with null score cannot unlock combo (line 389 else branch)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const mockAuthCode = {
       id: 10, code: 'C123456789012', version: 'C', status: 'used',
       assessmentId: 1,
@@ -2543,7 +2354,7 @@ describe('assessmentController - final branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
     await controller.validateAuthCode(req, res);
@@ -2553,7 +2364,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('validateAuthCode: C-code used same assessment with null score → canUnlock false (line 392 else)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
     const mockAuthCode = {
       id: 10, code: 'C123456789012', version: 'C', status: 'used',
       assessmentId: 1,
@@ -2576,7 +2386,7 @@ describe('assessmentController - final branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
     await controller.validateAuthCode(req, res);
@@ -2587,8 +2397,6 @@ describe('assessmentController - final branch coverage', () => {
   });
 
   test('generateComboReportPair: unknown child/parent type triggers fallback typeName (lines 480-488)', async () => {
-    User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-
     const currentAssessment = {
       id: 1, userId: 1, version: 'parent', score: 8,
       typeResult: 'unknown_parent_type', authCodeId: null,
@@ -2612,7 +2420,7 @@ describe('assessmentController - final branch coverage', () => {
 
     const req = mockReq({
       body: { code: 'C123456789012', assessmentId: '1' },
-      headers: { authorization: 'Bearer v1' }
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
     await controller.validateAuthCode(req, res);
