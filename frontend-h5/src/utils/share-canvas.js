@@ -1,7 +1,7 @@
 /**
  * Share Canvas - Generate shareable assessment result images
  * 
- * Creates 750x1334 canvas (PRD specified 750px wide, 9:16 ratio for mobile)
+ * Creates 750x1334 canvas (9:16 ratio for mobile)
  * Supports three themes: adventure (child), challenge (teen), professional (parent)
  */
 
@@ -17,7 +17,8 @@ const THEMES = {
     bgTop: '#FF6B35',
     bgBottom: '#FFD93D',
     textColor: '#FFFFFF',
-    accentColor: '#FFD93D'
+    accentColor: '#FFD93D',
+    cardBg: 'rgba(255, 255, 255, 0.15)'
   },
   teen: {
     primary: '#3B82F6',
@@ -25,7 +26,8 @@ const THEMES = {
     bgTop: '#3B82F6',
     bgBottom: '#06B6D4',
     textColor: '#FFFFFF',
-    accentColor: '#06B6D4'
+    accentColor: '#06B6D4',
+    cardBg: 'rgba(255, 255, 255, 0.15)'
   },
   parent: {
     primary: '#1E3A5F',
@@ -33,20 +35,11 @@ const THEMES = {
     bgTop: '#1E3A5F',
     bgBottom: '#0D9488',
     textColor: '#FFFFFF',
-    accentColor: '#0D9488'
+    accentColor: '#0D9488',
+    cardBg: 'rgba(255, 255, 255, 0.15)'
   }
 }
 
-/**
- * Generate a shareable image from assessment results
- * @param {string} version - Theme version: 'child' | 'teen' | 'parent'
- * @param {Object} result - Assessment result data
- * @param {string} result.typeName - The type name (e.g., "探索型学习者")
- * @param {number} result.score - The assessment score
- * @param {string} result.portrait - User portrait/description
- * @param {string} [reportUrl] - Optional URL for QR code (if provided, QR code will be generated)
- * @returns {Promise<string>} Base64 encoded PNG image
- */
 export async function generateShareImage(version, result, reportUrl) {
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_WIDTH
@@ -54,99 +47,120 @@ export async function generateShareImage(version, result, reportUrl) {
   const ctx = canvas.getContext('2d')
   const theme = THEMES[version] || THEMES.child
 
-  // Draw background gradient
+  // Background gradient
   const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT)
   gradient.addColorStop(0, theme.bgTop)
   gradient.addColorStop(1, theme.bgBottom)
   ctx.fillStyle = gradient
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
 
-  // Add subtle pattern overlay for texture
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.03)'
-  for (let i = 0; i < CANVAS_HEIGHT; i += 40) {
-    ctx.fillRect(0, i, CANVAS_WIDTH, 1)
-  }
-
-  // Draw logo star
-  ctx.fillStyle = theme.accentColor
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.3)'
-  ctx.shadowBlur = 20
-  ctx.shadowOffsetY = 5
+  // Decorative circles for visual interest
+  ctx.globalAlpha = 0.1
+  ctx.fillStyle = 'white'
   ctx.beginPath()
-  drawStar(ctx, CANVAS_WIDTH / 2, 140, 42)
+  ctx.arc(600, 200, 180, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(150, 1000, 120, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.globalAlpha = 1
+
+  // Top badge
+  ctx.fillStyle = theme.cardBg
+  roundRect(ctx, CANVAS_WIDTH / 2 - 100, 60, 200, 44, 22)
+  ctx.fill()
+  ctx.fillStyle = theme.textColor
+  ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('少年学习动力觉醒', CANVAS_WIDTH / 2, 82)
+
+  // Star icon
+  ctx.fillStyle = theme.accentColor
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.2)'
+  ctx.shadowBlur = 15
+  ctx.shadowOffsetY = 4
+  ctx.beginPath()
+  drawStar(ctx, CANVAS_WIDTH / 2, 220, 36)
   ctx.fill()
   ctx.shadowColor = 'transparent'
   ctx.shadowBlur = 0
   ctx.shadowOffsetY = 0
 
-  ctx.fillStyle = theme.textColor
-  ctx.font = 'bold 48px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('少年学习动力觉醒', CANVAS_WIDTH / 2, 250)
-
-  ctx.font = 'bold 38px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
+  // Type name
   ctx.fillStyle = theme.accentColor
-  ctx.fillText(result.typeName || '学习动力测评', CANVAS_WIDTH / 2, 350)
+  ctx.font = 'bold 40px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText(result.typeName || '学习动力测评', CANVAS_WIDTH / 2, 320)
 
+  // Score card
+  ctx.fillStyle = theme.cardBg
+  roundRect(ctx, CANVAS_WIDTH / 2 - 140, 370, 280, 140, 24)
+  ctx.fill()
+  
   ctx.fillStyle = theme.textColor
-  ctx.font = 'bold 96px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-  ctx.fillText(`${result.score || 0}分`, CANVAS_WIDTH / 2, 470)
+  ctx.font = 'bold 72px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText(`${result.score || 0}`, CANVAS_WIDTH / 2, 440)
+  ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText('综合得分', CANVAS_WIDTH / 2, 490)
 
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)'
-  ctx.lineWidth = 2
-  ctx.beginPath()
-  ctx.moveTo(CANVAS_WIDTH / 2 - 110, 530)
-  ctx.lineTo(CANVAS_WIDTH / 2 + 110, 530)
-  ctx.stroke()
-
+  // Portrait description
   ctx.fillStyle = theme.textColor
-  ctx.font = '26px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-  const lines = wrapText(ctx, result.portrait || '通过测评了解你的学习动力类型', CANVAS_WIDTH - 120)
-  const lineHeight = 44
-  const startY = 580
-  lines.forEach((line, i) => {
-    ctx.fillText(line, CANVAS_WIDTH / 2, startY + i * lineHeight)
+  ctx.font = '26px -apple-system, BlinkMacSystemFont, sans-serif'
+  const portraitLines = wrapText(ctx, result.portrait || '通过测评了解你的学习动力类型', CANVAS_WIDTH - 160)
+  const portraitStartY = 560
+  portraitLines.slice(0, 4).forEach((line, i) => {
+    ctx.globalAlpha = 0.9 - i * 0.15
+    ctx.fillText(line, CANVAS_WIDTH / 2, portraitStartY + i * 42)
   })
+  ctx.globalAlpha = 1
 
-  // QR Code section (generated locally)
+  // QR code
   if (reportUrl) {
-    const qrY = CANVAS_HEIGHT - 480
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'
-    ctx.beginPath()
-    ctx.roundRect(CANVAS_WIDTH / 2 - 180, qrY - 14, 360, 360, 22)
+    ctx.fillStyle = 'white'
+    roundRect(ctx, CANVAS_WIDTH / 2 - 110, 1000, 220, 220, 20)
     ctx.fill()
 
     try {
       const qrCanvas = await QRCode.toCanvas(reportUrl, {
-        width: 336,
-        margin: 0,
+        width: 160,
+        margin: 1,
         color: {
-          dark: '#000000',
+          dark: '#1E3A5F',
           light: '#FFFFFF'
         }
       })
-      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 168, qrY + 14, 336, 336)
+      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 80, 1020, 160, 160)
     } catch (error) {
       console.warn('Failed to generate QR code:', error)
     }
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'
-    ctx.font = '22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, qrY + 370)
+    ctx.fillStyle = '#666'
+    ctx.font = '20px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, 1185)
   }
 
-  const brandY = CANVAS_HEIGHT - 84
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.15)'
-  ctx.beginPath()
-  ctx.roundRect(56, brandY - 21, CANVAS_WIDTH - 112, 56, 28)
-  ctx.fill()
-
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.9)'
-  ctx.font = '22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-  ctx.fillText('少年学习动力觉醒测评系统', CANVAS_WIDTH / 2, brandY + 7)
+  // Bottom brand bar
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'
+  ctx.fillRect(0, CANVAS_HEIGHT - 70, CANVAS_WIDTH, 70)
+  ctx.fillStyle = theme.textColor
+  ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.fillText('少年学习动力觉醒测评系统', CANVAS_WIDTH / 2, CANVAS_HEIGHT - 30)
 
   return canvas.toDataURL('image/png')
+}
+
+function roundRect(ctx, x, y, width, height, radius) {
+  ctx.beginPath()
+  ctx.moveTo(x + radius, y)
+  ctx.lineTo(x + width - radius, y)
+  ctx.quadraticCurveTo(x + width, y, x + width, y + radius)
+  ctx.lineTo(x + width, y + height - radius)
+  ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height)
+  ctx.lineTo(x + radius, y + height)
+  ctx.quadraticCurveTo(x, y + height, x, y + height - radius)
+  ctx.lineTo(x, y + radius)
+  ctx.quadraticCurveTo(x, y, x + radius, y)
+  ctx.closePath()
 }
 
 /**
