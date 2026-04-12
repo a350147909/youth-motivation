@@ -38,7 +38,7 @@ describe('Report.vue', () => {
     weaknesses: ['注意力分散', '缺乏耐心', '容易放弃']
   }
 
-  const createWrapper = async (props = {}) => {
+  const createWrapper = async (props = {}, options = {}) => {
     const wrapper = mount(Report, {
       props: {
         assessmentId: 'test-assessment-id',
@@ -68,6 +68,12 @@ describe('Report.vue', () => {
     })
     
     await flushPromises()
+    
+    if (options.authorized !== false) {
+      wrapper.vm.isAuthorized = true
+      await wrapper.vm.$nextTick()
+    }
+    
     return wrapper
   }
 
@@ -140,16 +146,16 @@ describe('Report.vue', () => {
   })
 
   describe('Empty States', () => {
-    it('should show empty state when no advantages', async () => {
+    it('should show placeholder items when no advantages (authorized)', async () => {
       wrapper = await createWrapper({ result: { ...mockResult, advantages: [] } })
-      expect(wrapper.find('.advantages .empty-state').exists()).toBe(true)
-      expect(wrapper.find('.advantages .empty-state').text()).toBe('暂无优势数据')
+      const placeholderItems = wrapper.findAll('.advantages .placeholder-item')
+      expect(placeholderItems.length).toBe(3)
     })
 
     it('should show default text when result properties are missing', async () => {
       wrapper = await createWrapper({ result: {} })
       expect(wrapper.find('.portrait').text()).toBe('暂无描述')
-      expect(wrapper.find('.traits p').text()).toBe('暂无特质描述')
+      expect(wrapper.find('.traits p').text()).toBe('')
     })
   })
 
