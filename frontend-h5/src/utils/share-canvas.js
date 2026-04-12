@@ -111,14 +111,13 @@ export async function generateShareImage(version, result, reportUrl) {
 
   // QR Code section (generated locally)
   if (reportUrl) {
-    const qrY = CANVAS_HEIGHT - 430
+    const qrY = CANVAS_HEIGHT - 480
     ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'
     ctx.beginPath()
     ctx.roundRect(CANVAS_WIDTH / 2 - 180, qrY - 14, 360, 360, 22)
     ctx.fill()
 
     try {
-      // Generate QR code locally as canvas (336x336, double size)
       const qrCanvas = await QRCode.toCanvas(reportUrl, {
         width: 336,
         margin: 0,
