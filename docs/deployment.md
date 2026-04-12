@@ -209,10 +209,8 @@ IP_DAILY_LIMIT=50
 -- 在 MySQL 中执行
 ALTER DATABASE youth_motivation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
--- 添加索引优化查询
-CREATE INDEX idx_assessments_created ON assessments(created_at);
-CREATE INDEX idx_assessments_type ON assessments(type_result);
-CREATE INDEX idx_users_visitor ON users(visitor_id);
+-- schema.sql 已包含所有必要索引，无需额外创建
+-- 如需清理重复索引，参考 database/migrations/001_cleanup_duplicate_indexes.sql
 ```
 
 ---
@@ -442,6 +440,14 @@ docker exec -it mysql mysql -uroot -p youth_motivation --default-character-set=u
 - 确认已配置 HTTPS
 - 检查微信公众平台的JS安全域名配置
 - 确认二维码链接可以正常访问
+
+#### 6. "Too many keys specified" 错误
+- MySQL 每个表最多 64 个索引
+- 如果 Sequelize sync 时出现此错误，说明数据库中存在重复索引
+- 执行清理脚本：
+```bash
+mysql -u root -p youth_motivation < database/migrations/001_cleanup_duplicate_indexes.sql
+```
 
 ### 安全检查清单
 

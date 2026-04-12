@@ -57,9 +57,6 @@ youth-motivation-assessment/
 ├── 📁 docker/                        # Docker配置
 │   ├── docker-compose.yml
 │   └── nginx.conf
-└── 📁 docker/                        # Docker配置
-    ├── docker-compose.yml
-    └── nginx.conf
 ```
 
 ## 核心功能模块
