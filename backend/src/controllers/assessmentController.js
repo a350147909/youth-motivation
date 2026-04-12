@@ -184,6 +184,11 @@ exports.getAssessment = async (req, res) => {
 
     const isAuthorized = !!assessment.authCodeId;
 
+    let canViewCombo = false;
+    if (isAuthorized && assessment.authCode && assessment.authCode.version === 'C') {
+      canViewCombo = assessment.hasComboReport === 1;
+    }
+
     const response = {
       id: assessment.id,
       version: assessment.version,
@@ -192,11 +197,11 @@ exports.getAssessment = async (req, res) => {
       typeName: typeNames[assessment.typeResult] || assessment.typeResult,
       portrait: portraits[assessment.typeResult] || '',
       createdAt: assessment.createdAt,
-      isAuthorized
+      isAuthorized,
+      canViewCombo
     };
 
     if (isAuthorized) {
-      // Parse reportContent from JSON string to object
       if (assessment.reportContent) {
         try {
           response.reportContent = JSON.parse(assessment.reportContent);
