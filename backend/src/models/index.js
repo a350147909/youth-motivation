@@ -77,8 +77,7 @@ const AuthCode = sequelize.define('AuthCode', {
   },
   code: {
     type: DataTypes.STRING(16),
-    allowNull: false,
-    unique: true
+    allowNull: false
   },
   version: {
     type: DataTypes.ENUM('E', 'T', 'P', 'C'),
@@ -231,8 +230,7 @@ const Admin = sequelize.define('Admin', {
   },
   username: {
     type: DataTypes.STRING(50),
-    allowNull: false,
-    unique: true
+    allowNull: false
   },
   passwordHash: {
     type: DataTypes.STRING(255),
