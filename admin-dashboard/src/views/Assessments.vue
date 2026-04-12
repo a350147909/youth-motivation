@@ -40,7 +40,7 @@
         <el-form-item label="关键词">
           <el-input
             v-model="filters.keyword"
-            placeholder="搜索用户ID或访客ID"
+            placeholder="搜索用户ID、访客ID或授权码"
             clearable
             @keyup.enter="handleFilterChange"
             @clear="handleFilterChange"
