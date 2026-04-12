@@ -25,7 +25,7 @@ youth-motivation/
 | Fix H5 UI | frontend-h5/src/views/ | |
 | Change scoring | backend/src/utils/helpers.js | calculateChild/Teen/ParentResult |
 | Add question | database/seeds/seed.sql | + seed.js |
-| Change report text | backend/src/data/reports.js | 9 report types |
+| Change report text | backend/src/data/reports.js | 10 report types |
 | Modify auth/JWT | backend/src/middleware/auth.js | validateAdminToken |
 | Config env vars | backend/src/config/index.js | JWT_SECRET, DB creds, CORS |
 | Data retention | backend/src/services/dataRetention.js | Scheduled cleanup |
@@ -37,7 +37,7 @@ youth-motivation/
 | Admin routes | backend/src/routes/admin.js | JWT-protected `/api/v1/admin/*` |
 | Assessment routes | backend/src/routes/assessment.js | Public `/api/v1/assessment/*` |
 | Scoring logic | backend/src/utils/helpers.js | 3 version-specific functions |
-| Report content | backend/src/data/reports.js | 9 report types |
+| Report content | backend/src/data/reports.js | 10 report types |
 | Sequelize models | backend/src/models/index.js | Model definitions + associations |
 | Rate limiter | backend/src/middleware/rateLimit.js | 60 req/min on /api/ |
 
@@ -90,7 +90,7 @@ cd docker && docker-compose up -d --build
 - Scoring: Q4/Q5 special rules in child version; teen A=1/B=2/C=3; parent 8 scoring questions
 - Rate limit: 60 req/min on /api/
 - Test describe blocks use Chinese labels (e.g., `'计分逻辑测试'`)
-- 3 assessment themes: child=#FF8C42 (活力橙), teen=#4A90D9 (电光蓝), parent=#2C3E50 (深海蓝)
+- 3 assessment themes: child=#FF6B35 (活力橙), teen=#3B82F6 (电光蓝), parent=#1E3A5F (深海蓝)
 
 ## RECENT COMMITS (2026-04-12)
 - `fca28b7` — feat: auth code lookup for reclaimed reports

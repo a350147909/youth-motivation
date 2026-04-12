@@ -12,7 +12,9 @@ jest.mock('express-validator', () => ({
 jest.mock('../models', () => ({
   Admin: {
     findOne: jest.fn(),
-    findByPk: jest.fn()
+    findByPk: jest.fn(),
+    create: jest.fn(),
+    findAll: jest.fn()
   },
   AuditLog: {
     create: jest.fn()
@@ -116,9 +118,11 @@ describe('adminController.login', () => {
     expect(mockAdmin.update).toHaveBeenCalledWith({ lastLoginAt: expect.any(Date) });
     expect(generateTokens).toHaveBeenCalledWith({ adminId: 1, username: 'admin' });
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success', {
+      id: 1,
       accessToken: 'access_token_123',
       refreshToken: 'refresh_token_456',
-      expiresIn: 7200
+      expiresIn: 7200,
+      isSuperAdmin: undefined
     }));
   });
 
@@ -1775,6 +1779,525 @@ describe('adminController.getUserAssessments', () => {
     const res = createMockRes();
 
     await adminController.getUserAssessments(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+// ============================================================
+// getAdmins
+// ============================================================
+describe('adminController.getAdmins', () => {
+  test('超级管理员成功获取管理员列表', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValue(mockSuperAdmin);
+
+    const mockAdmins = [
+      { id: 1, username: 'superadmin', isSuperAdmin: true, isActive: true, lastLoginAt: new Date(), created_at: new Date() },
+      { id: 2, username: 'admin1', isSuperAdmin: false, isActive: true, lastLoginAt: null, created_at: new Date() }
+    ];
+    Admin.findAll.mockResolvedValue(mockAdmins);
+
+    const req = createMockReq({ admin: { adminId: 1 } });
+    const res = createMockRes();
+
+    await adminController.getAdmins(req, res);
+
+    expect(Admin.findByPk).toHaveBeenCalledWith(1);
+    expect(Admin.findAll).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalled();
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.code).toBe(0);
+    expect(callArgs.data).toHaveLength(2);
+  });
+
+  test('非超级管理员返回403', async () => {
+    const mockAdmin = { id: 2, username: 'admin1', isSuperAdmin: false };
+    Admin.findByPk.mockResolvedValue(mockAdmin);
+
+    const req = createMockReq({ admin: { adminId: 2 } });
+    const res = createMockRes();
+
+    await adminController.getAdmins(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(403, '权限不足，仅超级管理员可查看管理员列表'));
+    expect(Admin.findAll).not.toHaveBeenCalled();
+  });
+
+  test('管理员不存在返回403', async () => {
+    Admin.findByPk.mockResolvedValue(null);
+
+    const req = createMockReq({ admin: { adminId: 999 } });
+    const res = createMockRes();
+
+    await adminController.getAdmins(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(403, '权限不足，仅超级管理员可查看管理员列表'));
+  });
+
+  test('服务器内部错误 - 返回500', async () => {
+    Admin.findByPk.mockRejectedValue(new Error('DB error'));
+
+    const req = createMockReq({ admin: { adminId: 1 } });
+    const res = createMockRes();
+
+    await adminController.getAdmins(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+// ============================================================
+// createAdmin
+// ============================================================
+describe('adminController.createAdmin', () => {
+  test('超级管理员成功创建新管理员', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValue(mockSuperAdmin);
+    Admin.findOne.mockResolvedValue(null);
+    hashPassword.mockResolvedValue('hashed_password_123');
+    
+    const mockNewAdmin = { id: 3, username: 'newadmin', isSuperAdmin: false };
+    Admin.create.mockResolvedValue(mockNewAdmin);
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      body: { username: 'newadmin', password: 'password123', isSuperAdmin: false }
+    });
+    const res = createMockRes();
+
+    await adminController.createAdmin(req, res);
+
+    expect(Admin.findOne).toHaveBeenCalledWith({ where: { username: 'newadmin' } });
+    expect(hashPassword).toHaveBeenCalledWith('password123');
+    expect(Admin.create).toHaveBeenCalledWith({
+      username: 'newadmin',
+      passwordHash: 'hashed_password_123',
+      isSuperAdmin: false,
+      isActive: true
+    });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'CREATE_ADMIN',
+      targetType: 'admin',
+      targetId: 3,
+      details: { username: 'newadmin', isSuperAdmin: false }
+    });
+    expect(res.json).toHaveBeenCalled();
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.code).toBe(0);
+    expect(callArgs.data.id).toBe(3);
+  });
+
+  test('创建超级管理员 - 正确传递isSuperAdmin', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValue(mockSuperAdmin);
+    Admin.findOne.mockResolvedValue(null);
+    hashPassword.mockResolvedValue('hashed_password');
+    
+    const mockNewAdmin = { id: 4, username: 'newsuper', isSuperAdmin: true };
+    Admin.create.mockResolvedValue(mockNewAdmin);
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      body: { username: 'newsuper', password: 'password123', isSuperAdmin: true }
+    });
+    const res = createMockRes();
+
+    await adminController.createAdmin(req, res);
+
+    expect(Admin.create).toHaveBeenCalledWith(expect.objectContaining({
+      isSuperAdmin: true
+    }));
+    expect(AuditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+      details: expect.objectContaining({ isSuperAdmin: true })
+    }));
+  });
+
+  test('非超级管理员创建管理员返回403', async () => {
+    const mockAdmin = { id: 2, username: 'admin1', isSuperAdmin: false };
+    Admin.findByPk.mockResolvedValue(mockAdmin);
+
+    const req = createMockReq({
+      admin: { adminId: 2 },
+      body: { username: 'newadmin', password: 'password123' }
+    });
+    const res = createMockRes();
+
+    await adminController.createAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(403, '权限不足，仅超级管理员可创建新管理员'));
+    expect(Admin.create).not.toHaveBeenCalled();
+  });
+
+  test('用户名已存在返回400', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValue(mockSuperAdmin);
+    Admin.findOne.mockResolvedValue({ id: 2, username: 'existing' });
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      body: { username: 'existing', password: 'password123' }
+    });
+    const res = createMockRes();
+
+    await adminController.createAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '用户名已存在'));
+    expect(Admin.create).not.toHaveBeenCalled();
+  });
+
+  test('请求参数验证失败 - 返回400', async () => {
+    validationResult.mockReturnValue({
+      isEmpty: () => false,
+      array: () => [{ msg: '用户名不能为空' }]
+    });
+
+    const req = createMockReq({ body: {} });
+    const res = createMockRes();
+
+    await adminController.createAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '请求参数错误', {
+      errors: [{ msg: '用户名不能为空' }]
+    }));
+  });
+
+  test('服务器内部错误 - 返回500', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValue(mockSuperAdmin);
+    Admin.findOne.mockRejectedValue(new Error('DB error'));
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      body: { username: 'newadmin', password: 'password123' }
+    });
+    const res = createMockRes();
+
+    await adminController.createAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+// ============================================================
+// changeOwnPassword
+// ============================================================
+describe('adminController.changeOwnPassword', () => {
+  test('成功修改自己的密码', async () => {
+    const mockAdmin = { id: 1, username: 'admin', passwordHash: 'old_hash', update: jest.fn() };
+    Admin.findByPk.mockResolvedValue(mockAdmin);
+    verifyPassword.mockResolvedValue(true);
+    hashPassword.mockResolvedValue('new_hash');
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      body: { oldPassword: 'oldpass123', newPassword: 'newpass123' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeOwnPassword(req, res);
+
+    expect(verifyPassword).toHaveBeenCalledWith('oldpass123', 'old_hash');
+    expect(hashPassword).toHaveBeenCalledWith('newpass123');
+    expect(mockAdmin.update).toHaveBeenCalledWith({ passwordHash: 'new_hash' });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'CHANGE_OWN_PASSWORD',
+      targetType: 'admin',
+      targetId: 1,
+      details: { username: 'admin' }
+    });
+    expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
+  });
+
+  test('管理员不存在返回404', async () => {
+    Admin.findByPk.mockResolvedValue(null);
+
+    const req = createMockReq({
+      admin: { adminId: 999 },
+      body: { oldPassword: 'oldpass', newPassword: 'newpass' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeOwnPassword(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(404, '管理员不存在'));
+  });
+
+  test('原密码错误返回400', async () => {
+    const mockAdmin = { id: 1, username: 'admin', passwordHash: 'old_hash', update: jest.fn() };
+    Admin.findByPk.mockResolvedValue(mockAdmin);
+    verifyPassword.mockResolvedValue(false);
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      body: { oldPassword: 'wrongpass', newPassword: 'newpass123' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeOwnPassword(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '原密码错误'));
+    expect(hashPassword).not.toHaveBeenCalled();
+  });
+
+  test('请求参数验证失败 - 返回400', async () => {
+    validationResult.mockReturnValue({
+      isEmpty: () => false,
+      array: () => [{ msg: '原密码不能为空' }]
+    });
+
+    const req = createMockReq({ body: {} });
+    const res = createMockRes();
+
+    await adminController.changeOwnPassword(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '请求参数错误', {
+      errors: [{ msg: '原密码不能为空' }]
+    }));
+  });
+
+  test('服务器内部错误 - 返回500', async () => {
+    Admin.findByPk.mockRejectedValue(new Error('DB error'));
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      body: { oldPassword: 'oldpass', newPassword: 'newpass' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeOwnPassword(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+// ============================================================
+// deleteAdmin
+// ============================================================
+describe('adminController.deleteAdmin', () => {
+  test('超级管理员成功删除普通管理员', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValue(mockSuperAdmin);
+
+    const mockTargetAdmin = { id: 2, username: 'admin1', isSuperAdmin: false, destroy: jest.fn() };
+    Admin.findByPk.mockResolvedValueOnce(mockSuperAdmin).mockResolvedValueOnce(mockTargetAdmin);
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '2' }
+    });
+    const res = createMockRes();
+
+    await adminController.deleteAdmin(req, res);
+
+    expect(mockTargetAdmin.destroy).toHaveBeenCalled();
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'DELETE_ADMIN',
+      targetType: 'admin',
+      targetId: 2,
+      details: { username: 'admin1' }
+    });
+    expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
+  });
+
+  test('非超级管理员删除返回403', async () => {
+    const mockAdmin = { id: 2, username: 'admin1', isSuperAdmin: false };
+    Admin.findByPk.mockResolvedValue(mockAdmin);
+
+    const req = createMockReq({
+      admin: { adminId: 2 },
+      params: { id: '3' }
+    });
+    const res = createMockRes();
+
+    await adminController.deleteAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(403, '权限不足，仅超级管理员可删除管理员'));
+  });
+
+  test('不能删除自己返回400', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValue(mockSuperAdmin);
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '1' }
+    });
+    const res = createMockRes();
+
+    await adminController.deleteAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '不能删除自己'));
+  });
+
+  test('目标管理员不存在返回404', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValueOnce(mockSuperAdmin).mockResolvedValueOnce(null);
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '999' }
+    });
+    const res = createMockRes();
+
+    await adminController.deleteAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(404, '管理员不存在'));
+  });
+
+  test('不能删除超级管理员返回400', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    const mockTargetSuper = { id: 2, username: 'superadmin2', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValueOnce(mockSuperAdmin).mockResolvedValueOnce(mockTargetSuper);
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '2' }
+    });
+    const res = createMockRes();
+
+    await adminController.deleteAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '不能删除超级管理员'));
+  });
+
+  test('服务器内部错误 - 返回500', async () => {
+    Admin.findByPk.mockRejectedValue(new Error('DB error'));
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '2' }
+    });
+    const res = createMockRes();
+
+    await adminController.deleteAdmin(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+// ============================================================
+// changeAdminPassword
+// ============================================================
+describe('adminController.changeAdminPassword', () => {
+  test('超级管理员成功修改其他管理员密码', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValueOnce(mockSuperAdmin);
+
+    const mockTargetAdmin = { id: 2, username: 'admin1', update: jest.fn() };
+    Admin.findByPk.mockResolvedValueOnce(mockTargetAdmin);
+    hashPassword.mockResolvedValue('new_hashed_password');
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '2' },
+      body: { newPassword: 'newpass123' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeAdminPassword(req, res);
+
+    expect(hashPassword).toHaveBeenCalledWith('newpass123');
+    expect(mockTargetAdmin.update).toHaveBeenCalledWith({ passwordHash: 'new_hashed_password' });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'CHANGE_ADMIN_PASSWORD',
+      targetType: 'admin',
+      targetId: 2,
+      details: { username: 'admin1' }
+    });
+    expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
+  });
+
+  test('非超级管理员修改返回403', async () => {
+    const mockAdmin = { id: 2, username: 'admin1', isSuperAdmin: false };
+    Admin.findByPk.mockResolvedValue(mockAdmin);
+
+    const req = createMockReq({
+      admin: { adminId: 2 },
+      params: { id: '3' },
+      body: { newPassword: 'newpass123' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeAdminPassword(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(403, '权限不足，仅超级管理员可修改其他管理员密码'));
+  });
+
+  test('目标管理员不存在返回404', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValueOnce(mockSuperAdmin).mockResolvedValueOnce(null);
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '999' },
+      body: { newPassword: 'newpass123' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeAdminPassword(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(404, '管理员不存在'));
+  });
+
+  test('请求参数验证失败 - 返回400', async () => {
+    validationResult.mockReturnValue({
+      isEmpty: () => false,
+      array: () => [{ msg: '新密码不能为空' }]
+    });
+
+    const req = createMockReq({ body: {} });
+    const res = createMockRes();
+
+    await adminController.changeAdminPassword(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '请求参数错误', {
+      errors: [{ msg: '新密码不能为空' }]
+    }));
+  });
+
+  test('服务器内部错误 - 返回500', async () => {
+    const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
+    Admin.findByPk.mockResolvedValueOnce(mockSuperAdmin);
+    Admin.findByPk.mockRejectedValueOnce(new Error('DB error'));
+
+    const req = createMockReq({
+      admin: { adminId: 1 },
+      params: { id: '2' },
+      body: { newPassword: 'newpass123' }
+    });
+    const res = createMockRes();
+
+    await adminController.changeAdminPassword(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
