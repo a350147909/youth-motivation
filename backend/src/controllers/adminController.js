@@ -214,8 +214,8 @@ exports.getAuthCodes = async (req, res) => {
         versionName: versionNames[code.version],
         status: code.status,
         assessmentId: code.assessmentId,
-        usedAt: code.usedAt,
-        createdAt: code.createdAt
+        usedAt: code.used_at,
+        createdAt: code.created_at
       }))
     }));
   } catch (error) {
@@ -255,8 +255,8 @@ exports.getUsers = async (req, res) => {
         ip: user.ip,
         source: user.source,
         assessmentCount,
-        createdAt: user.createdAt,
-        lastActiveAt: user.lastActiveAt
+        createdAt: user.created_at,
+        lastActiveAt: user.last_active_at
       };
     }));
 
@@ -284,6 +284,13 @@ exports.getAssessments = async (req, res) => {
       where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
+    let authCodeWhere = null;
+    if (keyword) {
+      authCodeWhere = {
+        code: { $like: `%${keyword}%` }
+      };
+    }
+
     const { count, rows } = await Assessment.findAndCountAll({
       where,
       limit: parseInt(pageSize),
@@ -291,7 +298,7 @@ exports.getAssessments = async (req, res) => {
       order: [[col('created_at'), 'DESC']],
       include: [
         { model: User, as: 'user', required: false },
-        { model: AuthCode, as: 'authCode', required: false }
+        { model: AuthCode, as: 'authCode', required: !!authCodeWhere, where: authCodeWhere }
       ]
     });
 
@@ -317,7 +324,7 @@ exports.getAssessments = async (req, res) => {
         typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
         authCode: a.authCode?.code,
         isDeleted: a.isDeleted,
-        createdAt: a.createdAt
+        createdAt: a.created_at
       }))
     }));
   } catch (error) {
@@ -424,10 +431,10 @@ exports.getUser = async (req, res) => {
         version: a.version,
         score: a.score,
         typeResult: a.typeResult,
-        createdAt: a.createdAt
+        createdAt: a.created_at
       })),
-      createdAt: user.createdAt,
-      lastActiveAt: user.lastActiveAt
+      createdAt: user.created_at,
+      lastActiveAt: user.last_active_at
     }));
   } catch (error) {
     console.error('Get user error:', error);
@@ -524,7 +531,7 @@ exports.getUserAssessments = async (req, res) => {
         typeResult: a.typeResult,
         typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
         authCode: a.authCode?.code,
-        createdAt: a.createdAt
+        createdAt: a.created_at
       }))
     }));
   } catch (error) {
@@ -569,7 +576,7 @@ exports.getAssessment = async (req, res) => {
       reportContent: assessment.reportContent,
       authCode: assessment.authCode?.code,
       isDeleted: assessment.isDeleted,
-      createdAt: assessment.createdAt
+      createdAt: assessment.created_at
     }));
   } catch (error) {
     console.error('Get assessment error:', error);
