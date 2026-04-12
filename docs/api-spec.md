@@ -626,7 +626,7 @@ Authorization: Bearer {accessToken}
 - `type`: 类型筛选
 - `startDate`: 开始日期
 - `endDate`: 结束日期
-- `keyword`: 搜索关键词
+- `keyword`: 搜索关键词（授权码）
 
 **响应**:
 ```json
