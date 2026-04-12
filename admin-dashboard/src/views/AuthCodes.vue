@@ -53,21 +53,21 @@
       </el-form>
 
       <el-table v-loading="loading" :data="codes" style="width: 100%">
-        <el-table-column prop="code" label="授权码" width="180" />
-        <el-table-column prop="versionName" label="版本" width="100" />
-        <el-table-column prop="status" label="状态" width="90">
+        <el-table-column prop="code" label="授权码" min-width="140" />
+        <el-table-column prop="versionName" label="版本" min-width="80" />
+        <el-table-column prop="status" label="状态" min-width="80">
           <template #default="{ row }">
             <el-tag :type="row.status === 'used' ? 'success' : 'info'">
               {{ row.status === 'used' ? '已使用' : '未使用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" width="160">
+        <el-table-column label="创建时间" min-width="140">
           <template #default="{ row }">
             {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
           </template>
         </el-table-column>
-        <el-table-column label="儿童/青少年版使用时间" width="170">
+        <el-table-column label="儿童/青少年版使用时间" min-width="160">
           <template #default="{ row }">
             <span v-if="row.version === 'C'">
               {{ row.childUsedAt ? formatDate(row.childUsedAt) : (row.status === 'used' ? '未使用' : '-') }}
@@ -77,7 +77,7 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column label="家长版使用时间" width="150">
+        <el-table-column label="家长版使用时间" min-width="140">
           <template #default="{ row }">
             <span v-if="row.version === 'C'">
               {{ row.parentUsedAt ? formatDate(row.parentUsedAt) : (row.status === 'used' ? '未使用' : '-') }}
@@ -85,7 +85,7 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="120">
+        <el-table-column label="操作" min-width="100" fixed="right">
           <template #default="{ row }">
             <el-button
               v-if="row.status !== 'used'"

@@ -21,6 +21,10 @@
           <span class="nav-icon">📝</span>
           <span class="nav-text">评测</span>
         </router-link>
+        <router-link to="/admins" class="nav-item" active-class="active">
+          <span class="nav-icon">👤</span>
+          <span class="nav-text">管理员</span>
+        </router-link>
       </nav>
     </aside>
     <div class="main-container">
@@ -56,7 +60,8 @@ const pageTitle = computed(() => {
     Dashboard: '仪表盘',
     AuthCodes: '授权码管理',
     Users: '用户管理',
-    Assessments: '评测管理'
+    Assessments: '评测管理',
+    Admins: '管理员管理'
   }
   return titles[route.name] || ''
 })
