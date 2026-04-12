@@ -21,7 +21,7 @@
           <span class="nav-icon">📝</span>
           <span class="nav-text">评测</span>
         </router-link>
-        <router-link to="/admins" class="nav-item" active-class="active">
+        <router-link v-if="adminStore.userInfo?.isSuperAdmin" to="/admins" class="nav-item" active-class="active">
           <span class="nav-icon">👤</span>
           <span class="nav-text">管理员</span>
         </router-link>
