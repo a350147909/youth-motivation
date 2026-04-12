@@ -22,9 +22,10 @@
              <span class="label">总分</span>
            </div>
          </div>
-         <div class="portrait-section">
-           <p class="portrait">{{ mergedResult.portrait || mergedResult.reportContent?.portrait || mergedResult.typeDescription || '暂无描述' }}</p>
+         <div class="portrait-section" v-if="isAuthorized">
+           <p class="portrait">{{ mergedResult.portrait || mergedResult.reportContent?.portrait || mergedResult.typeDescription }}</p>
          </div>
+         <LockedContent v-else @unlock="toggleAuthSection" :themeClass="buttonTheme" />
        </div>
   
        <!-- Core Traits Section -->
@@ -33,9 +34,10 @@
            <span class="section-icon">✨</span>
            <h2>{{ traitsTitle }}</h2>
          </div>
-         <div class="section-content">
-           <p>{{ mergedResult.traits || mergedResult.reportContent?.traits || '暂无特质描述' }}</p>
+         <div class="section-content" v-if="isAuthorized">
+           <p>{{ mergedResult.traits || mergedResult.reportContent?.traits }}</p>
          </div>
+         <LockedContent v-else @unlock="toggleAuthSection" />
        </div>
 
       <!-- Advantages Section -->
@@ -44,7 +46,7 @@
           <span class="section-icon">🌟</span>
           <h2>{{ advantagesTitle }}</h2>
         </div>
-        <div class="section-content">
+        <div class="section-content" v-if="isAuthorized">
           <ul v-if="hasAdvantages">
             <li v-for="(adv, index) in advantagesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
               <span class="list-marker">▸</span>
@@ -53,6 +55,7 @@
           </ul>
           <p v-else class="empty-state">暂无优势数据</p>
         </div>
+        <LockedContent v-else @unlock="toggleAuthSection" />
       </div>
 
       <!-- Weaknesses Section -->
@@ -61,7 +64,7 @@
           <span class="section-icon">🎯</span>
           <h2>{{ weaknessesTitle }}</h2>
         </div>
-        <div class="section-content">
+        <div class="section-content" v-if="isAuthorized">
           <ul v-if="hasWeaknesses">
             <li v-for="(weak, index) in weaknessesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
               <span class="list-marker">▸</span>
@@ -70,6 +73,7 @@
           </ul>
           <p v-else class="empty-state">暂无成长建议</p>
         </div>
+        <LockedContent v-else @unlock="toggleAuthSection" />
       </div>
 
       <!-- Authorization Code Section (shown when not authorized) -->
@@ -254,6 +258,7 @@ import { useAssessmentStore } from '../stores'
 import BaseButton from '../components/base/BaseButton.vue'
 import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
+import LockedContent from '../components/LockedContent.vue'
 import { generateShareImage, downloadImage, shareImage, canShare } from '../utils/share-canvas.js'
 
 const props = defineProps({
