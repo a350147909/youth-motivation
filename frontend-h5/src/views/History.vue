@@ -35,30 +35,78 @@
         <div 
           v-for="item in history" 
           :key="item.id" 
-          class="history-item"
-          :class="{ authorized: item.isAuthorized }"
-          @click="viewReport(item.id)"
+          class="history-item-wrapper"
         >
-          <div class="item-main">
-            <div class="item-icon" :class="getVersionClass(item.version)">
-              {{ getVersionIcon(item.version) }}
+          <div 
+            class="history-item"
+            :class="{ authorized: item.isAuthorized }"
+            @click="viewReport(item.id)"
+          >
+            <div class="item-main">
+              <div class="item-icon" :class="getVersionClass(item.version)">
+                {{ getVersionIcon(item.version) }}
+              </div>
+              <div class="item-info">
+                <div class="item-title">{{ getVersionName(item.version) }}测评</div>
+                <div class="item-date">{{ formatDate(item.createdAt) }}</div>
+              </div>
             </div>
-            <div class="item-info">
-              <div class="item-title">{{ getVersionName(item.version) }}测评</div>
-              <div class="item-date">{{ formatDate(item.createdAt) }}</div>
+            <div class="item-right">
+              <div v-if="item.isAuthorized" class="item-badge">
+                <span class="badge-icon">✓</span>
+                <span class="badge-text">已解锁</span>
+              </div>
+              <div v-else class="item-badge locked">
+                <span class="badge-icon">🔒</span>
+                <span class="badge-text">未解锁</span>
+              </div>
+              <div class="item-score" :class="getVersionClass(item.version)">
+                <span class="score-value">{{ item.score }}</span>
+                <span class="score-label">分</span>
+              </div>
+            </div>
+            <div class="item-arrow">→</div>
+          </div>
+          
+          <!-- Unlock Input (shown when unlockingId === item.id) -->
+          <div v-if="!item.isAuthorized && unlockingId === item.id" class="unlock-input-section">
+            <div class="unlock-header">
+              <span class="unlock-title">输入授权码解锁报告</span>
+              <button class="unlock-close" @click.stop="toggleUnlock(item.id)">×</button>
+            </div>
+            <form @submit.prevent="handleUnlock(item.id)" class="unlock-form">
+              <div class="input-group">
+                <input 
+                  v-model="authCode" 
+                  type="text" 
+                  placeholder="请输入授权码"
+                  :maxlength="16"
+                  :class="{ error: authError }"
+                  :disabled="authLoading"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <p v-if="authError" class="error-message">{{ authError }}</p>
+              </div>
+              <button type="submit" :disabled="authLoading || authCode.length < 8" class="unlock-btn">
+                <span v-if="authLoading" class="loading-text">验证中...</span>
+                <span v-else>解锁报告</span>
+              </button>
+            </form>
+            <div class="unlock-hint">
+              <p>授权码为8-16位字母或数字组合</p>
             </div>
           </div>
-          <div class="item-right">
-            <div v-if="item.isAuthorized" class="item-badge">
-              <span class="badge-icon">✓</span>
-              <span class="badge-text">已解锁</span>
-            </div>
-            <div class="item-score" :class="getVersionClass(item.version)">
-              <span class="score-value">{{ item.score }}</span>
-              <span class="score-label">分</span>
-            </div>
-          </div>
-          <div class="item-arrow">→</div>
+          
+          <!-- Unlock Button (shown when not authorized and not expanding) -->
+          <button 
+            v-if="!item.isAuthorized && unlockingId !== item.id" 
+            class="unlock-trigger"
+            @click.stop="toggleUnlock(item.id)"
+          >
+            <span class="trigger-icon">🔑</span>
+            <span class="trigger-text">输入授权码解锁</span>
+          </button>
         </div>
       </div>
     </div>
@@ -82,6 +130,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { assessmentService } from '../services/api.service'
+import { authService } from '../services/api.service'
 import BaseButton from '../components/base/BaseButton.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
 
@@ -90,6 +139,12 @@ const router = useRouter()
 // State
 const loading = ref(false)
 const history = ref([])
+
+// Unlock state
+const unlockingId = ref(null)
+const authCode = ref('')
+const authError = ref('')
+const authLoading = ref(false)
 
 // Methods
 const fetchHistory = async () => {
@@ -112,6 +167,58 @@ const viewReport = (id) => {
 
 const goToHome = () => {
   router.push('/')
+}
+
+// Toggle unlock input for an item
+const toggleUnlock = (id) => {
+  if (unlockingId.value === id) {
+    unlockingId.value = null
+    authCode.value = ''
+    authError.value = ''
+  } else {
+    unlockingId.value = id
+    authCode.value = ''
+    authError.value = ''
+  }
+}
+
+// Handle unlock submission
+const handleUnlock = async (id) => {
+  const codeRegex = /^[a-zA-Z0-9]{8,16}$/
+  
+  if (!codeRegex.test(authCode.value)) {
+    if (authCode.value.length < 8) {
+      authError.value = '授权码长度不足8位'
+    } else {
+      authError.value = '授权码只能包含字母和数字'
+    }
+    return
+  }
+  
+  authLoading.value = true
+  authError.value = ''
+  
+  try {
+    await authService.validateAuthCode(authCode.value, id)
+    // Refresh history to update authorization status
+    await fetchHistory()
+    unlockingId.value = null
+    authCode.value = ''
+  } catch (error) {
+    const errorMsg = error.response?.data?.message || error.message || '验证失败'
+    
+    if (error.response?.status === 404) {
+      authError.value = '授权码不存在'
+    } else if (error.response?.status === 409) {
+      authError.value = '授权码已被使用'
+    } else if (error.response?.status === 410) {
+      authError.value = '授权码已过期'
+    } else {
+      authError.value = errorMsg
+    }
+  } finally {
+    authLoading.value = false
+  }
 }
 
 const getVersionClass = (version) => {
@@ -371,6 +478,10 @@ $bg-gradient-end: #764ba2;
     .badge-icon {
       font-size: 10px;
     }
+
+    &.locked {
+      background: linear-gradient(135deg, #9CA3AF 0%, #6B7280 100%);
+    }
   }
 
   .item-arrow {
@@ -380,6 +491,184 @@ $bg-gradient-end: #764ba2;
 
   &.authorized {
     border-left: 4px solid #10B981;
+  }
+}
+
+// Unlock Input Section
+.history-item-wrapper {
+  margin-bottom: 8px;
+}
+
+.unlock-input-section {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  margin-top: 8px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  animation: slideDown 0.3s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.unlock-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+
+  .unlock-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #333;
+  }
+
+  .unlock-close {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: #f5f5f5;
+    border-radius: 50%;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #666;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: #e5e5e5;
+      color: #333;
+    }
+  }
+}
+
+.unlock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  .input-group {
+    position: relative;
+
+    input {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 15px;
+      border: 2px solid #e5e7eb;
+      border-radius: 10px;
+      outline: none;
+      transition: all 0.3s ease;
+      text-align: center;
+      letter-spacing: 2px;
+      font-family: 'Courier New', monospace;
+
+      &:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      &.error {
+        border-color: #EF4444;
+        animation: shake 0.5s ease;
+      }
+
+      &:disabled {
+        background: #f9fafb;
+        cursor: not-allowed;
+      }
+
+      &::placeholder {
+        letter-spacing: 1px;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        color: #9ca3af;
+      }
+    }
+
+    .error-message {
+      margin-top: 8px;
+      font-size: 13px;
+      color: #EF4444;
+      text-align: center;
+    }
+  }
+
+  .unlock-btn {
+    width: 100%;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    color: white;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+
+    &:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    &:disabled {
+      background: #d1d5db;
+      cursor: not-allowed;
+    }
+
+    .loading-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+  }
+}
+
+.unlock-hint {
+  margin-top: 12px;
+  text-align: center;
+
+  p {
+    font-size: 12px;
+    color: #9ca3af;
+  }
+}
+
+.unlock-trigger {
+  width: 100%;
+  padding: 10px 16px;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #667eea;
+  background: rgba(102, 126, 234, 0.1);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+
+  &:hover {
+    background: rgba(102, 126, 234, 0.2);
+  }
+
+  .trigger-icon {
+    font-size: 14px;
+  }
+
+  .trigger-text {
+    font-weight: 600;
   }
 }
 
