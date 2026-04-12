@@ -5,7 +5,7 @@
         <h2 class="sidebar-title">管理后台</h2>
       </div>
       <nav class="sidebar-nav">
-        <router-link to="/" class="nav-item" active-class="active">
+        <router-link to="/" class="nav-item" exact-active-class="active">
           <span class="nav-icon">📊</span>
           <span class="nav-text">仪表盘</span>
         </router-link>
