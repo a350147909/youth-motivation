@@ -196,7 +196,15 @@ exports.getAssessment = async (req, res) => {
     };
 
     if (isAuthorized) {
-      response.reportContent = assessment.reportContent;
+      // Parse reportContent from JSON string to object
+      if (assessment.reportContent) {
+        try {
+          response.reportContent = JSON.parse(assessment.reportContent);
+        } catch (e) {
+          console.error('Failed to parse reportContent:', e);
+          response.reportContent = assessment.reportContent;
+        }
+      }
     }
 
     res.json(formatResponse(0, 'success', response));
