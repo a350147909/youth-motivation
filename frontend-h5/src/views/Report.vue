@@ -551,9 +551,17 @@ const handleViewCombo = async () => {
   showComboModal.value = true
   
   try {
-    // Fetch combo report data
+    // Fetch combo report data from API
     const comboReportData = await assessmentStore.getComboReport(props.assessmentId)
-    comboData.value = comboReportData
+    
+    // Transform backend response to frontend expected format
+    comboData.value = {
+      childType: comboReportData.childAssessment?.type || '',
+      parentType: comboReportData.parentAssessment?.type || '',
+      analysis: comboReportData.comboReport?.matchDescription || '',
+      suggestions: comboReportData.comboReport?.childAdvice?.tips || [],
+      actionTips: comboReportData.comboReport?.parentAdvice?.tips || []
+    }
   } catch (error) {
     console.error('Failed to get combo report:', error)
     // Generate fallback combo data from sibling assessment
