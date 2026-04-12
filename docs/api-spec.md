@@ -353,14 +353,38 @@ Authorization: Bearer {visitorToken}
   "code": 0,
   "message": "success",
   "data": {
-    "comboReportId": "string",     // 组合报告ID
-    "childReport": {},             // 儿童版报告内容
-    "parentReport": {},            // 家长版报告内容
-    "comboContent": "string",      // 组合报告HTML内容
-    "createdAt": "2026-04-10T10:00:00Z"
+    "assessmentId": "string",                // 当前测评ID
+    "comboReport": {
+      "matchLevel": "★★★",                  // 匹配星级
+      "matchDescription": "中性适配（短期稳定，长期有风险）", // 匹配描述
+      "childAdvice": {                       // 孩子专属成长支持方案
+        "title": "孩子专属成长支持方案",
+        "tips": ["建议1", "建议2", "建议3"]
+      },
+      "parentAdvice": {                      // 家长双向优化指南
+        "title": "家长双向优化指南",
+        "tips": ["建议1", "建议2", "建议3"]
+      }
+    },
+    "childAssessment": {
+      "id": "string",
+      "version": "child|teen",
+      "type": "task_driven|interest_driven|value_driven",
+      "score": 28
+    },
+    "parentAssessment": {
+      "id": "string",
+      "version": "parent",
+      "type": "supervisor|emotional|laissez_faire|coach",
+      "score": 28
+    }
   }
 }
 ```
+
+**错误码**:
+- 403: 请先使用C码解锁组合报告
+- 404: 测评记录不存在或未找到另一版本测评
 
 ---
 
