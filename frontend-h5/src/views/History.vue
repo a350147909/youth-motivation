@@ -53,7 +53,7 @@
               <span class="badge-icon">✓</span>
               <span class="badge-text">已解锁</span>
             </div>
-            <div v-else class="item-score" :class="getVersionClass(item.version)">
+            <div class="item-score" :class="getVersionClass(item.version)">
               <span class="score-value">{{ item.score }}</span>
               <span class="score-label">分</span>
             </div>
@@ -354,21 +354,22 @@ $bg-gradient-end: #764ba2;
   .item-right {
     display: flex;
     align-items: center;
+    gap: 8px;
   }
 
   .item-badge {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 6px 12px;
+    padding: 4px 10px;
     background: linear-gradient(135deg, #10B981 0%, #059669 100%);
     border-radius: 20px;
     color: white;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
 
     .badge-icon {
-      font-size: 12px;
+      font-size: 10px;
     }
   }
 
