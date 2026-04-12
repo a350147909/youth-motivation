@@ -37,7 +37,8 @@ jest.mock('../utils/helpers', () => {
     calculateChildResult: jest.fn(),
     calculateTeenResult: jest.fn(),
     calculateParentResult: jest.fn(),
-    generateReport: jest.fn()
+    generateReport: jest.fn(),
+    signVisitorToken: jest.fn(visitorId => visitorId)
   };
 });
 
@@ -746,7 +747,7 @@ describe('validateAuthCode', () => {
 
   it('C code on different assessment, complementary version → generates combo report', async () => {
     User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2, update: jest.fn().mockResolvedValue(true) });
     const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven', update: jest.fn().mockResolvedValue(true) };
     const originalAssessment = { id: 2, version: 'parent', score: 5, typeResult: 'supervisor', update: jest.fn().mockResolvedValue(true) };
 
@@ -2103,7 +2104,7 @@ describe('Branch coverage: generateComboReportPair with assessment1 as child (li
   it('C code on parent assessment + child original → child is assessment1', async () => {
     // Current assessment is parent, original assessment (from C code) is child
     User.findOne.mockResolvedValue({ id: 1, visitorId: 'v1' });
-    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2, update: jest.fn().mockResolvedValue(true) });
     const parentAssessment = {
       id: 1, version: 'parent', score: 5, typeResult: 'supervisor',
       update: jest.fn().mockResolvedValue(true)
