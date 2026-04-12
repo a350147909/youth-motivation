@@ -1,6 +1,6 @@
 # 少年学习动力觉醒测评系统 - 知识库
 
-**Generated:** 2026-04-11
+**Generated:** 2026-04-12
 **Type:** Multi-app monorepo (3 independent apps, no workspace tool)
 
 ## OVERVIEW
@@ -8,10 +8,10 @@ Youth Learning Motivation Assessment System. 3 independent apps sharing no code,
 
 ## STRUCTURE
 ```
-youth-assessment/
+youth-motivation/
 ├── admin-dashboard/     # Vue3 admin (Element Plus) → :3002
 ├── backend/            # Express API (CommonJS) → :3000
-├── database/           # MySQL schema.sql + seeds/
+├── database/           # MySQL schema.sql + migrations/ + seeds/
 ├── docker/             # docker-compose.yml + nginx.conf
 ├── docs/               # API spec, deployment manual, requirements
 └── frontend-h5/        # Vue3 H5 mobile (Pinia) → :3001
@@ -91,3 +91,14 @@ cd docker && docker-compose up -d --build
 - Rate limit: 60 req/min on /api/
 - Test describe blocks use Chinese labels (e.g., `'计分逻辑测试'`)
 - 3 assessment themes: child=#FF8C42 (活力橙), teen=#4A90D9 (电光蓝), parent=#2C3E50 (深海蓝)
+
+## RECENT COMMITS (2026-04-12)
+- `fca28b7` — feat: auth code lookup for reclaimed reports
+- `c87939c` — fix: scroll position reset on route change
+- `8ca52eb` — fix: comprehensive migration script for duplicate indexes
+- `934c8ec` — fix: remove redundant unique constraints from Sequelize models
+
+## DATABASE ISSUES (Resolved)
+- MySQL "Too many keys specified; max 64 keys allowed" — caused by 180+ duplicate indexes on users, auth_codes, admins tables
+- Migration script: `database/migrations/001_cleanup_duplicate_indexes.sql`
+- Sequelize unique constraints removed from visitorId, code, username fields

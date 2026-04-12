@@ -24,7 +24,7 @@ backend/src/
 | `app.js` | Express setup, middleware chain, route mounting, DB sync, cron jobs |
 | `config/index.js` | Env vars: JWT_SECRET, DB creds, CORS_ORIGIN, PORT |
 | `controllers/adminController.js` | Admin CRUD: stats, auth-code mgmt, user/assessment lists |
-| `controllers/assessmentController.js` | Public: verify code, get questions, submit answers |
+| `controllers/assessmentController.js` | Public: verify code, get questions, submit answers, auth code lookup |
 | `routes/admin.js` | Protected `/api/v1/admin/*` routes |
 | `routes/assessment.js` | Public `/api/v1/assessment/*` routes |
 | `utils/helpers.js` | Scoring functions, JWT, password hashing, UUID, formatResponse |
@@ -37,6 +37,7 @@ backend/src/
 - `POST /verify` — Verify auth code
 - `POST /questions/:version` — Get questions (child/teen/parent)
 - `POST /submit` — Submit answers + get report
+- `GET /by-auth-code/:code` — Lookup assessment by auth code (for reclaimed reports)
 
 ### Protected (`/api/v1/admin/`, JWT required)
 - `POST /login` — Admin auth

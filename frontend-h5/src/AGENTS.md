@@ -8,7 +8,7 @@ Vue 3 + Vite + Pinia SPA for mobile/WeChat browsers. ESM throughout.
 frontend-h5/src/
 ├── main.js             # App bootstrap (Vue, Pinia, router, device auth)
 ├── App.vue             # Root component
-├── views/              # Page components (9 files)
+├── views/              # Page components (10 files)
 ├── components/base/    # BaseButton, BaseCard, BaseModal, LoadingSpinner, ProgressBar
 ├── services/           # api.service.js (axios + interceptors)
 ├── stores/             # Pinia stores (useAssessmentStore, useAuthStore)
@@ -24,7 +24,8 @@ frontend-h5/src/
 | `views/Assessment.vue` | Quiz interface (3 themes) |
 | `views/Report.vue` | Results display |
 | `views/AuthCode.vue` | Code verification |
-| `views/History.vue` | Past assessments |
+| `views/AuthCodeLookup.vue` | Auth code lookup for reclaimed reports |
+| `views/History.vue` | Past assessments (with inline unlock) |
 | `services/api.service.js` | Axios client with interceptors, auto token refresh |
 | `stores/index.js` | Exports `useAssessmentStore` + `useAuthStore` |
 | `utils/storage.js` | localStorage persistence wrapper |
@@ -35,8 +36,9 @@ frontend-h5/src/
 - `/` — Home
 - `/assessment/:version` — Quiz (child/teen/parent)
 - `/report/:id` — Results
-- `/auth-code` — Code input
-- `/history` — Past assessments
+- `/auth-code` — Code verification
+- `/auth-lookup` — Auth code lookup (for reclaimed reports)
+- `/history` — Past assessments (with inline unlock)
 
 ## CONVENTIONS
 - ESM `import`/`export` — NOT CommonJS
