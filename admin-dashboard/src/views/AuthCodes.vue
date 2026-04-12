@@ -215,7 +215,18 @@ async function handleDelete(id) {
 
 async function handleExport() {
   try {
-    await api.exportAuthCodes(filters)
+    const res = await api.exportAuthCodes(filters)
+    
+    // 创建下载链接
+    const blob = new Blob([res], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `授权码_${new Date().toLocaleDateString()}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(link.href)
+    
     ElMessage.success('导出成功')
   } catch (e) {
     // Error handled by interceptor

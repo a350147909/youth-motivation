@@ -621,7 +621,7 @@ exports.exportAssessments = async (req, res) => {
       '分数': a.score,
       '授权码': a.authCode?.code || '',
       '授权码状态': a.authCode?.status === 'used' ? '已使用' : (a.authCode?.status === 'unused' ? '未使用' : ''),
-      '测评时间': dayjs(a.createdAt).format('YYYY-MM-DD HH:mm:ss')
+      '测评时间': dayjs(a.created_at).format('YYYY-MM-DD HH:mm:ss')
     }));
 
     const wb = XLSX.utils.book_new();
@@ -679,7 +679,7 @@ exports.exportAuthCodes = async (req, res) => {
       '授权码': code.code,
       '版本': versionNames[code.version] || code.version,
       '状态': code.status === 'used' ? '已使用' : '未使用',
-      '创建时间': dayjs(code.createdAt).format('YYYY-MM-DD HH:mm:ss'),
+      '创建时间': dayjs(code.created_at).format('YYYY-MM-DD HH:mm:ss'),
       '使用时间': code.usedAt ? dayjs(code.usedAt).format('YYYY-MM-DD HH:mm:ss') : '',
       '绑定测评ID': code.assessment?.id || ''
     }));
@@ -793,7 +793,7 @@ exports.exportUserData = async (req, res) => {
       '访客ID': user.visitorId,
       'IP地址': user.ip || '',
       '来源': user.source || '',
-      '注册时间': dayjs(user.createdAt).format('YYYY-MM-DD HH:mm:ss'),
+      '注册时间': dayjs(user.created_at).format('YYYY-MM-DD HH:mm:ss'),
       '最后活跃': user.lastActiveAt ? dayjs(user.lastActiveAt).format('YYYY-MM-DD HH:mm:ss') : '',
       '测评次数': assessments.length
     }];
@@ -807,7 +807,7 @@ exports.exportUserData = async (req, res) => {
       '类型': typeNames[a.version]?.[a.typeResult] || a.typeResult,
       '分数': a.score,
       '授权码': a.authCode?.code || '',
-      '测评时间': dayjs(a.createdAt).format('YYYY-MM-DD HH:mm:ss')
+      '测评时间': dayjs(a.created_at).format('YYYY-MM-DD HH:mm:ss')
     }));
     const wsAssessments = XLSX.utils.json_to_sheet(assessmentData);
     wsAssessments['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 20 }, { wch: 10 }, { wch: 16 }, { wch: 20 }];
