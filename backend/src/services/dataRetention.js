@@ -15,7 +15,7 @@ async function logicalDeleteExpired() {
     {
       where: {
         isDeleted: false,
-        createdAt: { [Op.lt]: cutoff }
+        created_at: { [Op.lt]: cutoff }
       }
     }
   );
@@ -30,7 +30,7 @@ async function physicalDeleteExpired() {
   const count = await Assessment.destroy({
     where: {
       isDeleted: true,
-      updatedAt: { [Op.lt]: cutoff }
+      updated_at: { [Op.lt]: cutoff }
     }
   });
 
@@ -43,7 +43,7 @@ async function cleanExpiredUsers() {
 
   const usersWithAssessments = await Assessment.findAll({
     attributes: ['userId'],
-    where: { createdAt: { [Op.gte]: assessmentCutOff } },
+    where: { created_at: { [Op.gte]: assessmentCutOff } },
     group: ['userId'],
     raw: true
   });
@@ -65,7 +65,7 @@ async function cleanExpiredAuditLogs() {
   cutoff.setFullYear(cutoff.getFullYear() - AUDIT_RETENTION_YEARS);
 
   const count = await AuditLog.destroy({
-    where: { createdAt: { [Op.lt]: cutoff } }
+    where: { created_at: { [Op.lt]: cutoff } }
   });
 
   return { deletedAuditLogs: count, cutoff };
