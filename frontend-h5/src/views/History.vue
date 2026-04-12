@@ -382,31 +382,6 @@ $bg-gradient-end: #764ba2;
   }
 }
 
-    &.challenge {
-      background: #E3F2FD;
-      color: $challenge-primary;
-    }
-
-    &.professional {
-      background: #ECEFF1;
-      color: $professional-primary;
-    }
-
-    .score-value {
-      font-size: 20px;
-    }
-
-    .score-label {
-      font-size: 12px;
-    }
-  }
-
-  .item-arrow {
-    font-size: 18px;
-    color: #ccc;
-  }
-}
-
 // Actions
 .history-actions {
   margin-top: 32px;
