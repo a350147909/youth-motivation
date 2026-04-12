@@ -97,6 +97,14 @@ const getIllustrationUrl = (filename) => {
 const selectOption = (label) => {
   store.setAnswer(currentQuestion.value.questionNo, label)
   saveProgress(version.value, store.answers, store.currentQuestionIndex)
+  
+  // Auto-advance to next question after a short delay (unless it's the last question)
+  if (!isLast.value) {
+    setTimeout(() => {
+      store.nextQuestion()
+      saveProgress(version.value, store.answers, store.currentQuestionIndex)
+    }, 300)
+  }
 }
 
 const prevQuestion = () => {
@@ -261,7 +269,7 @@ const goBack = () => {
 
       &.selected {
         .option-label {
-          background: currentColor;
+          background: #333;
           color: white;
         }
       }
