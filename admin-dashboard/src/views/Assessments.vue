@@ -91,7 +91,7 @@
       />
     </el-card>
 
-    <el-dialog v-model="dialogVisible" title="测评详情" width="700px">
+    <el-dialog v-model="dialogVisible" title="测评详情" width="800px">
       <el-descriptions v-if="currentAssessment" :column="2" border>
         <el-descriptions-item label="测评ID">{{ currentAssessment.id }}</el-descriptions-item>
         <el-descriptions-item label="用户ID">{{ currentAssessment.userId }}</el-descriptions-item>
@@ -102,11 +102,48 @@
         <el-descriptions-item label="得分">{{ currentAssessment.score }}</el-descriptions-item>
         <el-descriptions-item label="授权码">{{ currentAssessment.authCode || '未使用' }}</el-descriptions-item>
         <el-descriptions-item label="测评时间">{{ currentAssessment.createdAt ? formatDate(currentAssessment.createdAt) : '-' }}</el-descriptions-item>
-        <el-descriptions-item label="答案" :span="2">
-          <pre v-if="currentAssessment.answers" class="answers-json">{{ JSON.stringify(currentAssessment.answers, null, 2) }}</pre>
-          <span v-else>-</span>
-        </el-descriptions-item>
       </el-descriptions>
+      
+      <!-- 报告内容 -->
+      <div v-if="currentAssessment?.reportContent" class="report-section">
+        <h3 class="report-title">测评报告</h3>
+        
+        <!-- 画像描述 -->
+        <div class="report-block">
+          <h4>📋 画像描述</h4>
+          <p>{{ reportContent.portrait || '-' }}</p>
+        </div>
+        
+        <!-- 核心特质 -->
+        <div class="report-block">
+          <h4>✨ 核心特质</h4>
+          <p>{{ reportContent.traits || '-' }}</p>
+        </div>
+        
+        <!-- 优势 -->
+        <div class="report-block">
+          <h4>🌟 优势</h4>
+          <ul v-if="reportContent.advantages?.length">
+            <li v-for="(adv, idx) in reportContent.advantages" :key="idx">{{ adv }}</li>
+          </ul>
+          <p v-else>-</p>
+        </div>
+        
+        <!-- 劣势 -->
+        <div class="report-block">
+          <h4>🎯 待改进</h4>
+          <ul v-if="reportContent.weaknesses?.length">
+            <li v-for="(weak, idx) in reportContent.weaknesses" :key="idx">{{ weak }}</li>
+          </ul>
+          <p v-else>-</p>
+        </div>
+      </div>
+      
+      <!-- 答案详情 -->
+      <div v-if="currentAssessment?.answers" class="answers-section">
+        <h3 class="report-title">答题详情</h3>
+        <pre class="answers-json">{{ JSON.stringify(currentAssessment.answers, null, 2) }}</pre>
+      </div>
     </el-dialog>
 
     <!-- 删除确认对话框 -->
@@ -128,7 +165,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '@/api'
 
@@ -139,6 +176,21 @@ const deleteDialogVisible = ref(false)
 const currentAssessment = ref(null)
 const currentDeleteId = ref(null)
 const deleteLoading = ref(false)
+
+// 解析报告内容
+const reportContent = computed(() => {
+  if (!currentAssessment.value?.reportContent) return null
+  const content = currentAssessment.value.reportContent
+  // 如果是字符串（JSON字符串），尝试解析
+  if (typeof content === 'string') {
+    try {
+      return JSON.parse(content)
+    } catch (e) {
+      return null
+    }
+  }
+  return content
+})
 
 const pagination = reactive({
   page: 1,
@@ -258,7 +310,18 @@ async function handleExport() {
       params.endDate = filters.dateRange[1]?.toISOString()
     }
     
-    await api.exportAssessments(params)
+    const res = await api.exportAssessments(params)
+    
+    // 创建下载链接
+    const blob = new Blob([res], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(blob)
+    link.download = `测评记录_${new Date().toLocaleDateString()}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(link.href)
+    
     ElMessage.success('导出成功')
   } catch (e) {
     // Error handled by interceptor
@@ -286,5 +349,52 @@ onMounted(fetchAssessments)
   font-size: 12px;
   max-height: 200px;
   overflow-y: auto;
+}
+
+.report-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #ebeef5;
+}
+
+.report-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 15px;
+  color: #303133;
+}
+
+.report-block {
+  margin-bottom: 15px;
+  
+  h4 {
+    font-size: 14px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #606266;
+  }
+  
+  p {
+    margin: 0;
+    line-height: 1.6;
+    color: #606266;
+  }
+  
+  ul {
+    margin: 0;
+    padding-left: 20px;
+    
+    li {
+      margin-bottom: 6px;
+      line-height: 1.5;
+      color: #606266;
+    }
+  }
+}
+
+.answers-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #ebeef5;
 }
 </style>
