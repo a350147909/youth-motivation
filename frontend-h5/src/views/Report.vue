@@ -976,49 +976,32 @@ $professional-text: #1E293B;
   left: 0;
   right: 0;
   bottom: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.4) 0%,
-    rgba(255, 255, 255, 0.7) 50%,
-    rgba(255, 255, 255, 0.4) 100%
-  );
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 20px;
   cursor: pointer;
   transition: all 0.3s ease;
-
-  &:hover {
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.5) 0%,
-      rgba(255, 255, 255, 0.8) 50%,
-      rgba(255, 255, 255, 0.5) 100%
-    );
-  }
-
-  .report-section.blur-overlay {
-    backdrop-filter: blur(0);
-  }
+  z-index: 10;
 }
 
 .blur-content {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  padding: 20px 32px;
-  background: white;
+  gap: 10px;
+  padding: 16px 28px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
   border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 
   .blur-icon {
-    font-size: 36px;
+    font-size: 32px;
   }
 
   .blur-text {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 600;
     color: #333;
   }
