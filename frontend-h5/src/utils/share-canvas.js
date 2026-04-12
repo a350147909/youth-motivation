@@ -111,30 +111,30 @@ export async function generateShareImage(version, result, reportUrl) {
 
   // QR Code section (generated locally)
   if (reportUrl) {
-    const qrY = CANVAS_HEIGHT - 390
+    const qrY = CANVAS_HEIGHT - 430
     ctx.fillStyle = 'rgba(255, 255, 255, 0.1)'
     ctx.beginPath()
-    ctx.roundRect(CANVAS_WIDTH / 2 - 110, qrY - 14, 220, 220, 22)
+    ctx.roundRect(CANVAS_WIDTH / 2 - 180, qrY - 14, 360, 360, 22)
     ctx.fill()
 
     try {
-      // Generate QR code locally as canvas
+      // Generate QR code locally as canvas (336x336, double size)
       const qrCanvas = await QRCode.toCanvas(reportUrl, {
-        width: 168,
+        width: 336,
         margin: 0,
         color: {
           dark: '#000000',
           light: '#FFFFFF'
         }
       })
-      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 84, qrY + 14, 168, 168)
+      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 168, qrY + 14, 336, 336)
     } catch (error) {
       console.warn('Failed to generate QR code:', error)
     }
 
     ctx.fillStyle = 'rgba(255, 255, 255, 0.8)'
     ctx.font = '22px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, qrY + 210)
+    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, qrY + 370)
   }
 
   const brandY = CANVAS_HEIGHT - 84
