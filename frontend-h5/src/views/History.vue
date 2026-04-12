@@ -98,15 +98,6 @@
             </div>
           </div>
           
-          <!-- Unlock Button (shown when not authorized and not expanding) -->
-          <button 
-            v-if="!item.isAuthorized && unlockingId !== item.id" 
-            class="unlock-trigger"
-            @click.stop="toggleUnlock(item.id)"
-          >
-            <span class="trigger-icon">🔑</span>
-            <span class="trigger-text">输入授权码解锁</span>
-          </button>
         </div>
       </div>
     </div>
