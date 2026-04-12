@@ -747,6 +747,73 @@ Authorization: Bearer {accessToken}
 
 ---
 
+### 管理员管理（仅超级管理员可用）
+
+#### GET /admin/admins
+获取管理员列表
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "admins": [
+      {
+        "id": "string",
+        "username": "admin",
+        "isSuperAdmin": true,
+        "isActive": true,
+        "lastLoginAt": "2026-04-10T10:00:00Z",
+        "createdAt": "2026-04-10T08:00:00Z"
+      }
+    ]
+  }
+}
+```
+
+#### POST /admin/admins
+创建新管理员
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**请求参数**:
+```json
+{
+  "username": "newadmin",       // 用户名（3-50字符）
+  "password": "password123",    // 密码（至少6位）
+  "isSuperAdmin": false         // 是否为超级管理员（可选，默认false）
+}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "id": "string",
+    "username": "newadmin",
+    "isSuperAdmin": false
+  }
+}
+```
+
+**错误码**:
+- 403: 权限不足，仅超级管理员可创建新管理员
+- 400: 用户名已存在
+- 400: 请求参数错误（用户名/密码不符合要求）
+
+---
+
 ## 接口限流
 
 | 接口 | 限流策略 |
