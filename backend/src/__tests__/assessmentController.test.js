@@ -499,7 +499,7 @@ describe('getAssessment', () => {
     );
   });
 
-  it('should return empty portrait for parent type (fallback branch)', async () => {
+  it('should return portrait for parent supervisor type', async () => {
     const assessment = {
       id: 3, version: 'parent', score: 5, typeResult: 'supervisor',
       authCodeId: null, createdAt: '2024-01-01', authCode: null
@@ -511,7 +511,7 @@ describe('getAssessment', () => {
     await controller.getAssessment(req, res);
 
     const responseData = res.json.mock.calls[0][0].data;
-    expect(responseData.portrait).toBe('');
+    expect(responseData.portrait).toContain('监工型家长');
   });
 });
 
