@@ -1,10 +1,20 @@
 <template>
-  <router-view v-slot="{ Component }">
-    <transition name="fade" mode="out-in">
-      <component :is="Component" />
+  <router-view v-slot="{ Component, route }">
+    <transition name="fade" mode="out-in" @before-enter="resetScroll">
+      <component :is="Component" :key="route.path" />
     </transition>
   </router-view>
 </template>
+
+<script setup>
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+
+const resetScroll = () => {
+  window.scrollTo(0, 0)
+}
+</script>
 
 <style lang="scss">
 * {
@@ -13,11 +23,20 @@
   box-sizing: border-box;
 }
 
+html, body {
+  height: 100%;
+  overflow-x: hidden;
+}
+
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   background: #f5f5f5;
+}
+
+#app {
+  height: 100%;
 }
 
 .fade-enter-active,
