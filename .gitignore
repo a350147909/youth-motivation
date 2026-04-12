@@ -35,3 +35,4 @@ mysql_data/
 .sisyphus/
 
 .playwright-mcp/
+screenshots/
