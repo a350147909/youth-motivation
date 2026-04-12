@@ -951,6 +951,11 @@ exports.generateShareImage = async (req, res) => {
       return res.status(404).json(formatResponse(404, '测评记录不存在'));
     }
 
+    // IDOR protection: verify the requesting visitor owns this assessment
+    if (!assessment.user || assessment.user.visitorId !== req.visitorId) {
+      return res.status(403).json(formatResponse(403, '无权访问该测评记录'));
+    }
+
     const shareData = {
       assessmentId: assessment.id,
       version: assessment.version,

@@ -1493,6 +1493,7 @@ describe('generateShareImage', () => {
     const req = mockReq({
       params: { id: '1' },
       query: { type: 'single' },
+      visitorId: 'v1',
       protocol: 'https',
       get: jest.fn().mockReturnValue('example.com')
     });
@@ -1536,6 +1537,7 @@ describe('generateShareImage', () => {
     const req = mockReq({
       params: { id: '1' },
       query: {},
+      visitorId: 'v1',
       protocol: 'https',
       get: jest.fn().mockReturnValue('example.com')
     });

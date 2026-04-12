@@ -158,6 +158,7 @@ const PARENT_ANSWERS = {
 beforeEach(() => {
   jest.clearAllMocks();
   User.findOne.mockResolvedValue(MOCK_USER);
+  verifyVisitorToken.mockReturnValue(MOCK_USER.visitorId);
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -735,7 +736,8 @@ describe('POST /api/v1/assessments/:id/share-image - 生成分享图', () => {
   test('有效token生成分享图', async () => {
     const mockAssessment = {
       id: 1, userId: MOCK_USER.id, version: 'child', typeResult: 'explorer',
-      scores: JSON.stringify({ total: 42 })
+      scores: JSON.stringify({ total: 42 }),
+      user: MOCK_USER
     };
     Assessment.findByPk.mockResolvedValue(mockAssessment);
 
@@ -755,6 +757,24 @@ describe('POST /api/v1/assessments/:id/share-image - 生成分享图', () => {
         ])
       })
     );
+  });
+
+  test('访问其他用户评估返回403', async () => {
+    const otherUser = { id: 99, visitorId: 'other-visitor-999' };
+    const mockAssessment = {
+      id: 2, userId: otherUser.id, version: 'child', typeResult: 'explorer',
+      scores: JSON.stringify({ total: 42 }),
+      user: otherUser
+    };
+    Assessment.findByPk.mockResolvedValue(mockAssessment);
+
+    const res = await request(app)
+      .post('/api/v1/assessments/2/share-image')
+      .set('Authorization', `Bearer ${MOCK_TOKEN}`)
+      .expect(403);
+
+    expect(res.body.code).toBe(403);
+    expect(res.body.message).toBe('无权访问该测评记录');
   });
 });
 
