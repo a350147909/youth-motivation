@@ -36,6 +36,8 @@ jest.mock('../utils/helpers', () => {
   const original = jest.requireActual('../utils/helpers');
   return {
     ...original,
+    signVisitorToken: jest.fn(),
+    verifyVisitorToken: jest.fn(),
     calculateChildResult: jest.fn(),
     calculateTeenResult: jest.fn(),
     calculateParentResult: jest.fn(),
@@ -109,7 +111,9 @@ const {
   calculateChildResult,
   calculateTeenResult,
   calculateParentResult,
-  generateReport
+  generateReport,
+  signVisitorToken,
+  verifyVisitorToken
 } = require('../utils/helpers');
 const { getComboReport } = require('../data/reports');
 
@@ -167,6 +171,11 @@ describe('POST /api/v1/auth/device - 设备认证', () => {
     User.findOne.mockResolvedValue(null);
     User.create.mockResolvedValue({ id: 2, visitorId: 'new-device-001' });
 
+    // Mock signVisitorToken to return a deterministic token
+    signVisitorToken.mockReturnValue('mock-visitor-token-new-device-001');
+    // Mock verifyVisitorToken to decode the token and return the expected visitorId
+    verifyVisitorToken.mockReturnValue({ visitorId: 'new-device-001' });
+
     const res = await request(app)
       .post('/api/v1/auth/device')
       .send({ visitorId: 'new-device-001' })
@@ -174,13 +183,18 @@ describe('POST /api/v1/auth/device - 设备认证', () => {
       .expect(200);
 
     expect(res.body.code).toBe(0);
-    expect(res.body.data.visitorToken).toBe('new-device-001');
+    expect(res.body.data.visitorToken).toBe('mock-visitor-token-new-device-001');
     expect(res.body.data.isNew).toBe(true);
   });
 
   test('已存在设备返回isNew=false', async () => {
     User.findOne.mockResolvedValue(MOCK_USER);
     MOCK_USER.update = jest.fn().mockResolvedValue(true);
+
+    // Mock signVisitorToken to return a deterministic token
+    signVisitorToken.mockReturnValue('mock-visitor-token-test-visitor-001');
+    // Mock verifyVisitorToken to decode the token and return the expected visitorId
+    verifyVisitorToken.mockReturnValue({ visitorId: 'test-visitor-001' });
 
     const res = await request(app)
       .post('/api/v1/auth/device')
@@ -189,7 +203,7 @@ describe('POST /api/v1/auth/device - 设备认证', () => {
 
     expect(res.body.code).toBe(0);
     expect(res.body.data.isNew).toBe(false);
-    expect(res.body.data.visitorToken).toBe('test-visitor-001');
+    expect(res.body.data.visitorToken).toBe('mock-visitor-token-test-visitor-001');
   });
 
   test('缺少visitorId返回400', async () => {

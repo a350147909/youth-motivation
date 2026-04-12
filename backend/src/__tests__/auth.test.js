@@ -1,9 +1,10 @@
 const { validateVisitorToken, validateAdminToken } = require('../middleware/auth');
-const { verifyToken } = require('../utils/helpers');
+const { verifyToken, verifyVisitorToken } = require('../utils/helpers');
 const { User, Admin } = require('../models');
 
 jest.mock('../utils/helpers', () => ({
   verifyToken: jest.fn(),
+  verifyVisitorToken: jest.fn(),
 }));
 
 jest.mock('../models', () => ({
@@ -58,6 +59,7 @@ describe('validateVisitorToken', () => {
 
   test('有效Bearer token但用户不存在 → 401 无效的Token', async () => {
     const { req, res, next } = createMocks({ authorization: 'Bearer test-visitor-id' });
+    verifyVisitorToken.mockReturnValue(null);
     User.findOne.mockResolvedValue(null);
 
     await validateVisitorToken(req, res, next);
@@ -71,6 +73,7 @@ describe('validateVisitorToken', () => {
   test('有效Bearer token且用户存在 → 调用next，设置req.user和req.visitorId', async () => {
     const mockUser = { id: 1, visitorId: 'test-visitor-id' };
     const { req, res, next } = createMocks({ authorization: 'Bearer test-visitor-id' });
+    verifyVisitorToken.mockReturnValue(null);
     User.findOne.mockResolvedValue(mockUser);
 
     await validateVisitorToken(req, res, next);
@@ -84,6 +87,7 @@ describe('validateVisitorToken', () => {
 
   test('数据库异常 → 500 服务器内部错误', async () => {
     const { req, res, next } = createMocks({ authorization: 'Bearer test-visitor-id' });
+    verifyVisitorToken.mockReturnValue(null);
     User.findOne.mockRejectedValue(new Error('DB connection lost'));
 
     await validateVisitorToken(req, res, next);

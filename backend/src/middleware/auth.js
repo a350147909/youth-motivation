@@ -1,4 +1,4 @@
-const { verifyToken } = require('../utils/helpers');
+const { verifyToken, verifyVisitorToken } = require('../utils/helpers');
 const { User, Admin } = require('../models');
 const config = require('../config');
 
@@ -10,7 +10,13 @@ async function validateVisitorToken(req, res, next) {
       return res.status(401).json({ code: 401, message: '未提供认证Token' });
     }
 
-    const visitorId = authHeader.replace('Bearer ', '');
+    const token = authHeader.replace('Bearer ', '');
+    let visitorId = verifyVisitorToken(token);
+    
+    if (!visitorId) {
+      visitorId = token;
+    }
+    
     const user = await User.findOne({ where: { visitorId } });
     
     if (!user) {

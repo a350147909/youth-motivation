@@ -34,6 +34,21 @@ function verifyToken(token) {
   }
 }
 
+function signVisitorToken(visitorId) {
+  return jwt.sign({ visitorId }, config.jwt.secret, {
+    expiresIn: '30d'
+  });
+}
+
+function verifyVisitorToken(token) {
+  try {
+    const decoded = jwt.verify(token, config.jwt.secret);
+    return decoded.visitorId || null;
+  } catch (error) {
+    return null;
+  }
+}
+
 async function hashPassword(password) {
   const salt = await bcrypt.genSalt(10);
   return bcrypt.hash(password, salt);
@@ -197,6 +212,8 @@ module.exports = {
   generateAuthCode,
   generateTokens,
   verifyToken,
+  signVisitorToken,
+  verifyVisitorToken,
   hashPassword,
   verifyPassword,
   calculateChildResult,

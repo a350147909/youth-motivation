@@ -6,7 +6,8 @@ const {
   calculateTeenResult, 
   calculateParentResult,
   generateReport,
-  formatResponse 
+  formatResponse,
+  signVisitorToken
 } = require('../utils/helpers');
 
 const versionNames = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' };
@@ -38,7 +39,7 @@ exports.deviceAuth = async (req, res) => {
     }
 
     res.json(formatResponse(0, 'success', {
-      visitorToken: visitorId,
+      visitorToken: signVisitorToken(visitorId),
       isNew
     }));
   } catch (error) {
