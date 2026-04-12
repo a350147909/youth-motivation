@@ -36,6 +36,7 @@
           v-for="item in history" 
           :key="item.id" 
           class="history-item"
+          :class="{ authorized: item.isAuthorized }"
           @click="viewReport(item.id)"
         >
           <div class="item-main">
@@ -47,9 +48,15 @@
               <div class="item-date">{{ formatDate(item.createdAt) }}</div>
             </div>
           </div>
-          <div class="item-score" :class="getVersionClass(item.version)">
-            <span class="score-value">{{ item.score }}</span>
-            <span class="score-label">分</span>
+          <div class="item-right">
+            <div v-if="item.isAuthorized" class="item-badge">
+              <span class="badge-icon">✓</span>
+              <span class="badge-text">已解锁</span>
+            </div>
+            <div v-else class="item-score" :class="getVersionClass(item.version)">
+              <span class="score-value">{{ item.score }}</span>
+              <span class="score-label">分</span>
+            </div>
           </div>
           <div class="item-arrow">→</div>
         </div>
@@ -312,7 +319,7 @@ $bg-gradient-end: #764ba2;
     }
   }
 
-  .item-score {
+.item-score {
     display: flex;
     align-items: baseline;
     gap: 2px;
@@ -324,6 +331,56 @@ $bg-gradient-end: #764ba2;
       background: #FFF3E0;
       color: $adventure-primary;
     }
+
+    &.challenge {
+      background: #E3F2FD;
+      color: $challenge-primary;
+    }
+
+    &.professional {
+      background: #ECEFF1;
+      color: $professional-primary;
+    }
+
+    .score-value {
+      font-size: 20px;
+    }
+
+    .score-label {
+      font-size: 12px;
+    }
+  }
+
+  .item-right {
+    display: flex;
+    align-items: center;
+  }
+
+  .item-badge {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+    border-radius: 20px;
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+
+    .badge-icon {
+      font-size: 12px;
+    }
+  }
+
+  .item-arrow {
+    font-size: 18px;
+    color: #ccc;
+  }
+
+  &.authorized {
+    border-left: 4px solid #10B981;
+  }
+}
 
     &.challenge {
       background: #E3F2FD;
