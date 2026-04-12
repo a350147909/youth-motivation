@@ -903,3 +903,30 @@ exports.createAdmin = async (req, res) => {
     res.status(500).json(formatResponse(500, '服务器内部错误'));
   }
 };
+
+// 获取管理员列表（仅超级管理员可用）
+exports.getAdmins = async (req, res) => {
+  try {
+    const currentAdmin = await Admin.findByPk(req.admin.adminId);
+    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
+      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可查看管理员列表'));
+    }
+
+    const admins = await Admin.findAll({
+      attributes: ['id', 'username', 'isSuperAdmin', 'isActive', 'lastLoginAt', 'created_at'],
+      order: [[col('created_at'), 'DESC']]
+    });
+
+    res.json(formatResponse(0, 'success', admins.map(a => ({
+      id: a.id,
+      username: a.username,
+      isSuperAdmin: a.isSuperAdmin,
+      isActive: a.isActive,
+      lastLoginAt: a.lastLoginAt,
+      createdAt: a.created_at
+    }))));
+  } catch (error) {
+    console.error('Get admins error:', error);
+    res.status(500).json(formatResponse(500, '服务器内部错误'));
+  }
+};

@@ -44,6 +44,8 @@ router.get('/export/auth-codes', validateAdminToken, adminController.exportAuthC
 router.get('/export/users/:id', validateAdminToken, adminController.exportUserData);
 
 // 管理员管理（仅超级管理员可用）
+router.get('/admins', validateAdminToken, adminController.getAdmins);
+
 router.post('/admins', [
   validateAdminToken,
   body('username').notEmpty().withMessage('用户名不能为空').isLength({ min: 3, max: 50 }).withMessage('用户名长度必须在3-50之间'),

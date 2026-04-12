@@ -90,5 +90,8 @@ export default {
   },
   createAdmin(data) {
     return api.post('/admins', data)
+  },
+  getAdmins() {
+    return api.get('/admins')
   }
 }
