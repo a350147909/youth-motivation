@@ -41,7 +41,6 @@ const User = sequelize.define('User', {
   visitorId: {
     type: DataTypes.STRING(64),
     allowNull: false,
-    unique: true,
     field: 'visitor_id'
   },
   ip: {
