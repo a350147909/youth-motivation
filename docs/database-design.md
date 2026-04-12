@@ -72,13 +72,22 @@ CREATE TABLE auth_codes (
     status ENUM('unused', 'used') DEFAULT 'unused' COMMENT '状态',
     assessment_id BIGINT UNSIGNED COMMENT '绑定的测评记录ID',
     used_at TIMESTAMP NULL COMMENT '使用时间',
+    child_used_at TIMESTAMP NULL COMMENT '儿童/青少年版使用时间（C码专用）',
+    parent_used_at TIMESTAMP NULL COMMENT '家长版使用时间（C码专用）',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY uk_code (code),
     KEY idx_version (version),
     KEY idx_status (status),
-    KEY idx_assessment (assessment_id)
+    KEY idx_assessment (assessment_id),
+    KEY idx_child_used_at (child_used_at),
+    KEY idx_parent_used_at (parent_used_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='授权码表';
 ```
+
+**字段说明**:
+- `used_at`: 通用使用时间字段，所有版本授权码首次使用时记录
+- `child_used_at`: C码专用字段，记录儿童版或青少年版的使用时间
+- `parent_used_at`: C码专用字段，记录家长版的使用时间
 
 ---
 
@@ -132,6 +141,7 @@ CREATE TABLE admins (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL COMMENT '用户名',
     password_hash VARCHAR(255) NOT NULL COMMENT '密码哈希',
+    is_super_admin TINYINT(1) DEFAULT 0 COMMENT '是否为超级管理员',
     is_active TINYINT(1) DEFAULT 1 COMMENT '是否启用',
     last_login_at TIMESTAMP NULL COMMENT '最后登录时间',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -140,6 +150,10 @@ CREATE TABLE admins (
     KEY idx_is_active (is_active)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='管理员表';
 ```
+
+**字段说明**:
+- `is_super_admin`: 超级管理员标志，仅超级管理员可以创建新管理员账号
+- 默认第一个管理员账号（admin/admin123）为超级管理员
 
 ---
 
@@ -215,3 +229,11 @@ admins ||--o{ audit_logs : creates
 | 授权码记录 | 永久 | 不删除 |
 | 审计日志 | 2年 | 定期清理 |
 | 限流记录 | 24小时 | 自动过期 |
+
+---
+
+## 版本更新记录
+
+### 2026-04-12 - v2.6更新
+- **auth_codes表**: 新增 `child_used_at` 和 `parent_used_at` 字段，用于C码（组合版授权码）分别记录儿童/青少年版和家长版的使用时间
+- **admins表**: 新增 `is_super_admin` 字段，用于区分超级管理员和普通管理员，仅超级管理员可创建新管理员账号

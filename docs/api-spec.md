@@ -387,7 +387,8 @@ Authorization: Bearer {visitorToken}
   "data": {
     "accessToken": "string",      // Access Token（2小时有效期）
     "refreshToken": "string",     // Refresh Token（7天有效期）
-    "expiresIn": 7200
+    "expiresIn": 7200,
+    "isSuperAdmin": true          // 是否为超级管理员
   }
 }
 ```
@@ -577,6 +578,8 @@ Authorization: Bearer {accessToken}
 - `version`: 版本筛选
 - `status`: 状态筛选（unused/used）
 - `keyword`: 搜索关键词
+- `startDate`: 创建时间开始日期（ISO格式）
+- `endDate`: 创建时间结束日期（ISO格式）
 
 **响应**:
 ```json
@@ -596,6 +599,8 @@ Authorization: Bearer {accessToken}
         "status": "used",
         "assessmentId": "string",
         "usedAt": "2026-04-10T10:00:00Z",
+        "childUsedAt": "2026-04-10T10:00:00Z",    // C码：儿童/青少年版使用时间
+        "parentUsedAt": "2026-04-10T10:00:00Z",  // C码：家长版使用时间
         "createdAt": "2026-04-09T08:00:00Z"
       }
     ]
@@ -603,12 +608,19 @@ Authorization: Bearer {accessToken}
 }
 ```
 
+**说明**:
+- `childUsedAt`: 仅C码使用，记录儿童版或青少年版的使用时间
+- `parentUsedAt`: 仅C码使用，记录家长版的使用时间
+- 非C码授权码这两个字段为null
+
 #### GET /admin/auth-codes/export
 导出授权码
 
 **查询参数**:
 - `version`: 版本筛选
 - `status`: 状态筛选
+- `startDate`: 创建时间开始日期
+- `endDate`: 创建时间结束日期
 
 **响应**: Excel文件下载
 
@@ -692,7 +704,46 @@ Authorization: Bearer {accessToken}
 #### GET /admin/export/users/:id
 导出指定用户数据
 
-**响应**: JSON文件下载
+**响应**: Excel文件下载（包含用户信息、测评记录、授权码使用记录）
+
+---
+
+### 管理员管理（仅超级管理员可用）
+
+#### POST /admin/admins
+创建新管理员
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**请求参数**:
+```json
+{
+  "username": "newadmin",       // 用户名（3-50字符）
+  "password": "password123",    // 密码（至少6位）
+  "isSuperAdmin": false         // 是否为超级管理员（可选，默认false）
+}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "id": "string",
+    "username": "newadmin",
+    "isSuperAdmin": false
+  }
+}
+```
+
+**错误码**:
+- 403: 权限不足，仅超级管理员可创建新管理员
+- 400: 用户名已存在
+- 400: 请求参数错误（用户名/密码不符合要求）
 
 ---
 
