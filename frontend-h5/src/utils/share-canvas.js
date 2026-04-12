@@ -117,26 +117,26 @@ export async function generateShareImage(version, result, reportUrl) {
   // QR code
   if (reportUrl) {
     ctx.fillStyle = 'white'
-    roundRect(ctx, CANVAS_WIDTH / 2 - 130, 720, 260, 260, 24)
+    roundRect(ctx, CANVAS_WIDTH / 2 - 160, 820, 320, 320, 28)
     ctx.fill()
 
     try {
       const qrCanvas = await QRCode.toCanvas(reportUrl, {
-        width: 200,
+        width: 280,
         margin: 2,
         color: {
           dark: '#1E3A5F',
           light: '#FFFFFF'
         }
       })
-      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 100, 740, 200, 200)
+      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 140, 840, 280, 280)
     } catch (error) {
       console.warn('Failed to generate QR code:', error)
     }
 
     ctx.fillStyle = '#666'
-    ctx.font = '20px -apple-system, BlinkMacSystemFont, sans-serif'
-    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, 950)
+    ctx.font = '22px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, 1110)
   }
 
   // Bottom brand bar
