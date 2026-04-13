@@ -47,14 +47,12 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach((to) => {
   const adminStore = useAdminStore()
   if (to.meta.requiresAuth && !adminStore.isAuthenticated) {
-    next('/login')
+    return '/login'
   } else if (to.path === '/login' && adminStore.isAuthenticated) {
-    next('/')
-  } else {
-    next()
+    return '/'
   }
 })
 
