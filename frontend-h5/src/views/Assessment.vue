@@ -74,6 +74,7 @@ const isLast = computed(() => store.isLastQuestion)
 const progressPercent = computed(() => ((currentIndex.value + 1) / questions.value.length) * 100)
 
 const submitting = ref(false)
+const autoAdvancing = ref(false)
 
 onMounted(async () => {
   await store.fetchQuestions(version.value)
@@ -95,14 +96,17 @@ const getIllustrationUrl = (filename) => {
 }
 
 const selectOption = (label) => {
+  if (autoAdvancing.value) return
   store.setAnswer(currentQuestion.value.questionNo, label)
   saveProgress(version.value, store.answers, store.currentQuestionIndex)
   
   // Auto-advance to next question after a short delay (unless it's the last question)
   if (!isLast.value) {
+    autoAdvancing.value = true
     setTimeout(() => {
       store.nextQuestion()
       saveProgress(version.value, store.answers, store.currentQuestionIndex)
+      autoAdvancing.value = false
     }, 300)
   }
 }
@@ -112,6 +116,7 @@ const prevQuestion = () => {
 }
 
 const nextOrSubmit = async () => {
+  if (autoAdvancing.value) return
   if (isLast.value) {
     await submitAssessment()
   } else {
@@ -177,6 +182,7 @@ const goBack = () => {
     color: #666;
     cursor: pointer;
     padding: 8px;
+    touch-action: manipulation;
   }
 
   .progress-bar {
@@ -243,6 +249,7 @@ const goBack = () => {
       cursor: pointer;
       transition: all 0.2s;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      touch-action: manipulation;
 
       &:hover {
         box-shadow: 0 4px 12px rgba(0,0,0,0.1);
@@ -301,6 +308,7 @@ const goBack = () => {
     &.btn-next {
       color: white;
       font-weight: bold;
+      touch-action: manipulation;
 
       &:disabled {
         background: #ccc;
