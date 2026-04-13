@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { RateLimit: RateLimitModel } = require('../models');
 const config = require('../config');
 const {
@@ -11,7 +11,13 @@ const {
   dailyDeviceLimiter
 } = require('../middleware/rateLimit');
 
-jest.mock('express-rate-limit', () => jest.fn(() => jest.fn()));
+jest.mock('express-rate-limit', () => {
+  const mockFn = jest.fn(() => jest.fn());
+  return {
+    rateLimit: mockFn,
+    ipKeyGenerator: jest.fn((req, ip) => ip),
+  };
+});
 
 jest.mock('../models', () => ({
   RateLimit: {
@@ -81,7 +87,7 @@ describe('rateLimit exports', () => {
   test('generalLimiter uses config.rateLimit values', () => {
     const call = rateLimit.mock.calls[0][0];
     expect(call.windowMs).toBe(config.rateLimit.windowMs);
-    expect(call.max).toBe(config.rateLimit.max);
+    expect(call.limit).toBe(config.rateLimit.max);
     expect(call.standardHeaders).toBe(true);
     expect(call.legacyHeaders).toBe(false);
   });
@@ -89,26 +95,26 @@ describe('rateLimit exports', () => {
   test('authCodeLimiter has max 30 and windowMs 60000', () => {
     const call = rateLimit.mock.calls[1][0];
     expect(call.windowMs).toBe(60 * 1000);
-    expect(call.max).toBe(30);
+    expect(call.limit).toBe(30);
   });
 
   test('submitAssessmentLimiter has max 100 and windowMs 86400000', () => {
     const call = rateLimit.mock.calls[2][0];
     expect(call.windowMs).toBe(24 * 60 * 60 * 1000);
-    expect(call.max).toBe(100);
+    expect(call.limit).toBe(100);
   });
 
   test('adminLoginLimiter has max 5 and windowMs 300000', () => {
     const call = rateLimit.mock.calls[3][0];
     expect(call.windowMs).toBe(5 * 60 * 1000);
-    expect(call.max).toBe(5);
+    expect(call.limit).toBe(5);
     expect(call.skipSuccessfulRequests).toBe(true);
   });
 
   test('tempIdIpLimiter uses config.assessment.ipLimit', () => {
     const call = rateLimit.mock.calls[4][0];
     expect(call.windowMs).toBe(24 * 60 * 60 * 1000);
-    expect(call.max).toBe(config.assessment.ipLimit);
+    expect(call.limit).toBe(config.assessment.ipLimit);
   });
 
   test('generalLimiter keyGenerator uses req.ip', () => {
@@ -623,18 +629,25 @@ describe('dailyDeviceLimiter', () => {
 describe('tempIdIpLimiter config fallback', () => {
   it('uses default 50 when config.assessment.ipLimit is undefined', () => {
     jest.isolateModules(() => {
-      jest.mock('express-rate-limit', () => jest.fn((opts) => opts));
+      jest.mock('express-rate-limit', () => {
+        const mockFn = jest.fn((opts) => opts);
+        return {
+          rateLimit: mockFn,
+          ipKeyGenerator: jest.fn((req, ip) => ip),
+        };
+      });
       jest.mock('../config', () => ({
         rateLimit: { windowMs: 60000, max: 60 },
         assessment: { tempIdLimit: 10 }
       }));
       jest.mock('../models', () => ({}));
 
-      const callArgs = require('express-rate-limit').mock.calls;
+      const { rateLimit: isolatedRateLimit } = require('express-rate-limit');
       const { tempIdIpLimiter: _limiter } = require('../middleware/rateLimit');
-      const tempIdCall = callArgs.find(c => c[0].windowMs === 24 * 60 * 60 * 1000 && c[0].max === 50);
+      const callArgs = isolatedRateLimit.mock.calls;
+      const tempIdCall = callArgs.find(c => c[0].windowMs === 24 * 60 * 60 * 1000 && c[0].limit === 50);
       expect(tempIdCall).toBeDefined();
-      expect(tempIdCall[0].max).toBe(50);
+      expect(tempIdCall[0].limit).toBe(50);
     });
   });
 });

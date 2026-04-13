@@ -24,7 +24,7 @@ app.use(express.urlencoded({ extended: true }));
 // 限流中间件
 const limiter = rateLimit({
   windowMs: config.rateLimit.windowMs,
-  max: config.rateLimit.max,
+  limit: config.rateLimit.max,
   message: { code: 429, message: config.rateLimit.message }
 });
 app.use('/api/', limiter);

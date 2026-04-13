@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const { RateLimit: RateLimitModel } = require('../models');
 const config = require('../config');
 
@@ -8,12 +8,12 @@ const config = require('../config');
  */
 const generalLimiter = rateLimit({
   windowMs: config.rateLimit.windowMs,
-  max: config.rateLimit.max,
+  limit: config.rateLimit.max,
   message: { code: 429, message: '操作过于频繁，请稍后再试', error: 'RATE_LIMIT_EXCEEDED' },
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return req.ip || req.connection.remoteAddress;
+    return ipKeyGenerator(req, req.ip || req.connection.remoteAddress);
   }
 });
 
@@ -24,12 +24,12 @@ const generalLimiter = rateLimit({
  */
 const authCodeLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 30,
+  limit: 30,
   message: { code: 429, message: '操作过于频繁，请稍后再试', error: 'RATE_LIMIT_EXCEEDED' },
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return req.ip || req.connection.remoteAddress;
+    return ipKeyGenerator(req, req.ip || req.connection.remoteAddress);
   }
 });
 
@@ -40,12 +40,12 @@ const authCodeLimiter = rateLimit({
  */
 const submitAssessmentLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
-  max: 100,
+  limit: 100,
   message: { code: 429, message: '今日测评次数已达上限，请明天再试', error: 'RATE_LIMIT_EXCEEDED' },
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    const visitorId = req.headers.authorization?.replace('Bearer ', '') || req.ip;
+    const visitorId = req.headers.authorization?.replace('Bearer ', '') || ipKeyGenerator(req, req.ip);
     return `submit_${visitorId}`;
   }
 });
@@ -56,12 +56,12 @@ const submitAssessmentLimiter = rateLimit({
  */
 const adminLoginLimiter = rateLimit({
   windowMs: 5 * 60 * 1000,
-  max: 5,
+  limit: 5,
   message: { code: 429, message: '登录失败次数过多，请5分钟后再试', error: 'TOO_MANY_LOGIN_ATTEMPTS' },
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return `login_${req.ip}`;
+    return `login_${ipKeyGenerator(req, req.ip)}`;
   },
   skipSuccessfulRequests: true // Only count failed attempts
 });
@@ -74,12 +74,12 @@ const adminLoginLimiter = rateLimit({
  */
 const tempIdIpLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
-  max: config.assessment.ipLimit || 50,
+  limit: config.assessment.ipLimit || 50,
   message: { code: 429, message: '今日测评次数已达上限，请明天再试', error: 'RATE_LIMIT_EXCEEDED' },
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return `tempip_${req.ip}`;
+    return `tempip_${ipKeyGenerator(req, req.ip)}`;
   }
 });
 

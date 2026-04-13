@@ -55,7 +55,7 @@ describe('logicalDeleteExpired', () => {
       {
         where: {
           isDeleted: false,
-          createdAt: { [Op.lt]: expect.any(Date) },
+          created_at: { [Op.lt]: expect.any(Date) },
         },
       }
     );
@@ -84,7 +84,7 @@ describe('physicalDeleteExpired', () => {
     expect(Assessment.destroy).toHaveBeenCalledWith({
       where: {
         isDeleted: true,
-        updatedAt: { [Op.lt]: expect.any(Date) },
+        updated_at: { [Op.lt]: expect.any(Date) },
       },
     });
     expect(result).toEqual({ physicalDeleted: 3, cutoff: expect.any(Date) });
@@ -115,7 +115,7 @@ describe('cleanExpiredUsers', () => {
 
     expect(Assessment.findAll).toHaveBeenCalledWith({
       attributes: ['userId'],
-      where: { createdAt: { [Op.gte]: expect.any(Date) } },
+      where: { created_at: { [Op.gte]: expect.any(Date) } },
       group: ['userId'],
       raw: true,
     });
@@ -164,7 +164,7 @@ describe('cleanExpiredAuditLogs', () => {
     const result = await cleanExpiredAuditLogs();
 
     expect(AuditLog.destroy).toHaveBeenCalledWith({
-      where: { createdAt: { [Op.lt]: expect.any(Date) } },
+      where: { created_at: { [Op.lt]: expect.any(Date) } },
     });
     expect(result).toEqual({ deletedAuditLogs: 15, cutoff: expect.any(Date) });
   });
