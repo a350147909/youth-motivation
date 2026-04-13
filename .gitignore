@@ -36,3 +36,4 @@ mysql_data/
 
 .playwright-mcp/
 screenshots/
+tmp/
