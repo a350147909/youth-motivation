@@ -35,15 +35,15 @@
       <button 
         class="btn-prev" 
         v-if="currentIndex > 0"
+        :disabled="submitting"
         @click="prevQuestion"
       >
         上一题
       </button>
       <button 
         class="btn-next"
-        :disabled="!answers[currentQuestion?.questionNo]"
+        :disabled="!answers[currentQuestion?.questionNo] || submitting"
         @click="nextOrSubmit"
-        @touchend="handleSubmitTouch"
       >
         {{ isLast ? '完成测评' : '下一题' }}
       </button>
@@ -120,17 +120,12 @@ const prevQuestion = () => {
 }
 
 const nextOrSubmit = async () => {
+  if (submitting.value) return
   if (isLast.value) {
     await submitAssessment()
   } else {
     store.nextQuestion()
   }
-}
-
-// Mobile fallback: handle touchend on submit button to bypass Android Edge click bugs
-const handleSubmitTouch = (e) => {
-  e.preventDefault()
-  nextOrSubmit()
 }
 
 const submitAssessment = async () => {
