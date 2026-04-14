@@ -129,7 +129,7 @@ exports.getTrends = async (req, res) => {
       dates.push(dateStr);
       
       const dayAssessments = assessments.filter(a => 
-        dayjs(a.createdAt).format('YYYY-MM-DD') === dateStr
+        dayjs(a.created_at || a.createdAt).format('YYYY-MM-DD') === dateStr
       );
       
       counts.push(dayAssessments.length);
@@ -750,7 +750,7 @@ exports.exportUserData = async (req, res) => {
           visitorId: user.visitorId,
           ip: user.ip,
           source: user.source,
-          createdAt: user.createdAt,
+          createdAt: user.created_at || user.createdAt,
           lastActiveAt: user.lastActiveAt
         },
         assessments: assessments.map(a => ({
@@ -760,7 +760,7 @@ exports.exportUserData = async (req, res) => {
           typeResult: a.typeResult,
           answers: a.answers,
           authCode: a.authCode?.code,
-          createdAt: a.createdAt
+          createdAt: a.created_at || a.createdAt
         })),
         authCodeUsage: usedAuthCodes.map(code => ({
           code: code.code,

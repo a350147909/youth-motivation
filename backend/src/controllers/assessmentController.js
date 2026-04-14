@@ -194,7 +194,7 @@ exports.getAssessment = async (req, res) => {
       typeResult: assessment.typeResult,
       typeName: typeNames[assessment.typeResult] || assessment.typeResult,
       portrait: portraits[assessment.typeResult] || '',
-      createdAt: assessment.createdAt,
+      createdAt: assessment.created_at || assessment.createdAt,
       isAuthorized,
       canViewCombo
     };
@@ -553,7 +553,11 @@ exports.getAssessmentHistory = async (req, res) => {
       typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
       score: a.score,
       isAuthorized: !!a.authCodeId,
-      createdAt: a.createdAt
+      createdAt: a.created_at || a.createdAt,
+      comboChildId: a.comboChildId || null,
+      comboParentId: a.comboParentId || null,
+      hasComboReport: !!a.hasComboReport,
+      isComboCode: a.authCode && a.authCode.version === 'C'
     }));
 
     res.json(formatResponse(0, 'success', { assessments: result }));
@@ -622,7 +626,7 @@ exports.getSiblingAssessment = async (req, res) => {
       typeName: typeNames[siblingAssessment.version]?.[siblingAssessment.typeResult] || siblingAssessment.typeResult,
       score: siblingAssessment.score,
       isAuthorized: !!siblingAssessment.authCodeId,
-      createdAt: siblingAssessment.createdAt
+      createdAt: siblingAssessment.created_at || siblingAssessment.createdAt
     };
 
     console.log(`[SiblingAssessment] assessmentId=${id}, currentVersion=${currentAssessment.version}, siblingId=${siblingAssessment.id}, siblingVersion=${siblingAssessment.version}`);
@@ -770,7 +774,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       typeResult: assessment.typeResult,
       typeName: typeNames[assessment.typeResult] || assessment.typeResult,
       portrait: portraits[assessment.typeResult] || '',
-      createdAt: assessment.createdAt,
+      createdAt: assessment.created_at || assessment.createdAt,
       isAuthorized: true,
       isReclaimed: assessment.userId !== user.id
     };
@@ -1005,7 +1009,7 @@ exports.generateShareImage = async (req, res) => {
       version: assessment.version,
       type: assessment.typeResult,
       score: assessment.score,
-      createdAt: assessment.createdAt,
+      createdAt: assessment.created_at || assessment.createdAt,
       shareUrl: `${req.protocol}://${req.get('host')}/report/${id}`,
       type: type
     };
