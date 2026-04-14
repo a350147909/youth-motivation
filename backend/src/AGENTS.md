@@ -58,7 +58,7 @@ backend/src/
 - Error handling: try/catch → `formatResponse(500, '服务器内部错误')`
 - Controllers use `exports.methodName = async (req, res) => {}`
 - Routes use `module.exports = router`
-- Sequelize operators: `{ $gte: value }` syntax
+- Sequelize operators: `{ [Op.gte]: value }` syntax — always import `Op` from `sequelize`
 
 ## TESTING
 - Framework: Jest + Supertest
@@ -72,4 +72,4 @@ backend/src/
 ## ANTI-PATTERNS
 - NO `as any` / `@ts-ignore` type suppression
 - NO empty catch blocks
-- Sequelize uses `$gte` operator syntax (older style, not `Op.gte`)
+- Sequelize operators use `Op.xxx` syntax (e.g. `[Op.gte]`, `[Op.like]`, `[Op.between]`), NOT legacy `$xxx` aliases

@@ -1,6 +1,6 @@
 const { validationResult } = require('express-validator');
 const { User, AuthCode, Assessment, Question } = require('../models');
-const { col } = require('sequelize');
+const { col, Op } = require('sequelize');
 const { 
   calculateChildResult, 
   calculateTeenResult, 
@@ -415,8 +415,8 @@ async function checkComboUnlockStatus(assessment, user) {
       userId: user.id,
       version: targetVersions,
       isDeleted: false,
-      score: { [require('sequelize').Op.ne]: null },
-      typeResult: { [require('sequelize').Op.ne]: null }
+      score: { [Op.ne]: null },
+      typeResult: { [Op.ne]: null }
     },
     order: [[col('Assessment.created_at'), 'DESC']]
   });
@@ -604,8 +604,8 @@ exports.getSiblingAssessment = async (req, res) => {
         userId: siblingUserIds,
         version: targetVersions,
         isDeleted: false,
-        score: { [require('sequelize').Op.ne]: null },
-        typeResult: { [require('sequelize').Op.ne]: null }
+        score: { [Op.ne]: null },
+        typeResult: { [Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
@@ -682,8 +682,8 @@ exports.canUnlockCombo = async (req, res) => {
         userId: user.id,
         version: targetVersions,
         isDeleted: false,
-        score: { [require('sequelize').Op.ne]: null },
-        typeResult: { [require('sequelize').Op.ne]: null }
+        score: { [Op.ne]: null },
+        typeResult: { [Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
       order: [[col('Assessment.created_at'), 'DESC']]
@@ -799,10 +799,10 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       const sibling = await Assessment.findOne({
         where: {
           userId: assessment.userId,
-          version: { $or: siblingVersions },
+          version: { [Op.or]: siblingVersions },
           isDeleted: false,
-          score: { $ne: null },
-          id: { $ne: assessment.id }
+          score: { [Op.ne]: null },
+          id: { [Op.ne]: assessment.id }
         },
         order: [['createdAt', 'DESC']]
       });
@@ -909,8 +909,8 @@ exports.getComboReport = async (req, res) => {
         userId: user.id,
         version: targetVersions,
         isDeleted: false,
-        score: { [require('sequelize').Op.ne]: null },
-        typeResult: { [require('sequelize').Op.ne]: null }
+        score: { [Op.ne]: null },
+        typeResult: { [Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
       order: [[col('Assessment.created_at'), 'DESC']]

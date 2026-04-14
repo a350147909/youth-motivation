@@ -1,6 +1,6 @@
 const { validationResult } = require('express-validator');
 const { Admin, AuditLog, User, Assessment, AuthCode } = require('../models');
-const { col } = require('sequelize');
+const { col, Op } = require('sequelize');
 const { generateTokens, verifyPassword, hashPassword, formatResponse, generateAuthCode } = require('../utils/helpers');
 
 // Mock express-validator
@@ -554,9 +554,9 @@ describe('adminController.getUsers', () => {
     expect(User.findAndCountAll).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          $or: [
-            { visitorId: { $like: '%test%' } },
-            { id: { $like: '%test%' } }
+          [Op.or]: [
+            { visitorId: { [Op.like]: '%test%' } },
+            { id: { [Op.like]: '%test%' } }
           ]
         })
       })
@@ -576,7 +576,7 @@ describe('adminController.getUsers', () => {
     expect(User.findAndCountAll).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          createdAt: { $between: [expect.any(Date), expect.any(Date)] }
+          createdAt: { [Op.between]: [expect.any(Date), expect.any(Date)] }
         })
       })
     );

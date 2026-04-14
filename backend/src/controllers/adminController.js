@@ -1,7 +1,7 @@
 const { validationResult } = require('express-validator');
 const { Admin, AuditLog, User, Assessment, AuthCode } = require('../models');
 const { generateTokens, verifyPassword, hashPassword, formatResponse } = require('../utils/helpers');
-const { col } = require('sequelize');
+const { col, Op } = require('sequelize');
 const dayjs = require('dayjs');
 const XLSX = require('xlsx');
 
@@ -55,7 +55,7 @@ exports.getOverview = async (req, res) => {
     
     const today = dayjs().startOf('day').toDate();
     const todayAssessments = await Assessment.count({ 
-      where: { createdAt: { $gte: today }, isDeleted: false } 
+      where: { createdAt: { [Op.gte]: today }, isDeleted: false } 
     });
 
     const versionDistribution = await Assessment.findAll({
@@ -108,7 +108,7 @@ exports.getTrends = async (req, res) => {
     const end = dayjs(endDate || dayjs()).endOf('day');
     
     const where = { 
-      createdAt: { $between: [start.toDate(), end.toDate()] },
+      createdAt: { [Op.between]: [start.toDate(), end.toDate()] },
       isDeleted: false 
     };
     if (version) where.version = version;
@@ -193,9 +193,9 @@ exports.getAuthCodes = async (req, res) => {
     
     if (version) where.version = version;
     if (status) where.status = status;
-    if (keyword) where.code = { $like: `%${keyword}%` };
+    if (keyword) where.code = { [Op.like]: `%${keyword}%` };
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] };
     }
 
     const { count, rows } = await AuthCode.findAndCountAll({
@@ -238,13 +238,13 @@ exports.getUsers = async (req, res) => {
     const where = {};
     
     if (keyword) {
-      where.$or = [
-        { visitorId: { $like: `%${keyword}%` } },
-        { id: { $like: `%${keyword}%` } }
+      where[Op.or] = [
+        { visitorId: { [Op.like]: `%${keyword}%` } },
+        { id: { [Op.like]: `%${keyword}%` } }
       ];
     }
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] };
     }
 
     const { count, rows } = await User.findAndCountAll({
@@ -288,13 +288,13 @@ exports.getAssessments = async (req, res) => {
     if (version) where.version = version;
     if (type) where.typeResult = type;
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] };
     }
 
     let authCodeWhere = null;
     if (keyword) {
       authCodeWhere = {
-        code: { $like: `%${keyword}%` }
+        code: { [Op.like]: `%${keyword}%` }
       };
     }
 
@@ -600,7 +600,7 @@ exports.exportAssessments = async (req, res) => {
     if (version) where.version = version;
     if (type) where.typeResult = type;
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] };
     }
 
     const assessments = await Assessment.findAll({
@@ -671,7 +671,7 @@ exports.exportAuthCodes = async (req, res) => {
     if (version) where.version = version;
     if (status) where.status = status;
     if (startDate && endDate) {
-      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] };
     }
 
     const authCodes = await AuthCode.findAll({
