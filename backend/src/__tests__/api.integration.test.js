@@ -693,13 +693,13 @@ describe('GET /api/v1/assessments/:id/combo-report - 组合报告', () => {
 
   test('有效token获取组合报告', async () => {
     const mockChild = { 
-      id: 1, userId: MOCK_USER.id, version: 'child', typeResult: 'explorer',
+      id: 1, userId: MOCK_USER.id, version: 'child', score: 20, typeResult: 'explorer', authCodeId: 1,
       authCode: { id: 1, code: 'C-TEST123', version: 'C' },
       update: jest.fn().mockResolvedValue(true)
     };
     const mockParent = { 
-      id: 2, userId: MOCK_USER.id, version: 'parent', typeResult: 'supporter',
-      authCode: { id: 1, code: 'C-TEST123', version: 'C' },
+      id: 2, userId: MOCK_USER.id, version: 'parent', score: 5, typeResult: 'supporter', authCodeId: 2,
+      authCode: { id: 2, code: 'C-TEST456', version: 'C' },
       update: jest.fn().mockResolvedValue(true)
     };
 

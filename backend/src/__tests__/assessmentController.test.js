@@ -1221,7 +1221,7 @@ describe('getComboReport', () => {
 
   it('should return 404 when sibling assessment not found', async () => {
     const assessment = {
-      id: 1, version: 'child', authCodeId: 20,
+      id: 1, version: 'child', authCodeId: 20, score: 20, typeResult: 'task_driven',
       authCode: { id: 20, version: 'C' },
       comboChildId: null, comboParentId: null
     };
@@ -1239,35 +1239,25 @@ describe('getComboReport', () => {
     );
   });
 
-  it('should return combo report when current assessment has C-code even if sibling has no authCodeId', async () => {
-    const { getComboReport } = require('../data/reports');
-    getComboReport.mockReturnValue({ title: '亲子组合测评', content: 'test' });
-
+  it('should return 404 when sibling assessment is not authorized (no authCodeId)', async () => {
     const currentAssessment = {
       id: 1, version: 'child', authCodeId: 20, score: 20, typeResult: 'task_driven',
       authCode: { id: 20, version: 'C' },
       comboChildId: null, comboParentId: null,
       update: jest.fn().mockResolvedValue(true)
     };
-    const siblingAssessment = {
-      id: 2, version: 'parent', authCodeId: null, score: 5, typeResult: 'supervisor',
-      authCode: null,
-      comboChildId: null, comboParentId: null,
-      update: jest.fn().mockResolvedValue(true)
-    };
     Assessment.findOne
       .mockResolvedValueOnce(currentAssessment)
-      .mockResolvedValueOnce(siblingAssessment);
+      .mockResolvedValueOnce(null);
 
     const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
     await controller.getComboReport(req, res);
 
+    expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 0, message: 'success' })
+      expect.objectContaining({ code: 404, data: expect.objectContaining({ error: 'SIBLING_NOT_FOUND' }) })
     );
-    expect(currentAssessment.update).toHaveBeenCalled();
-    expect(siblingAssessment.update).toHaveBeenCalled();
   });
 
   it('should return combo report successfully', async () => {

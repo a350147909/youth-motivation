@@ -184,7 +184,24 @@ exports.getAssessment = async (req, res) => {
 
     let canViewCombo = false;
     if (isAuthorized && assessment.authCode && assessment.authCode.version === 'C') {
-      canViewCombo = assessment.hasComboReport === 1;
+      const currentCompleted = !!(assessment.score && assessment.typeResult);
+      if (currentCompleted) {
+        const isParent = assessment.version === 'parent';
+        const siblingVersions = isParent ? ['child', 'teen'] : ['parent'];
+        const siblingAssessment = await Assessment.findOne({
+          where: {
+            userId: assessment.userId,
+            version: { [Op.or]: siblingVersions },
+            isDeleted: false,
+            score: { [Op.ne]: null },
+            typeResult: { [Op.ne]: null },
+            authCodeId: { [Op.ne]: null },
+            id: { [Op.ne]: assessment.id }
+          },
+          order: [['createdAt', 'DESC']]
+        });
+        canViewCombo = !!siblingAssessment;
+      }
     }
 
     const response = {
@@ -416,7 +433,8 @@ async function checkComboUnlockStatus(assessment, user) {
       version: targetVersions,
       isDeleted: false,
       score: { [Op.ne]: null },
-      typeResult: { [Op.ne]: null }
+      typeResult: { [Op.ne]: null },
+      authCodeId: { [Op.ne]: null }
     },
     order: [[col('Assessment.created_at'), 'DESC']]
   });
@@ -605,7 +623,8 @@ exports.getSiblingAssessment = async (req, res) => {
         version: targetVersions,
         isDeleted: false,
         score: { [Op.ne]: null },
-        typeResult: { [Op.ne]: null }
+        typeResult: { [Op.ne]: null },
+        authCodeId: { [Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
@@ -683,7 +702,8 @@ exports.canUnlockCombo = async (req, res) => {
         version: targetVersions,
         isDeleted: false,
         score: { [Op.ne]: null },
-        typeResult: { [Op.ne]: null }
+        typeResult: { [Op.ne]: null },
+        authCodeId: { [Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
       order: [[col('Assessment.created_at'), 'DESC']]
@@ -694,7 +714,7 @@ exports.canUnlockCombo = async (req, res) => {
       result.siblingVersion = siblingAssessment.version;
       result.siblingAuthorized = !!siblingAssessment.authCodeId;
       
-      if (result.hasCCode && result.currentCompleted && result.siblingCompleted) {
+      if (result.hasCCode && result.currentCompleted && result.siblingCompleted && result.siblingAuthorized) {
         result.canUnlock = true;
         
         if (!assessment.hasComboReport) {
@@ -787,11 +807,11 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       }
     }
 
-    // C-code combo logic: find sibling assessment from same user
+// C-code combo logic: find sibling assessment from same user
     if (authCode.version === 'C') {
       response.isComboCode = true;
 
-      // Determine which version to look for as sibling
+      const currentCompleted = !!(assessment.score && assessment.typeResult);
       const currentVersion = assessment.version;
       const isParent = currentVersion === 'parent';
       const siblingVersions = isParent ? ['child', 'teen'] : ['parent'];
@@ -802,18 +822,18 @@ exports.getAssessmentByAuthCode = async (req, res) => {
           version: { [Op.or]: siblingVersions },
           isDeleted: false,
           score: { [Op.ne]: null },
+          typeResult: { [Op.ne]: null },
+          authCodeId: { [Op.ne]: null },
           id: { [Op.ne]: assessment.id }
         },
         order: [['createdAt', 'DESC']]
       });
 
-      if (sibling) {
+      if (sibling && currentCompleted) {
         response.siblingAssessmentId = sibling.id;
         response.siblingVersion = sibling.version;
         response.canViewCombo = true;
 
-        // Include sibling report data so frontend doesn't need another API call
-        // (getAssessment API only returns data for the assessment owner)
         const siblingTypeNames = {
           task_driven: sibling.version === 'child' ? '任务驱动型探险家' : 
                        sibling.version === 'teen' ? '任务驱动型闯关者' : '监工型家长',
@@ -835,6 +855,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
           coach: '您是善于引导和支持的教练支持型家长，关注孩子的内在动力，用引导代替控制。',
           laissez_faire: '您是给孩子充分自由的放任无力型家长，对孩子的学习和成长基本放任自流。'
         };
+        const siblingAuthorized = !!sibling.authCodeId;
         response.siblingReport = {
           id: sibling.id,
           version: sibling.version,
@@ -842,9 +863,9 @@ exports.getAssessmentByAuthCode = async (req, res) => {
           typeResult: sibling.typeResult,
           typeName: siblingTypeNames[sibling.typeResult] || sibling.typeResult,
           portrait: siblingPortraits[sibling.typeResult] || '',
-          isAuthorized: true
+          isAuthorized: siblingAuthorized
         };
-        if (sibling.reportContent) {
+        if (siblingAuthorized && sibling.reportContent) {
           try {
             response.siblingReport.reportContent = JSON.parse(sibling.reportContent);
           } catch (e) {
@@ -896,7 +917,12 @@ exports.getComboReport = async (req, res) => {
       return res.status(403).json(formatResponse(403, '请先使用C码解锁组合报告', { error: 'C_CODE_REQUIRED' }));
     }
 
-    // 4. 查询关联的另一版本assessment
+    // 3.5 当前测评必须已完成
+    if (!currentAssessment.score || !currentAssessment.typeResult) {
+      return res.status(400).json(formatResponse(400, '请先完成当前测评', { error: 'ASSESSMENT_NOT_COMPLETED' }));
+    }
+
+    // 4. 查询关联的另一版本assessment（必须已完成且已授权）
     let targetVersions;
     if (['child', 'teen'].includes(currentAssessment.version)) {
       targetVersions = ['parent'];
@@ -910,15 +936,16 @@ exports.getComboReport = async (req, res) => {
         version: targetVersions,
         isDeleted: false,
         score: { [Op.ne]: null },
-        typeResult: { [Op.ne]: null }
+        typeResult: { [Op.ne]: null },
+        authCodeId: { [Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
       order: [[col('Assessment.created_at'), 'DESC']]
     });
 
     if (!siblingAssessment) {
-      console.log(`[getComboReport] 未找到另一版本测评: currentId=${id}`);
-      return res.status(404).json(formatResponse(404, '请先完成另一版本的测评', { error: 'SIBLING_NOT_FOUND' }));
+      console.log(`[getComboReport] 未找到已授权的另一版本测评: currentId=${id}`);
+      return res.status(404).json(formatResponse(404, '请先解锁另一版本的测评报告', { error: 'SIBLING_NOT_FOUND' }));
     }
 
     // 5. 当前测评已使用C码 + 两版本均已完成 = 可查看组合报告（PRD: 同一设备两版本完成后自动解锁）
