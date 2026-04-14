@@ -149,7 +149,7 @@ exports.getAssessment = async (req, res) => {
     const user = req.user;
 
     const assessment = await Assessment.findOne({
-      where: { id, userId: user.id, isDeleted: 0 },
+      where: { id, userId: user.id, isDeleted: false },
       include: [{ model: AuthCode, as: 'authCode' }]
     });
 
@@ -194,7 +194,7 @@ exports.getAssessment = async (req, res) => {
       typeResult: assessment.typeResult,
       typeName: typeNames[assessment.typeResult] || assessment.typeResult,
       portrait: portraits[assessment.typeResult] || '',
-      createdAt: assessment.created_at || assessment.createdAt,
+      createdAt: assessment.createdAt,
       isAuthorized,
       canViewCombo
     };
@@ -414,11 +414,11 @@ async function checkComboUnlockStatus(assessment, user) {
     where: {
       userId: user.id,
       version: targetVersions,
-      isDeleted: 0,
+      isDeleted: false,
       score: { [require('sequelize').Op.ne]: null },
       typeResult: { [require('sequelize').Op.ne]: null }
     },
-    order: [[col('created_at'), 'DESC']]
+    order: [[col('Assessment.created_at'), 'DESC']]
   });
   
   if (siblingAssessment) {
@@ -536,8 +536,8 @@ exports.getAssessmentHistory = async (req, res) => {
     const user = req.user;
 
     const assessments = await Assessment.findAll({
-      where: { userId: user.id, isDeleted: 0 },
-      order: [[col('created_at'), 'DESC']],
+      where: { userId: user.id, isDeleted: false },
+      order: [[col('Assessment.created_at'), 'DESC']],
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
@@ -553,7 +553,7 @@ exports.getAssessmentHistory = async (req, res) => {
       typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
       score: a.score,
       isAuthorized: !!a.authCodeId,
-      createdAt: a.created_at || a.createdAt,
+      createdAt: a.createdAt,
       comboChildId: a.comboChildId || null,
       comboParentId: a.comboParentId || null,
       hasComboReport: !!a.hasComboReport,
@@ -576,7 +576,7 @@ exports.getSiblingAssessment = async (req, res) => {
 
     // 查询当前assessment
     const currentAssessment = await Assessment.findOne({
-      where: { id, userId: user.id, isDeleted: 0 }
+      where: { id, userId: user.id, isDeleted: false }
     });
 
     if (!currentAssessment) {
@@ -603,7 +603,7 @@ exports.getSiblingAssessment = async (req, res) => {
       where: {
         userId: siblingUserIds,
         version: targetVersions,
-        isDeleted: 0,
+        isDeleted: false,
         score: { [require('sequelize').Op.ne]: null },
         typeResult: { [require('sequelize').Op.ne]: null }
       },
@@ -626,7 +626,7 @@ exports.getSiblingAssessment = async (req, res) => {
       typeName: typeNames[siblingAssessment.version]?.[siblingAssessment.typeResult] || siblingAssessment.typeResult,
       score: siblingAssessment.score,
       isAuthorized: !!siblingAssessment.authCodeId,
-      createdAt: siblingAssessment.created_at || siblingAssessment.createdAt
+      createdAt: siblingAssessment.createdAt
     };
 
     console.log(`[SiblingAssessment] assessmentId=${id}, currentVersion=${currentAssessment.version}, siblingId=${siblingAssessment.id}, siblingVersion=${siblingAssessment.version}`);
@@ -645,7 +645,7 @@ exports.canUnlockCombo = async (req, res) => {
     const user = req.user;
 
     const assessment = await Assessment.findOne({
-      where: { id, userId: user.id, isDeleted: 0 },
+      where: { id, userId: user.id, isDeleted: false },
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
@@ -681,12 +681,12 @@ exports.canUnlockCombo = async (req, res) => {
       where: {
         userId: user.id,
         version: targetVersions,
-        isDeleted: 0,
+        isDeleted: false,
         score: { [require('sequelize').Op.ne]: null },
         typeResult: { [require('sequelize').Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
-      order: [[col('created_at'), 'DESC']]
+      order: [[col('Assessment.created_at'), 'DESC']]
     });
 
     if (siblingAssessment) {
@@ -736,7 +736,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
     }
 
     const assessment = await Assessment.findOne({
-      where: { id: authCode.assessmentId, isDeleted: 0 },
+      where: { id: authCode.assessmentId, isDeleted: false },
       include: [{ model: AuthCode, as: 'authCode' }]
     });
 
@@ -774,7 +774,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       typeResult: assessment.typeResult,
       typeName: typeNames[assessment.typeResult] || assessment.typeResult,
       portrait: portraits[assessment.typeResult] || '',
-      createdAt: assessment.created_at || assessment.createdAt,
+      createdAt: assessment.createdAt,
       isAuthorized: true,
       isReclaimed: assessment.userId !== user.id
     };
@@ -800,11 +800,11 @@ exports.getAssessmentByAuthCode = async (req, res) => {
         where: {
           userId: assessment.userId,
           version: { $or: siblingVersions },
-          isDeleted: 0,
+          isDeleted: false,
           score: { $ne: null },
           id: { $ne: assessment.id }
         },
-        order: [['created_at', 'DESC']]
+        order: [['createdAt', 'DESC']]
       });
 
       if (sibling) {
@@ -880,7 +880,7 @@ exports.getComboReport = async (req, res) => {
 
     // 2. 查询当前assessment
     const currentAssessment = await Assessment.findOne({
-      where: { id, userId: user.id, isDeleted: 0 },
+      where: { id, userId: user.id, isDeleted: false },
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
@@ -908,12 +908,12 @@ exports.getComboReport = async (req, res) => {
       where: {
         userId: user.id,
         version: targetVersions,
-        isDeleted: 0,
+        isDeleted: false,
         score: { [require('sequelize').Op.ne]: null },
         typeResult: { [require('sequelize').Op.ne]: null }
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
-      order: [[col('created_at'), 'DESC']]
+      order: [[col('Assessment.created_at'), 'DESC']]
     });
 
     if (!siblingAssessment) {
@@ -1009,7 +1009,7 @@ exports.generateShareImage = async (req, res) => {
       version: assessment.version,
       type: assessment.typeResult,
       score: assessment.score,
-      createdAt: assessment.created_at || assessment.createdAt,
+      createdAt: assessment.createdAt,
       shareUrl: `${req.protocol}://${req.get('host')}/report/${id}`,
       type: type
     };

@@ -50,6 +50,32 @@ youth-motivation/
 - No monorepo tool (no pnpm workspaces, lerna, etc.) — apps fully independent
 - No shared packages between apps — duplicated deps (vue, pinia, axios) per app
 
+### ⚠️ Sequelize 字段映射规范（统一标准）
+
+全局配置 `underscored: true`（在 `models/index.js` 的 Sequelize 构造函数中）。所有模型**不需要** `field`、`createdAt`、`updatedAt` 选项。
+
+**规则：JS 属性一律使用 camelCase，Sequelize 自动映射到 snake_case 数据库列。**
+```javascript
+// ✅ 正确 — 所有属性访问用 camelCase
+instance.createdAt       // → DB 列 created_at
+instance.updatedAt       // → DB 列 updated_at
+instance.visitorId       // → DB 列 visitor_id
+instance.typeResult      // → DB 列 type_result
+
+// where 子句也用 camelCase（Sequelize 自动转换）
+where: { createdAt: { [Op.lt]: cutoff } }
+where: { isDeleted: false }
+
+// ❌ 错误
+instance.created_at      // undefined！
+where: { created_at: ... }
+
+// ⚠️ 例外：col() 和 attributes 中的列名用实际 DB 列名（snake_case）
+order: [[col('created_at'), 'DESC']]          // col() 用 DB 列名
+attributes: [['created_at', 'createdAt']]     // 第一个参数是 DB 列名
+indexes: [{ fields: ['created_at'] }]         // 索引用 DB 列名
+```
+
 ## ANTI-PATTERNS (THIS PROJECT)
 - NO eslint/prettier — not configured anywhere
 - Backend Dockerfile: single-stage (frontends use multi-stage)

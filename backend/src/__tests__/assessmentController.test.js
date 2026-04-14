@@ -1441,7 +1441,7 @@ describe('assessmentController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'task_driven', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1459,7 +1459,7 @@ describe('assessmentController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: 20,
       typeResult: 'task_driven', authCodeId: 5, reportContent: 'report content',
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1502,7 +1502,7 @@ describe('assessmentController - branch coverage', () => {
 
   it('getSiblingAssessment: child/teen version targets parent sibling', async () => {
     const mockCurrent = {
-      id: 1, userId: 1, version: 'child', isDeleted: 0
+      id: 1, userId: 1, version: 'child', isDeleted: false
     };
     Assessment.findOne
       .mockResolvedValueOnce(mockCurrent)   // current assessment query
@@ -1522,7 +1522,7 @@ describe('assessmentController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'child', score: 20,
       typeResult: 'weird_type', authCodeId: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findAll.mockResolvedValue([mockAssessment]);
 
@@ -1539,7 +1539,7 @@ describe('assessmentController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'teen', score: 15,
       typeResult: 'task_driven', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1556,7 +1556,7 @@ describe('assessmentController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'interest_driven', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1574,7 +1574,7 @@ describe('assessmentController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'value_driven', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1748,7 +1748,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'supervisor', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1765,7 +1765,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'emotional', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1782,7 +1782,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'laissez_faire', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1799,7 +1799,7 @@ describe('assessmentController - C-code and combo branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
       typeResult: 'coach', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -1843,12 +1843,12 @@ describe('assessmentController - C-code and combo branch coverage', () => {
 
   test('getSiblingAssessment: parent version targets child/teen siblings', async () => {
     const mockCurrent = {
-      id: 1, userId: 1, version: 'parent', isDeleted: 0
+      id: 1, userId: 1, version: 'parent', isDeleted: false
     };
 
     const mockSibling = {
       id: 2, userId: 1, version: 'child', score: 20,
-      typeResult: 'task_driven', authCodeId: 10, isDeleted: 0,
+      typeResult: 'task_driven', authCodeId: 10, isDeleted: false,
       createdAt: new Date()
     };
 
@@ -2033,7 +2033,7 @@ describe('assessmentController - final branch coverage', () => {
     Assessment.findOne.mockResolvedValue({
       id: 99, userId: 1, version: 'parent', score: 5,
       typeResult: 'unknown_parent_type', authCodeId: null, reportContent: null,
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     });
 
     const req = mockReq({ params: { id: '99' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
@@ -2233,7 +2233,7 @@ describe('assessmentController - final branch coverage', () => {
   test('getAssessmentHistory: unknown version triggers typeNames version fallback (line 518)', async () => {
     const mockAssessment = {
       id: 1, version: 'unknown_ver', score: 20, typeResult: 'task_driven',
-      authCodeId: null, isDeleted: 0, createdAt: new Date()
+      authCodeId: null, isDeleted: false, createdAt: new Date()
     };
     Assessment.findAll.mockResolvedValue([mockAssessment]);
 

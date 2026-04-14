@@ -576,7 +576,7 @@ describe('adminController.getUsers', () => {
     expect(User.findAndCountAll).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          created_at: { $between: [expect.any(Date), expect.any(Date)] }
+          createdAt: { $between: [expect.any(Date), expect.any(Date)] }
         })
       })
     );
@@ -664,7 +664,7 @@ describe('adminController.getAssessments', () => {
         version: 'child',
         score: 30,
         typeResult: 'task_driven',
-        isDeleted: 0,
+        isDeleted: false,
         createdAt: new Date(),
         user: { visitorId: 'visitor-1' },
         authCode: { code: 'E-ABC123' }
@@ -701,7 +701,7 @@ describe('adminController.getAssessments', () => {
         where: expect.objectContaining({
           version: 'teen',
           typeResult: 'interest_driven',
-          isDeleted: 0
+          isDeleted: false
         })
       })
     );
@@ -733,7 +733,7 @@ describe('adminController.getAssessment', () => {
       typeResult: 'task_driven',
       answers: { 1: 'A', 2: 'B' },
       reportContent: 'report content',
-      isDeleted: 0,
+      isDeleted: false,
       createdAt: new Date(),
       user: { visitorId: 'visitor-1' },
       authCode: { code: 'E-ABC123' }
@@ -936,7 +936,7 @@ describe('adminController.exportAssessments', () => {
         where: expect.objectContaining({
           version: 'child',
           typeResult: 'task_driven',
-          isDeleted: 0
+          isDeleted: false
         })
       })
     );
@@ -948,7 +948,7 @@ describe('adminController.exportAssessments', () => {
     const mockAssessment = {
       id: 2, userId: 2, user: { visitorId: 'v2' },
       version: 'teen', score: 18, typeResult: 'interest_driven',
-      isDeleted: 0, createdAt: new Date(),
+      isDeleted: false, createdAt: new Date(),
       authCode: { code: 'T-UNUSED01', status: 'unused' }
     };
 
@@ -1256,7 +1256,7 @@ describe('adminController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, user: { visitorId: 'v1' },
       version: 'child', score: 20, typeResult: 'unknown_type',
-      isDeleted: 0, createdAt: new Date(),
+      isDeleted: false, createdAt: new Date(),
       authCode: { code: 'E123456789012', status: 'used' }
     };
 
@@ -1277,7 +1277,7 @@ describe('adminController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, user: { visitorId: 'v1' },
       version: 'teen', score: 20, typeResult: 'invalid_type',
-      answers: {}, reportContent: null, isDeleted: 0,
+      answers: {}, reportContent: null, isDeleted: false,
       createdAt: new Date(), authCodeId: null, authCode: null
     };
 
@@ -1298,7 +1298,7 @@ describe('adminController - branch coverage', () => {
     const mockAssessment = {
       id: 1, userId: 1, user: null,
       version: 'child', score: 20, typeResult: 'task_driven',
-      authCode: null, isDeleted: 0, createdAt: new Date()
+      authCode: null, isDeleted: false, createdAt: new Date()
     };
 
     Assessment.findAll.mockResolvedValue([mockAssessment]);
@@ -1403,7 +1403,7 @@ describe('adminController - branch coverage additions', () => {
     const mockAssessment = {
       id: 1, userId: 1, user: { visitorId: 'v1' },
       version: 'child', score: 20, typeResult: 'task_driven',
-      isDeleted: 0, createdAt: new Date(),
+      isDeleted: false, createdAt: new Date(),
       authCode: { code: 'E123456789012', status: 'unused' }
     };
 
@@ -1425,7 +1425,7 @@ describe('adminController - branch coverage additions', () => {
       id: 1, userId: 1, user: { visitorId: 'v1' },
       version: 'unknown_ver', score: 20, typeResult: 'task_driven',
       authCode: { code: 'E123456789012', status: 'used' },
-      isDeleted: 0, createdAt: new Date()
+      isDeleted: false, createdAt: new Date()
     };
 
     Assessment.findAll.mockResolvedValue([mockAssessment]);
@@ -1738,10 +1738,10 @@ describe('adminController.getUserAssessments', () => {
     expect(User.findByPk).toHaveBeenCalledWith('uuid-1');
     expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { userId: 'uuid-1', isDeleted: 0 },
+        where: { userId: 'uuid-1', isDeleted: false },
         limit: 50,
         offset: 0,
-        order: [[col('created_at'), 'DESC']]
+        order: [[col('Assessment.created_at'), 'DESC']]
       })
     );
     expect(res.json).toHaveBeenCalled();
@@ -1794,8 +1794,8 @@ describe('adminController.getAdmins', () => {
     Admin.findByPk.mockResolvedValue(mockSuperAdmin);
 
     const mockAdmins = [
-      { id: 1, username: 'superadmin', isSuperAdmin: true, isActive: true, lastLoginAt: new Date(), created_at: new Date() },
-      { id: 2, username: 'admin1', isSuperAdmin: false, isActive: true, lastLoginAt: null, created_at: new Date() }
+      { id: 1, username: 'superadmin', isSuperAdmin: true, isActive: true, lastLoginAt: new Date(), createdAt: new Date() },
+      { id: 2, username: 'admin1', isSuperAdmin: false, isActive: true, lastLoginAt: null, createdAt: new Date() }
     ];
     Admin.findAll.mockResolvedValue(mockAdmins);
 

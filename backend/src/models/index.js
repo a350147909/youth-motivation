@@ -10,6 +10,7 @@ const sequelize = new Sequelize(
     port: config.database.port,
     dialect: 'mysql',
     logging: config.env === 'development' ? console.log : false,
+    underscored: true,
     pool: {
       max: 10,
       min: 0,
@@ -40,29 +41,25 @@ const User = sequelize.define('User', {
   },
   visitorId: {
     type: DataTypes.STRING(64),
-    allowNull: false,
-    field: 'visitor_id'
+    allowNull: false
   },
   ip: {
     type: DataTypes.STRING(45)
   },
   userAgent: {
-    type: DataTypes.TEXT,
-    field: 'user_agent'
+    type: DataTypes.TEXT
   },
   source: {
     type: DataTypes.STRING(50),
     defaultValue: 'direct'
   },
   lastActiveAt: {
-    type: DataTypes.DATE,
-    field: 'last_active_at'
+    type: DataTypes.DATE
   }
 }, {
   tableName: 'users',
   timestamps: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
+  underscored: true,
   indexes: [
     { name: 'idx_created_at', fields: ['created_at'] },
     { name: 'idx_last_active', fields: ['last_active_at'] }
@@ -88,30 +85,25 @@ const AuthCode = sequelize.define('AuthCode', {
     defaultValue: 'unused'
   },
   assessmentId: {
-    type: DataTypes.BIGINT.UNSIGNED,
-    field: 'assessment_id'
+    type: DataTypes.BIGINT.UNSIGNED
   },
   usedAt: {
-    type: DataTypes.DATE,
-    field: 'used_at'
+    type: DataTypes.DATE
   },
   childUsedAt: {
-    type: DataTypes.DATE,
-    field: 'child_used_at'
+    type: DataTypes.DATE
   },
   parentUsedAt: {
-    type: DataTypes.DATE,
-    field: 'parent_used_at'
+    type: DataTypes.DATE
   }
 }, {
   tableName: 'auth_codes',
   timestamps: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
+  underscored: true,
   indexes: [
     { name: 'idx_version', fields: ['version'] },
     { name: 'idx_status', fields: ['status'] },
-    { name: 'idx_assessment', fields: ['assessmentId'] }
+    { name: 'idx_assessment', fields: ['assessment_id'] }
   ]
 });
 
@@ -123,8 +115,7 @@ const Assessment = sequelize.define('Assessment', {
   },
   userId: {
     type: DataTypes.BIGINT.UNSIGNED,
-    allowNull: false,
-    field: 'user_id'
+    allowNull: false
   },
   version: {
     type: DataTypes.ENUM('child', 'teen', 'parent'),
@@ -138,40 +129,32 @@ const Assessment = sequelize.define('Assessment', {
     type: DataTypes.INTEGER.UNSIGNED
   },
   typeResult: {
-    type: DataTypes.STRING(50),
-    field: 'type_result'
+    type: DataTypes.STRING(50)
   },
   authCodeId: {
-    type: DataTypes.BIGINT.UNSIGNED,
-    field: 'auth_code_id'
+    type: DataTypes.BIGINT.UNSIGNED
   },
   reportContent: {
-    type: DataTypes.TEXT('long'),
-    field: 'report_content'
+    type: DataTypes.TEXT('long')
   },
   isDeleted: {
     type: DataTypes.TINYINT(1),
-    defaultValue: 0,
-    field: 'is_deleted'
+    defaultValue: 0
   },
   comboChildId: {
-    type: DataTypes.BIGINT.UNSIGNED,
-    field: 'combo_child_id'
+    type: DataTypes.BIGINT.UNSIGNED
   },
   comboParentId: {
-    type: DataTypes.BIGINT.UNSIGNED,
-    field: 'combo_parent_id'
+    type: DataTypes.BIGINT.UNSIGNED
   },
   hasComboReport: {
     type: DataTypes.TINYINT(1),
-    defaultValue: 0,
-    field: 'has_combo_report'
+    defaultValue: 0
   }
 }, {
   tableName: 'assessments',
   timestamps: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
+  underscored: true,
   indexes: [
     {
       name: 'idx_assessments_user_version',
@@ -200,8 +183,7 @@ const Question = sequelize.define('Question', {
   },
   questionNo: {
     type: DataTypes.INTEGER.UNSIGNED,
-    allowNull: false,
-    field: 'question_no'
+    allowNull: false
   },
   content: {
     type: DataTypes.TEXT,
@@ -216,14 +198,12 @@ const Question = sequelize.define('Question', {
   },
   isBaseInfo: {
     type: DataTypes.TINYINT(1),
-    defaultValue: 0,
-    field: 'is_base_info'
+    defaultValue: 0
   }
 }, {
   tableName: 'questions',
   timestamps: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
+  underscored: true,
   indexes: [
     { unique: true, fields: ['version', 'question_no'] },
     { name: 'idx_version', fields: ['version'] }
@@ -242,30 +222,25 @@ const Admin = sequelize.define('Admin', {
   },
   passwordHash: {
     type: DataTypes.STRING(255),
-    allowNull: false,
-    field: 'password_hash'
+    allowNull: false
   },
   isSuperAdmin: {
     type: DataTypes.TINYINT(1),
-    defaultValue: 0,
-    field: 'is_super_admin'
+    defaultValue: 0
   },
   isActive: {
     type: DataTypes.TINYINT(1),
-    defaultValue: 1,
-    field: 'is_active'
+    defaultValue: 1
   },
   lastLoginAt: {
-    type: DataTypes.DATE,
-    field: 'last_login_at'
+    type: DataTypes.DATE
   }
 }, {
   tableName: 'admins',
   timestamps: true,
-  createdAt: 'created_at',
-  updatedAt: 'updated_at',
+  underscored: true,
   indexes: [
-    { name: 'idx_is_active', fields: ['isActive'] }
+    { name: 'idx_is_active', fields: ['is_active'] }
   ]
 });
 
@@ -277,20 +252,17 @@ const AuditLog = sequelize.define('AuditLog', {
   },
   adminId: {
     type: DataTypes.INTEGER.UNSIGNED,
-    allowNull: false,
-    field: 'admin_id'
+    allowNull: false
   },
   action: {
     type: DataTypes.STRING(50),
     allowNull: false
   },
   targetType: {
-    type: DataTypes.STRING(50),
-    field: 'target_type'
+    type: DataTypes.STRING(50)
   },
   targetId: {
-    type: DataTypes.STRING(50),
-    field: 'target_id'
+    type: DataTypes.STRING(50)
   },
   details: {
     type: DataTypes.JSON
@@ -301,10 +273,10 @@ const AuditLog = sequelize.define('AuditLog', {
 }, {
   tableName: 'audit_logs',
   timestamps: true,
-  createdAt: 'created_at',
+  underscored: true,
   updatedAt: false,
   indexes: [
-    { name: 'idx_admin_id', fields: ['adminId'] },
+    { name: 'idx_admin_id', fields: ['admin_id'] },
     { name: 'idx_action', fields: ['action'] },
     { name: 'idx_created_at', fields: ['created_at'] }
   ]
@@ -318,13 +290,11 @@ const RateLimit = sequelize.define('RateLimit', {
   },
   keyType: {
     type: DataTypes.ENUM('ip', 'visitor', 'temp'),
-    allowNull: false,
-    field: 'key_type'
+    allowNull: false
   },
   keyValue: {
     type: DataTypes.STRING(64),
-    allowNull: false,
-    field: 'key_value'
+    allowNull: false
   },
   count: {
     type: DataTypes.INTEGER.UNSIGNED,
@@ -332,16 +302,15 @@ const RateLimit = sequelize.define('RateLimit', {
   },
   resetAt: {
     type: DataTypes.DATE,
-    allowNull: false,
-    field: 'reset_at'
+    allowNull: false
   }
 }, {
   tableName: 'rate_limits',
   timestamps: true,
-  createdAt: 'created_at',
+  underscored: true,
   updatedAt: false,
   indexes: [
-    { name: 'idx_reset_at', fields: ['resetAt'] }
+    { name: 'idx_reset_at', fields: ['reset_at'] }
   ]
 });
 

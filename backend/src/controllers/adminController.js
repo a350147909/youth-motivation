@@ -50,22 +50,22 @@ exports.logout = async (req, res) => {
 // 获取统计总览
 exports.getOverview = async (req, res) => {
   try {
-    const totalAssessments = await Assessment.count({ where: { isDeleted: 0 } });
+    const totalAssessments = await Assessment.count({ where: { isDeleted: false } });
     const totalUsers = await User.count();
     
     const today = dayjs().startOf('day').toDate();
     const todayAssessments = await Assessment.count({ 
-      where: { created_at: { $gte: today }, isDeleted: 0 } 
+      where: { createdAt: { $gte: today }, isDeleted: false } 
     });
 
     const versionDistribution = await Assessment.findAll({
-      where: { isDeleted: 0 },
+      where: { isDeleted: false },
       attributes: ['version', [Assessment.sequelize.fn('COUNT', '*'), 'count']],
       group: ['version']
     });
 
     const typeDistribution = await Assessment.findAll({
-      where: { isDeleted: 0 },
+      where: { isDeleted: false },
       attributes: ['typeResult', [Assessment.sequelize.fn('COUNT', '*'), 'count']],
       group: ['typeResult']
     });
@@ -108,15 +108,15 @@ exports.getTrends = async (req, res) => {
     const end = dayjs(endDate || dayjs()).endOf('day');
     
     const where = { 
-      created_at: { $between: [start.toDate(), end.toDate()] },
-      isDeleted: 0 
+      createdAt: { $between: [start.toDate(), end.toDate()] },
+      isDeleted: false 
     };
     if (version) where.version = version;
 
     const assessments = await Assessment.findAll({
       where,
-      attributes: [['created_at', 'createdAt'], 'version'],
-      order: [[col('created_at'), 'ASC']]
+      attributes: ['createdAt', 'version'],
+      order: [[col('Assessment.created_at'), 'ASC']]
     });
 
     const dates = [];
@@ -129,7 +129,7 @@ exports.getTrends = async (req, res) => {
       dates.push(dateStr);
       
       const dayAssessments = assessments.filter(a => 
-        dayjs(a.created_at || a.createdAt).format('YYYY-MM-DD') === dateStr
+        dayjs(a.createdAt).format('YYYY-MM-DD') === dateStr
       );
       
       counts.push(dayAssessments.length);
@@ -195,14 +195,14 @@ exports.getAuthCodes = async (req, res) => {
     if (status) where.status = status;
     if (keyword) where.code = { $like: `%${keyword}%` };
     if (startDate && endDate) {
-      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const { count, rows } = await AuthCode.findAndCountAll({
       where,
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [[col('created_at'), 'DESC']],
+      order: [[col('AuthCode.created_at'), 'DESC']],
       include: [{ model: Assessment, as: 'assessment', required: false }]
     });
 
@@ -222,7 +222,7 @@ exports.getAuthCodes = async (req, res) => {
         usedAt: code.usedAt,
         childUsedAt: code.childUsedAt,
         parentUsedAt: code.parentUsedAt,
-        createdAt: code.created_at
+        createdAt: code.createdAt
       }))
     }));
   } catch (error) {
@@ -244,14 +244,14 @@ exports.getUsers = async (req, res) => {
       ];
     }
     if (startDate && endDate) {
-      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const { count, rows } = await User.findAndCountAll({
       where,
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [[col('created_at'), 'DESC']]
+      order: [[col('User.created_at'), 'DESC']]
     });
 
     const usersWithCount = await Promise.all(rows.map(async user => {
@@ -262,7 +262,7 @@ exports.getUsers = async (req, res) => {
         ip: user.ip,
         source: user.source,
         assessmentCount,
-        createdAt: user.created_at,
+        createdAt: user.createdAt,
         lastActiveAt: user.lastActiveAt
       };
     }));
@@ -283,12 +283,12 @@ exports.getUsers = async (req, res) => {
 exports.getAssessments = async (req, res) => {
   try {
     const { page = 1, pageSize = 50, version, type, startDate, endDate, keyword } = req.query;
-    const where = { isDeleted: 0 };
+    const where = { isDeleted: false };
     
     if (version) where.version = version;
     if (type) where.typeResult = type;
     if (startDate && endDate) {
-      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     let authCodeWhere = null;
@@ -302,7 +302,7 @@ exports.getAssessments = async (req, res) => {
       where,
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [[col('created_at'), 'DESC']],
+      order: [[col('Assessment.created_at'), 'DESC']],
       include: [
         { model: User, as: 'user', required: false },
         { model: AuthCode, as: 'authCode', required: !!authCodeWhere, where: authCodeWhere }
@@ -331,7 +331,7 @@ exports.getAssessments = async (req, res) => {
         typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
         authCode: a.authCode?.code,
         isDeleted: a.isDeleted,
-        createdAt: a.created_at
+        createdAt: a.createdAt
       }))
     }));
   } catch (error) {
@@ -415,7 +415,7 @@ exports.getUser = async (req, res) => {
     const { id } = req.params;
 
     const user = await User.findByPk(id, {
-      include: [{ model: Assessment, as: 'assessments', where: { isDeleted: 0 }, required: false }]
+      include: [{ model: Assessment, as: 'assessments', where: { isDeleted: false }, required: false }]
     });
 
     if (!user) {
@@ -423,8 +423,8 @@ exports.getUser = async (req, res) => {
     }
 
     const assessments = await Assessment.findAll({
-      where: { userId: id, isDeleted: 0 },
-      order: [[col('created_at'), 'DESC']]
+      where: { userId: id, isDeleted: false },
+      order: [[col('Assessment.created_at'), 'DESC']]
     });
 
     res.json(formatResponse(0, 'success', {
@@ -438,9 +438,9 @@ exports.getUser = async (req, res) => {
         version: a.version,
         score: a.score,
         typeResult: a.typeResult,
-        createdAt: a.created_at
+        createdAt: a.createdAt
       })),
-      createdAt: user.created_at,
+      createdAt: user.createdAt,
       lastActiveAt: user.lastActiveAt
     }));
   } catch (error) {
@@ -452,19 +452,19 @@ exports.getUser = async (req, res) => {
 exports.getDistribution = async (req, res) => {
   try {
     const versionDistribution = await Assessment.findAll({
-      where: { isDeleted: 0 },
+      where: { isDeleted: false },
       attributes: ['version', [Assessment.sequelize.fn('COUNT', '*'), 'count']],
       group: ['version']
     });
 
     const typeDistribution = await Assessment.findAll({
-      where: { isDeleted: 0 },
+      where: { isDeleted: false },
       attributes: ['version', 'typeResult', [Assessment.sequelize.fn('COUNT', '*'), 'count']],
       group: ['version', 'typeResult']
     });
 
     const scoreDistribution = await Assessment.findAll({
-      where: { isDeleted: 0 },
+      where: { isDeleted: false },
       attributes: [
         'version',
         [Assessment.sequelize.fn('MIN', Assessment.sequelize.col('score')), 'minScore'],
@@ -510,10 +510,10 @@ exports.getUserAssessments = async (req, res) => {
     }
 
     const { count, rows } = await Assessment.findAndCountAll({
-      where: { userId: id, isDeleted: 0 },
+      where: { userId: id, isDeleted: false },
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
-      order: [[col('created_at'), 'DESC']],
+      order: [[col('Assessment.created_at'), 'DESC']],
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
@@ -538,7 +538,7 @@ exports.getUserAssessments = async (req, res) => {
         typeResult: a.typeResult,
         typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
         authCode: a.authCode?.code,
-        createdAt: a.created_at
+        createdAt: a.createdAt
       }))
     }));
   } catch (error) {
@@ -583,7 +583,7 @@ exports.getAssessment = async (req, res) => {
       reportContent: assessment.reportContent,
       authCode: assessment.authCode?.code,
       isDeleted: assessment.isDeleted,
-      createdAt: assessment.created_at
+      createdAt: assessment.createdAt
     }));
   } catch (error) {
     console.error('Get assessment error:', error);
@@ -595,17 +595,17 @@ exports.getAssessment = async (req, res) => {
 exports.exportAssessments = async (req, res) => {
   try {
     const { startDate, endDate, version, type } = req.query;
-    const where = { isDeleted: 0 };
+    const where = { isDeleted: false };
     
     if (version) where.version = version;
     if (type) where.typeResult = type;
     if (startDate && endDate) {
-      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const assessments = await Assessment.findAll({
       where,
-      order: [[col('created_at'), 'DESC']],
+      order: [[col('Assessment.created_at'), 'DESC']],
       include: [
         { model: User, as: 'user', required: false },
         { model: AuthCode, as: 'authCode', required: false }
@@ -628,7 +628,7 @@ exports.exportAssessments = async (req, res) => {
       '分数': a.score,
       '授权码': a.authCode?.code || '',
       '授权码状态': a.authCode?.status === 'used' ? '已使用' : (a.authCode?.status === 'unused' ? '未使用' : ''),
-      '测评时间': dayjs(a.created_at).format('YYYY-MM-DD HH:mm:ss')
+      '测评时间': dayjs(a.createdAt).format('YYYY-MM-DD HH:mm:ss')
     }));
 
     const wb = XLSX.utils.book_new();
@@ -671,12 +671,12 @@ exports.exportAuthCodes = async (req, res) => {
     if (version) where.version = version;
     if (status) where.status = status;
     if (startDate && endDate) {
-      where.created_at = { $between: [new Date(startDate), new Date(endDate)] };
+      where.createdAt = { $between: [new Date(startDate), new Date(endDate)] };
     }
 
     const authCodes = await AuthCode.findAll({
       where,
-      order: [[col('created_at'), 'DESC']],
+      order: [[col('AuthCode.created_at'), 'DESC']],
       include: [{ model: Assessment, as: 'assessment', required: false }]
     });
 
@@ -686,7 +686,7 @@ exports.exportAuthCodes = async (req, res) => {
       '授权码': code.code,
       '版本': versionNames[code.version] || code.version,
       '状态': code.status === 'used' ? '已使用' : '未使用',
-      '创建时间': dayjs(code.created_at).format('YYYY-MM-DD HH:mm:ss'),
+      '创建时间': dayjs(code.createdAt).format('YYYY-MM-DD HH:mm:ss'),
       '使用时间': code.usedAt ? dayjs(code.usedAt).format('YYYY-MM-DD HH:mm:ss') : '',
       '儿童/青少年使用时间': code.childUsedAt ? dayjs(code.childUsedAt).format('YYYY-MM-DD HH:mm:ss') : '',
       '家长使用时间': code.parentUsedAt ? dayjs(code.parentUsedAt).format('YYYY-MM-DD HH:mm:ss') : '',
@@ -733,8 +733,8 @@ exports.exportUserData = async (req, res) => {
     }
 
     const assessments = await Assessment.findAll({
-      where: { userId: id, isDeleted: 0 },
-      order: [[col('created_at'), 'DESC']],
+      where: { userId: id, isDeleted: false },
+      order: [[col('Assessment.created_at'), 'DESC']],
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     });
 
@@ -750,7 +750,7 @@ exports.exportUserData = async (req, res) => {
           visitorId: user.visitorId,
           ip: user.ip,
           source: user.source,
-          createdAt: user.created_at || user.createdAt,
+          createdAt: user.createdAt,
           lastActiveAt: user.lastActiveAt
         },
         assessments: assessments.map(a => ({
@@ -760,7 +760,7 @@ exports.exportUserData = async (req, res) => {
           typeResult: a.typeResult,
           answers: a.answers,
           authCode: a.authCode?.code,
-          createdAt: a.created_at || a.createdAt
+          createdAt: a.createdAt
         })),
         authCodeUsage: usedAuthCodes.map(code => ({
           code: code.code,
@@ -802,7 +802,7 @@ exports.exportUserData = async (req, res) => {
       '访客ID': user.visitorId,
       'IP地址': user.ip || '',
       '来源': user.source || '',
-      '注册时间': dayjs(user.created_at).format('YYYY-MM-DD HH:mm:ss'),
+      '注册时间': dayjs(user.createdAt).format('YYYY-MM-DD HH:mm:ss'),
       '最后活跃': user.lastActiveAt ? dayjs(user.lastActiveAt).format('YYYY-MM-DD HH:mm:ss') : '',
       '测评次数': assessments.length
     }];
@@ -816,7 +816,7 @@ exports.exportUserData = async (req, res) => {
       '类型': typeNames[a.version]?.[a.typeResult] || a.typeResult,
       '分数': a.score,
       '授权码': a.authCode?.code || '',
-      '测评时间': dayjs(a.created_at).format('YYYY-MM-DD HH:mm:ss')
+      '测评时间': dayjs(a.createdAt).format('YYYY-MM-DD HH:mm:ss')
     }));
     const wsAssessments = XLSX.utils.json_to_sheet(assessmentData);
     wsAssessments['!cols'] = [{ wch: 12 }, { wch: 12 }, { wch: 20 }, { wch: 10 }, { wch: 16 }, { wch: 20 }];
@@ -913,8 +913,8 @@ exports.getAdmins = async (req, res) => {
     }
 
     const admins = await Admin.findAll({
-      attributes: ['id', 'username', 'isSuperAdmin', 'isActive', 'lastLoginAt', 'created_at'],
-      order: [[col('created_at'), 'DESC']]
+      attributes: ['id', 'username', 'isSuperAdmin', 'isActive', 'lastLoginAt', 'createdAt'],
+      order: [[col('Admin.created_at'), 'DESC']]
     });
 
     res.json(formatResponse(0, 'success', admins.map(a => ({
@@ -923,7 +923,7 @@ exports.getAdmins = async (req, res) => {
       isSuperAdmin: a.isSuperAdmin,
       isActive: a.isActive,
       lastLoginAt: a.lastLoginAt,
-      createdAt: a.created_at
+      createdAt: a.createdAt
     }))));
   } catch (error) {
     console.error('Get admins error:', error);
