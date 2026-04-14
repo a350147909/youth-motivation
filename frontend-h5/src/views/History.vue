@@ -174,13 +174,13 @@ const processHistory = (assessments) => {
       const child = items.find(i => i.version === 'child' || i.version === 'teen')
       const parent = items.find(i => i.version === 'parent')
 
-      if (child && parent) {
+      if (child && parent && child.isAuthorized && parent.isAuthorized) {
         processed.push({
           id: child.id,
           version: 'combo',
           typeName: child.typeName,
           score: child.score,
-          isAuthorized: child.isAuthorized && parent.isAuthorized,
+          isAuthorized: true,
           createdAt: new Date(Math.max(new Date(child.createdAt).getTime(), new Date(parent.createdAt).getTime())).toISOString(),
           isCombo: true,
           siblingId: parent.id,

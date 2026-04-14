@@ -612,13 +612,9 @@ const fetchReport = async () => {
       canViewCombo.value = data.canViewCombo || false
       sessionStorage.removeItem(`report-${props.assessmentId}`)
       
-      // Combo mode: auto-fetch sibling and set isAuthorized
-      if (isComboMode.value) {
-        isAuthorized.value = true
-        if (route.query?.siblingId) {
-          await fetchSiblingReport()
-          await handleViewCombo()
-        }
+      if (isComboMode.value && route.query?.siblingId) {
+        await fetchSiblingReport()
+        await handleViewCombo()
       } else if (localResult.value.isAuthorized) {
         await checkSiblingAssessment()
       }
@@ -631,16 +627,10 @@ const fetchReport = async () => {
       isAuthorized.value = response.data.data.isAuthorized || false
       canViewCombo.value = response.data.data.canViewCombo || false
       
-      // Combo mode: auto-fetch sibling and set isAuthorized
-      if (isComboMode.value) {
-        isAuthorized.value = true
-        if (route.query?.siblingId) {
-          await fetchSiblingReport()
-          // Auto-load combo data
-          await handleViewCombo()
-        }
+      if (isComboMode.value && route.query?.siblingId) {
+        await fetchSiblingReport()
+        await handleViewCombo()
       } else if (localResult.value.isAuthorized) {
-        // Normal flow: check for sibling assessment
         await checkSiblingAssessment()
       }
     }
