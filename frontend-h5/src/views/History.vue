@@ -40,7 +40,7 @@
           <div 
             class="history-item"
             :class="{ authorized: item.isAuthorized }"
-            @click="viewReport(item.id)"
+            @click="viewReport(item)"
           >
             <div class="item-main">
               <div class="item-icon" :class="getVersionClass(item.version)">
@@ -52,7 +52,15 @@
               </div>
             </div>
             <div class="item-right">
-              <div v-if="item.isAuthorized" class="item-badge">
+              <div v-if="item.isCombo && item.childIsAuthorized && item.siblingIsAuthorized" class="item-badge">
+                <span class="badge-icon">✓</span>
+                <span class="badge-text">已解锁</span>
+              </div>
+              <div v-else-if="item.isCombo && (item.childIsAuthorized || item.siblingIsAuthorized)" class="item-badge partial">
+                <span class="badge-icon">◐</span>
+                <span class="badge-text">部分解锁</span>
+              </div>
+              <div v-else-if="item.isAuthorized" class="item-badge">
                 <span class="badge-icon">✓</span>
                 <span class="badge-text">已解锁</span>
               </div>
@@ -61,8 +69,15 @@
                 <span class="badge-text">未解锁</span>
               </div>
               <div class="item-score" :class="getVersionClass(item.version)">
-                <span class="score-value">{{ item.score }}</span>
-                <span class="score-label">分</span>
+                <template v-if="item.isCombo">
+                  <span class="score-value">{{ item.childScore }}</span>
+                  <span class="score-sep">|</span>
+                  <span class="score-value">{{ item.siblingScore }}</span>
+                </template>
+                <template v-else>
+                  <span class="score-value">{{ item.score }}</span>
+                  <span class="score-label">分</span>
+                </template>
               </div>
             </div>
             <div class="item-arrow">→</div>
@@ -138,12 +153,65 @@ const authError = ref('')
 const authLoading = ref(false)
 
 // Methods
+const processHistory = (assessments) => {
+  const comboGroups = new Map()
+  const processed = []
+
+  for (const item of assessments) {
+    if (item.isComboCode && item.hasComboReport && item.comboChildId && item.comboParentId) {
+      const key = `${item.comboChildId}-${item.comboParentId}`
+      if (!comboGroups.has(key)) {
+        comboGroups.set(key, [])
+      }
+      comboGroups.get(key).push(item)
+    } else {
+      processed.push(item)
+    }
+  }
+
+  for (const [, items] of comboGroups) {
+    if (items.length === 2) {
+      const child = items.find(i => i.version === 'child' || i.version === 'teen')
+      const parent = items.find(i => i.version === 'parent')
+
+      if (child && parent) {
+        processed.push({
+          id: child.id,
+          version: 'combo',
+          typeName: child.typeName,
+          score: child.score,
+          isAuthorized: child.isAuthorized && parent.isAuthorized,
+          createdAt: new Date(Math.max(new Date(child.createdAt).getTime(), new Date(parent.createdAt).getTime())).toISOString(),
+          isCombo: true,
+          siblingId: parent.id,
+          siblingVersion: 'parent',
+          siblingScore: parent.score,
+          siblingTypeName: parent.typeName,
+          siblingIsAuthorized: parent.isAuthorized,
+          childId: child.id,
+          childVersion: child.version,
+          childScore: child.score,
+          childTypeName: child.typeName,
+          childIsAuthorized: child.isAuthorized,
+        })
+      } else {
+        items.forEach(i => processed.push(i))
+      }
+    } else {
+      items.forEach(i => processed.push(i))
+    }
+  }
+
+  processed.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  return processed
+}
+
 const fetchHistory = async () => {
   loading.value = true
   try {
     const response = await assessmentService.getHistory()
     if (response.data && response.data.data) {
-      history.value = response.data.data.assessments
+      history.value = processHistory(response.data.data.assessments)
     }
   } catch (error) {
     console.error('Failed to fetch history:', error)
@@ -152,8 +220,15 @@ const fetchHistory = async () => {
   }
 }
 
-const viewReport = (id) => {
-  router.push(`/report/${id}`)
+const viewReport = (item) => {
+  if (item.isCombo) {
+    router.push({
+      path: `/report/${item.childId}`,
+      query: { combo: 'true', siblingId: String(item.siblingId), siblingVersion: 'parent' }
+    })
+  } else {
+    router.push(`/report/${item.id}`)
+  }
 }
 
 const goToHome = () => {
@@ -213,6 +288,7 @@ const handleUnlock = async (id) => {
 }
 
 const getVersionClass = (version) => {
+  if (version === 'combo') return 'combo'
   const mapping = {
     'child': 'adventure',
     'teen': 'challenge',
@@ -222,6 +298,7 @@ const getVersionClass = (version) => {
 }
 
 const getVersionIcon = (version) => {
+  if (version === 'combo') return '👨‍👩‍👧'
   const icons = {
     'child': '🧒',
     'teen': '🎮',
@@ -231,6 +308,7 @@ const getVersionIcon = (version) => {
 }
 
 const getVersionName = (version) => {
+  if (version === 'combo') return '组合版'
   const names = {
     'child': '儿童版',
     'teen': '青少年版',
@@ -398,6 +476,10 @@ $bg-gradient-end: #764ba2;
     &.professional {
       background: #ECEFF1;
     }
+
+    &.combo {
+      background: linear-gradient(135deg, #FFF3E0 0%, #ECEFF1 100%);
+    }
   }
 
   .item-info {
@@ -440,12 +522,23 @@ $bg-gradient-end: #764ba2;
       color: $professional-primary;
     }
 
+    &.combo {
+      background: linear-gradient(135deg, #FFF3E0 0%, #ECEFF1 100%);
+      color: $adventure-primary;
+    }
+
     .score-value {
       font-size: 20px;
     }
 
     .score-label {
       font-size: 12px;
+    }
+
+    .score-sep {
+      color: rgba(0, 0, 0, 0.3);
+      margin: 0 2px;
+      font-size: 14px;
     }
   }
 
@@ -472,6 +565,12 @@ $bg-gradient-end: #764ba2;
 
     &.locked {
       background: linear-gradient(135deg, #9CA3AF 0%, #6B7280 100%);
+    }
+
+    &.partial {
+      background: rgba(255, 165, 0, 0.15);
+      color: #FFA500;
+      border: 1px solid rgba(255, 165, 0, 0.3);
     }
   }
 
