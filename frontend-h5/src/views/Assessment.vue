@@ -93,7 +93,7 @@ onMounted(async () => {
 })
 
 const getIllustrationUrl = (filename) => {
-  return `/images/child/${filename}`
+  return `/images/child/${filename.replace(/\.png$/, '.webp')}`
 }
 
 const selectOption = (label) => {
