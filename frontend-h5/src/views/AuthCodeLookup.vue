@@ -1,12 +1,12 @@
 <template>
-  <div class="auth-lookup-page" :class="themeClass">
+  <div class="auth-lookup-page">
     <div class="lookup-container">
       <div class="lookup-header">
         <button class="back-btn" @click="goBack">←</button>
         <h1>使用授权码查看报告</h1>
       </div>
 
-      <div v-if="!result && !error" class="lookup-form-section">
+      <div class="lookup-form-section">
         <div class="form-card">
           <div class="form-icon">🔑</div>
           <p class="form-desc">输入您之前获得的授权码，查看已绑定的测评报告</p>
@@ -37,65 +37,7 @@
         </div>
       </div>
 
-      <div v-if="result" class="report-section">
-        <div class="report-header">
-          <h2 class="report-title">{{ titleText }}</h2>
-          <div class="type-badge" :class="themeClass">
-            <span class="badge-icon">{{ typeIcon }}</span>
-            <span class="badge-text">{{ result.typeName }}</span>
-          </div>
-        </div>
-
-        <div class="report-summary" :class="themeClass">
-          <div class="score-circle" :class="themeClass">
-            <svg class="score-ring" viewBox="0 0 100 100">
-              <circle class="ring-bg" cx="50" cy="50" r="45" />
-              <circle class="ring-progress" cx="50" cy="50" r="45" :style="ringStyle" />
-            </svg>
-            <div class="score-content">
-              <span class="score">{{ result.score }}</span>
-              <span class="label">总分</span>
-            </div>
-          </div>
-          <div class="portrait-section">
-            <p class="portrait">{{ result.portrait }}</p>
-          </div>
-        </div>
-
-        <div class="report-content" v-if="result.reportContent">
-          <div class="content-section" v-if="result.reportContent.traits">
-            <h3>✨ {{ traitsTitle }}</h3>
-            <p>{{ result.reportContent.traits }}</p>
-          </div>
-
-          <div class="content-section" v-if="result.reportContent.advantages">
-            <h3>🌟 {{ advantagesTitle }}</h3>
-            <ul>
-              <li v-for="(adv, index) in result.reportContent.advantages" :key="index">{{ adv }}</li>
-            </ul>
-          </div>
-
-          <div class="content-section" v-if="result.reportContent.weaknesses">
-            <h3>🎯 {{ weaknessesTitle }}</h3>
-            <ul>
-              <li v-for="(weak, index) in result.reportContent.weaknesses" :key="index">{{ weak }}</li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="report-actions">
-          <BaseButton 
-            :theme="buttonTheme" 
-            variant="secondary" 
-            size="lg" 
-            @click="goBack"
-          >
-            <span>返回首页</span>
-          </BaseButton>
-        </div>
-      </div>
-
-      <div v-if="error && !result" class="error-section">
+      <div v-if="error" class="error-section">
         <div class="error-card">
           <div class="error-icon">❌</div>
           <p class="error-text">{{ error }}</p>
@@ -107,91 +49,15 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { assessmentService } from '../services/api.service'
-import BaseButton from '../components/base/BaseButton.vue'
 
 const router = useRouter()
 
 const authCode = ref('')
 const loading = ref(false)
 const error = ref('')
-const result = ref(null)
-
-const themeClass = computed(() => {
-  if (!result.value) return 'adventure'
-  const mapping = {
-    'child': 'adventure',
-    'teen': 'challenge',
-    'parent': 'professional'
-  }
-  return mapping[result.value.version] || 'adventure'
-})
-
-const buttonTheme = computed(() => themeClass.value)
-
-const titleText = computed(() => {
-  if (!result.value) return ''
-  const titles = {
-    'child': '探险报告',
-    'teen': '闯关报告',
-    'parent': '测评报告'
-  }
-  return titles[result.value.version] || '测评报告'
-})
-
-const typeIcon = computed(() => {
-  if (!result.value) return '✨'
-  const icons = {
-    'child': '🧭',
-    'teen': '🏆',
-    'parent': '📊'
-  }
-  return icons[result.value.version] || '✨'
-})
-
-const traitsTitle = computed(() => {
-  if (!result.value) return ''
-  const titles = {
-    'child': '探险特质',
-    'teen': '核心特质',
-    'parent': '核心特质'
-  }
-  return titles[result.value.version] || '核心特质'
-})
-
-const advantagesTitle = computed(() => {
-  if (!result.value) return ''
-  const titles = {
-    'child': '天赋优势',
-    'teen': '优势天赋',
-    'parent': '教育优势'
-  }
-  return titles[result.value.version] || '优势'
-})
-
-const weaknessesTitle = computed(() => {
-  if (!result.value) return ''
-  const titles = {
-    'child': '成长建议',
-    'teen': '进阶空间',
-    'parent': '提升建议'
-  }
-  return titles[result.value.version] || '成长空间'
-})
-
-const ringStyle = computed(() => {
-  const score = result.value?.score || 0
-  const maxScore = result.value?.version === 'parent' ? 32 : 
-                   result.value?.version === 'teen' ? 30 : 45
-  const circumference = 2 * Math.PI * 45
-  const offset = circumference - (score / maxScore) * circumference
-  return {
-    strokeDasharray: `${circumference}`,
-    strokeDashoffset: `${offset}`
-  }
-})
 
 const handleLookup = async () => {
   const codeRegex = /^[a-zA-Z0-9]{8,16}$/
@@ -211,7 +77,25 @@ const handleLookup = async () => {
   try {
     const response = await assessmentService.getAssessmentByAuthCode(authCode.value)
     if (response.data && response.data.data) {
-      result.value = response.data.data
+      const data = response.data.data
+      const assessmentId = data.id
+
+      if (data.isComboCode) {
+        sessionStorage.setItem(`report-${assessmentId}`, JSON.stringify(data))
+        if (data.siblingReport) {
+          sessionStorage.setItem(`report-${data.siblingAssessmentId}`, JSON.stringify(data.siblingReport))
+        }
+        const query = { combo: 'true' }
+        if (data.siblingAssessmentId) {
+          query.siblingId = String(data.siblingAssessmentId)
+          query.siblingVersion = data.siblingVersion
+        }
+        router.push({ path: `/report/${assessmentId}`, query })
+      } else {
+        // Store report data for E/T/P codes too
+        sessionStorage.setItem(`report-${assessmentId}`, JSON.stringify(data))
+        router.push(`/report/${assessmentId}`)
+      }
     }
   } catch (err) {
     const errorMsg = err.response?.data?.message || err.message || '查询失败'
@@ -224,7 +108,6 @@ const handleLookup = async () => {
 const resetForm = () => {
   authCode.value = ''
   error.value = ''
-  result.value = null
 }
 
 const goBack = () => {
@@ -233,37 +116,10 @@ const goBack = () => {
 </script>
 
 <style lang="scss" scoped>
-$adventure-primary: #FF6B35;
-$adventure-secondary: #FFD93D;
-$adventure-bg: #FFF9F0;
-$adventure-text: #5D4E37;
-
-$challenge-primary: #3B82F6;
-$challenge-secondary: #06B6D4;
-$challenge-bg: #1E293B;
-$challenge-text: #F8FAFC;
-
-$professional-primary: #1E3A5F;
-$professional-secondary: #0D9488;
-$professional-bg: #F3F4F6;
-$professional-text: #1E293B;
-
 .auth-lookup-page {
   min-height: 100vh;
   padding: 20px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-
-  &.adventure {
-    background: linear-gradient(135deg, $adventure-bg 0%, #FFE4CC 100%);
-  }
-
-  &.challenge {
-    background: linear-gradient(135deg, $challenge-bg 0%, #0F172A 100%);
-  }
-
-  &.professional {
-    background: linear-gradient(135deg, $professional-bg 0%, #E5E7EB 100%);
-  }
 }
 
 .lookup-container {
@@ -282,12 +138,6 @@ $professional-text: #1E293B;
     font-weight: 600;
     color: white;
   }
-
-  .adventure & h1,
-  .challenge & h1,
-  .professional & h1 {
-    color: #333;
-  }
 }
 
 .back-btn {
@@ -305,17 +155,6 @@ $professional-text: #1E293B;
 
   &:hover {
     background: rgba(255, 255, 255, 0.3);
-  }
-
-  .adventure &,
-  .challenge &,
-  .professional & {
-    background: rgba(0, 0, 0, 0.1);
-    color: #333;
-
-    &:hover {
-      background: rgba(0, 0, 0, 0.15);
-    }
   }
 }
 
@@ -350,14 +189,13 @@ $professional-text: #1E293B;
     input {
       width: 100%;
       padding: 16px 20px;
-      font-size: 16px;
+      font-size: 18px;
       border: 2px solid #e5e7eb;
       border-radius: 12px;
       outline: none;
       transition: all 0.3s ease;
       text-align: center;
       letter-spacing: 4px;
-      font-size: 18px;
       font-family: 'Courier New', monospace;
 
       &:focus {
@@ -421,182 +259,6 @@ $professional-text: #1E293B;
     font-size: 12px;
     color: #9ca3af;
   }
-}
-
-.report-section {
-  background: white;
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
-}
-
-.report-header {
-  text-align: center;
-  margin-bottom: 24px;
-
-  .report-title {
-    font-size: 24px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    color: #333;
-  }
-}
-
-.type-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 20px;
-  border-radius: 50px;
-  font-weight: 600;
-  font-size: 14px;
-
-  &.adventure {
-    background: linear-gradient(135deg, $adventure-primary 0%, darken($adventure-primary, 10%) 100%);
-    color: white;
-  }
-
-  &.challenge {
-    background: linear-gradient(135deg, $challenge-primary 0%, $challenge-secondary 100%);
-    color: white;
-  }
-
-  &.professional {
-    background: linear-gradient(135deg, $professional-primary 0%, lighten($professional-primary, 15%) 100%);
-    color: white;
-  }
-}
-
-.report-summary {
-  background: #f9f9f9;
-  border-radius: 16px;
-  padding: 24px;
-  margin-bottom: 20px;
-  text-align: center;
-
-  &.challenge {
-    background: rgba(255, 255, 255, 0.1);
-  }
-}
-
-.score-circle {
-  position: relative;
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 16px;
-
-  .score-ring {
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-  }
-
-  .ring-bg {
-    fill: none;
-    stroke: #E5E7EB;
-    stroke-width: 8;
-
-    .challenge & {
-      stroke: rgba(255, 255, 255, 0.2);
-    }
-  }
-
-  .ring-progress {
-    fill: none;
-    stroke-width: 8;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 1s ease;
-
-    .adventure & {
-      stroke: $adventure-primary;
-    }
-
-    .challenge & {
-      stroke: $challenge-secondary;
-    }
-
-    .professional & {
-      stroke: $professional-primary;
-    }
-  }
-}
-
-.score-content {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-
-  .score {
-    font-size: 32px;
-    font-weight: 800;
-    color: #333;
-
-    .challenge & {
-      color: white;
-    }
-  }
-
-  .label {
-    font-size: 12px;
-    color: #9ca3af;
-  }
-}
-
-.portrait {
-  font-size: 14px;
-  line-height: 1.6;
-  color: #666;
-  font-style: italic;
-}
-
-.report-content {
-  margin-top: 20px;
-
-  .content-section {
-    margin-bottom: 20px;
-
-    h3 {
-      font-size: 16px;
-      margin-bottom: 12px;
-      color: #333;
-    }
-
-    p {
-      font-size: 14px;
-      line-height: 1.8;
-      color: #555;
-    }
-
-    ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-
-      li {
-        font-size: 14px;
-        line-height: 1.8;
-        color: #555;
-        padding: 8px 0;
-        border-bottom: 1px solid #f0f0f0;
-
-        &:last-child {
-          border-bottom: none;
-        }
-
-        &::before {
-          content: '▸ ';
-          color: #667eea;
-        }
-      }
-    }
-  }
-}
-
-.report-actions {
-  margin-top: 24px;
-  display: flex;
-  justify-content: center;
 }
 
 .error-section {

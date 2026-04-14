@@ -3,6 +3,11 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import Report from './Report.vue'
 
+vi.mock('vue-router', () => ({
+  useRoute: vi.fn(() => ({ params: { id: 'test-assessment-id' }, query: {} })),
+  useRouter: vi.fn(() => ({ push: vi.fn() }))
+}))
+
 vi.mock('../services/api.service', () => ({
   assessmentService: {
     getAssessment: vi.fn()
@@ -58,6 +63,10 @@ describe('Report.vue', () => {
           },
           LoadingSpinner: {
             template: '<div class="loading-spinner" />'
+          },
+          ReportTabs: {
+            template: '<div class="report-tabs" />',
+            props: ['tabs', 'activeTab', 'theme']
           }
         },
         mocks: {

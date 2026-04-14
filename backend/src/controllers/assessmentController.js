@@ -783,6 +783,79 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       }
     }
 
+    // C-code combo logic: find sibling assessment from same user
+    if (authCode.version === 'C') {
+      response.isComboCode = true;
+
+      // Determine which version to look for as sibling
+      const currentVersion = assessment.version;
+      const isParent = currentVersion === 'parent';
+      const siblingVersions = isParent ? ['child', 'teen'] : ['parent'];
+
+      const sibling = await Assessment.findOne({
+        where: {
+          userId: assessment.userId,
+          version: { $or: siblingVersions },
+          isDeleted: 0,
+          score: { $ne: null },
+          id: { $ne: assessment.id }
+        },
+        order: [['created_at', 'DESC']]
+      });
+
+      if (sibling) {
+        response.siblingAssessmentId = sibling.id;
+        response.siblingVersion = sibling.version;
+        response.canViewCombo = true;
+
+        // Include sibling report data so frontend doesn't need another API call
+        // (getAssessment API only returns data for the assessment owner)
+        const siblingTypeNames = {
+          task_driven: sibling.version === 'child' ? '任务驱动型探险家' : 
+                       sibling.version === 'teen' ? '任务驱动型闯关者' : '监工型家长',
+          interest_driven: sibling.version === 'child' ? '兴趣驱动型探险家' :
+                           sibling.version === 'teen' ? '兴趣驱动型闯关者' : '悲情型家长',
+          value_driven: sibling.version === 'child' ? '价值驱动型探险家' :
+                        sibling.version === 'teen' ? '价值驱动型闯关者' : '教练支持型家长',
+          supervisor: '监工型家长',
+          emotional: '悲情型家长',
+          laissez_faire: '放任无力型家长',
+          coach: '教练支持型家长'
+        };
+        const siblingPortraits = {
+          task_driven: '你是稳妥靠谱的路线执行者，是探险队里最能守住计划、保障安全的核心成员！',
+          interest_driven: '你是充满好奇心的奇遇发现者，是探险队里总能找到新鲜事、带来惊喜的快乐源泉！',
+          value_driven: '你是善于钻研的岛屿研究者，是探险队里能解开谜题、发现规律的智慧核心！',
+          supervisor: '您是严于律己也严于要求孩子的监工型家长，关注结果和效率，善于设定规则和目标。',
+          emotional: '您是对孩子充满期望和付出的悲情型家长，习惯用情感和牺牲来激励孩子。',
+          coach: '您是善于引导和支持的教练支持型家长，关注孩子的内在动力，用引导代替控制。',
+          laissez_faire: '您是给孩子充分自由的放任无力型家长，对孩子的学习和成长基本放任自流。'
+        };
+        response.siblingReport = {
+          id: sibling.id,
+          version: sibling.version,
+          score: sibling.score,
+          typeResult: sibling.typeResult,
+          typeName: siblingTypeNames[sibling.typeResult] || sibling.typeResult,
+          portrait: siblingPortraits[sibling.typeResult] || '',
+          isAuthorized: true
+        };
+        if (sibling.reportContent) {
+          try {
+            response.siblingReport.reportContent = JSON.parse(sibling.reportContent);
+          } catch (e) {
+            response.siblingReport.reportContent = sibling.reportContent;
+          }
+        }
+      } else {
+        response.siblingAssessmentId = null;
+        response.siblingVersion = null;
+        response.canViewCombo = false;
+      }
+    } else {
+      response.isComboCode = false;
+    }
+
     console.log(`[getAssessmentByAuthCode] code=${code}, assessmentId=${assessment.id}, userId=${user.id}, originalUserId=${assessment.userId}, isReclaimed=${response.isReclaimed}`);
 
     res.json(formatResponse(0, 'success', response));

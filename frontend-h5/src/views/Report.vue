@@ -1,42 +1,53 @@
 <template>
-  <div class="report-page" :class="themeClass">
+  <div class="report-page" :class="isComboMode ? displayThemeClass : themeClass">
     <div class="report-container">
-      <!-- Header -->
-      <div class="report-header">
-        <h1 class="report-title">{{ titleText }}</h1>
-        <div class="type-badge" :class="themeClass">
-          <span class="badge-icon">{{ typeIcon }}</span>
-          <span class="badge-text">{{ mergedResult.typeName || '探索者' }}</span>
+      <!-- Header (hidden in combo tab) -->
+      <div v-if="!isComboMode || activeTab !== 'combo'" class="report-header">
+        <h1 class="report-title">{{ isComboMode ? (displayVersion === 'parent' ? '测评报告' : displayVersion === 'teen' ? '闯关报告' : '探险报告') : titleText }}</h1>
+        <div class="type-badge" :class="isComboMode ? displayThemeClass : themeClass">
+          <span class="badge-icon">{{ isComboMode ? (displayVersion === 'parent' ? '📊' : displayVersion === 'teen' ? '🏆' : '🧭') : typeIcon }}</span>
+          <span class="badge-text">{{ displayedData.typeName || '探索者' }}</span>
         </div>
       </div>
 
+      <!-- Combo Tab Navigation (C-code only) -->
+      <ReportTabs
+        v-if="isComboMode && tabItems.length > 0"
+        :tabs="tabItems"
+        :active-tab="activeTab"
+        :theme="activeTabTheme"
+        @update:activeTab="switchTab"
+      />
+
+      <!-- Report Content (hidden when combo tab is active in combo mode) -->
+      <template v-if="!isComboMode || activeTab !== 'combo'">
       <!-- Summary Section -->
-      <div class="report-summary" :class="themeClass">
-        <div class="score-circle" :class="themeClass">
+      <div class="report-summary" :class="isComboMode ? displayThemeClass : themeClass">
+        <div class="score-circle" :class="isComboMode ? displayThemeClass : themeClass">
           <svg class="score-ring" viewBox="0 0 100 100">
             <circle class="ring-bg" cx="50" cy="50" r="45" />
             <circle class="ring-progress" cx="50" cy="50" r="45" :style="ringStyle" />
           </svg>
            <div class="score-content">
-             <span class="score">{{ mergedResult.score || 0 }}</span>
+             <span class="score">{{ displayedData.score || 0 }}</span>
              <span class="label">总分</span>
            </div>
          </div>
          <div class="portrait-section">
-           <p class="portrait">{{ mergedResult.portrait || mergedResult.reportContent?.portrait || mergedResult.typeDescription || '暂无描述' }}</p>
+           <p class="portrait">{{ displayedData.portrait || displayedData.reportContent?.portrait || displayedData.typeDescription || '暂无描述' }}</p>
          </div>
-       </div>
+        </div>
   
-       <!-- Core Traits Section -->
-       <div class="report-section traits" :class="themeClass">
+        <!-- Core Traits Section -->
+        <div class="report-section traits" :class="isComboMode ? displayThemeClass : themeClass">
          <div class="section-header">
            <span class="section-icon">✨</span>
            <h2>{{ traitsTitle }}</h2>
          </div>
-         <div class="section-content" :class="{ blurred: !isAuthorized }">
-           <template v-if="isAuthorized">
-             <p>{{ mergedResult.traits || mergedResult.reportContent?.traits }}</p>
-           </template>
+          <div class="section-content" :class="{ blurred: !isAuthorized }">
+            <template v-if="isAuthorized">
+              <p>{{ displayedData.traits || displayedData.reportContent?.traits }}</p>
+            </template>
            <template v-else>
              <p class="placeholder-line"></p>
              <p class="placeholder-line"></p>
@@ -52,7 +63,7 @@
        </div>
 
       <!-- Advantages Section -->
-      <div class="report-section advantages" :class="themeClass">
+      <div class="report-section advantages" :class="isComboMode ? displayThemeClass : themeClass">
         <div class="section-header">
           <span class="section-icon">🌟</span>
           <h2>{{ advantagesTitle }}</h2>
@@ -77,7 +88,7 @@
       </div>
 
       <!-- Weaknesses Section -->
-      <div class="report-section weaknesses" :class="themeClass">
+      <div class="report-section weaknesses" :class="isComboMode ? displayThemeClass : themeClass">
         <div class="section-header">
           <span class="section-icon">🎯</span>
           <h2>{{ weaknessesTitle }}</h2>
@@ -101,8 +112,8 @@
         </div>
       </div>
 
-      <!-- Authorization Code Section (shown when not authorized) -->
-      <div v-if="!isAuthorized" class="auth-section" :class="themeClass">
+      <!-- Authorization Code Section (shown when not authorized, hidden in combo mode) -->
+      <div v-if="!isComboMode && !isAuthorized" class="auth-section" :class="themeClass">
         <div v-if="!showAuthSection" class="auth-collapsed" @click="toggleAuthSection">
           <div class="auth-icon">🔐</div>
           <div class="auth-text">
@@ -140,9 +151,64 @@
           </div>
         </div>
       </div>
+      </template><!-- end report content for current/sibling tab -->
 
-      <!-- Combo Report Section -->
-      <div v-if="showComboButton" class="combo-section" :class="themeClass">
+      <!-- Combo Inline Report (shown when combo tab is active in C-code mode) -->
+      <div v-if="isComboMode && activeTab === 'combo'" class="combo-inline-content">
+        <div v-if="loadingCombo" class="combo-loading">
+          <LoadingSpinner :theme="buttonTheme" size="md" />
+          <p>正在加载组合报告...</p>
+        </div>
+        <div v-else-if="comboData" class="combo-report-content" :class="themeClass">
+          <!-- Type Match Header -->
+          <div class="combo-header">
+            <div class="type-pair">
+              <div class="type-item" :class="childTheme">
+                <span class="type-icon">{{ childIcon }}</span>
+                <span class="type-label">{{ comboData.childType || '孩子类型' }}</span>
+              </div>
+              <div class="match-connector">×</div>
+              <div class="type-item" :class="parentTheme">
+                <span class="type-icon">{{ parentIcon }}</span>
+                <span class="type-label">{{ comboData.parentType || '家长类型' }}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Match Analysis -->
+          <div class="combo-analysis">
+            <h4 class="analysis-title">💡 匹配分析</h4>
+            <p class="analysis-text">{{ comboData.analysis || '暂无匹配分析' }}</p>
+          </div>
+
+          <!-- Education Suggestions -->
+          <div class="combo-suggestions">
+            <h4 class="suggestions-title">📚 给孩子的建议</h4>
+            <ul v-if="comboData.suggestions && comboData.suggestions.length > 0">
+              <li v-for="(suggestion, index) in comboData.suggestions" :key="index">
+                <span class="suggestion-number">{{ index + 1 }}</span>
+                <span>{{ suggestion }}</span>
+              </li>
+            </ul>
+            <p v-else class="empty-state">暂无教育建议</p>
+          </div>
+
+          <!-- Action Tips -->
+          <div class="combo-actions">
+            <h4 class="actions-title">🎯 给家长的建议</h4>
+            <ul v-if="comboData.actionTips && comboData.actionTips.length > 0">
+              <li v-for="(tip, index) in comboData.actionTips" :key="index">
+                <span class="tip-marker">✓</span>
+                <span>{{ tip }}</span>
+              </li>
+            </ul>
+            <p v-else class="empty-state">暂无行动指南</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combo Report Section (non-combo mode: show button to open modal) -->
+      <div v-if="!isComboMode && showComboButton" class="combo-section" :class="themeClass">
         <div class="combo-card" :class="themeClass">
           <div class="combo-icon">👨‍👩‍👧</div>
           <h3 class="combo-title">亲子组合报告</h3>
@@ -283,6 +349,7 @@ import { useAssessmentStore } from '../stores'
 import BaseButton from '../components/base/BaseButton.vue'
 import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
+import ReportTabs from '../components/base/ReportTabs.vue'
 import { generateShareImage, downloadImage, shareImage, canShare } from '../utils/share-canvas.js'
 
 const props = defineProps({
@@ -324,6 +391,12 @@ const authCode = ref('')
 const authLoading = ref(false)
 const authError = ref('')
 
+// Combo tab state (C-code mode)
+const isComboMode = computed(() => route.query?.combo === 'true')
+const activeTab = ref('current') // 'current' | 'sibling' | 'combo'
+const siblingResult = ref(null)
+const loadingSibling = ref(false)
+
 // Computed: Get version from props or route or API data
 const currentVersion = computed(() => {
   return props.version || mergedResult.value?.version || 'child'
@@ -340,7 +413,7 @@ const themeClass = computed(() => {
 })
 
 // Computed: Button theme
-const buttonTheme = computed(() => themeClass.value)
+const buttonTheme = computed(() => isComboMode.value ? displayThemeClass.value : themeClass.value)
 
 // Computed: Merged result data
 const mergedResult = computed(() => {
@@ -354,7 +427,7 @@ const titleText = computed(() => {
     'teen': '闯关报告',
     'parent': '测评报告'
   }
-  return titles[currentVersion.value] || '测评报告'
+  return titles[displayVersion.value] || '测评报告'
 })
 
 // Computed: Type icon based on version
@@ -364,7 +437,7 @@ const typeIcon = computed(() => {
     'teen': '🏆',
     'parent': '📊'
   }
-  return icons[currentVersion.value] || '✨'
+  return icons[displayVersion.value] || '✨'
 })
 
 // Computed: Section titles based on version
@@ -374,7 +447,7 @@ const traitsTitle = computed(() => {
     'teen': '核心特质',
     'parent': '核心特质'
   }
-  return titles[currentVersion.value] || '核心特质'
+  return titles[displayVersion.value] || '核心特质'
 })
 
 const advantagesTitle = computed(() => {
@@ -383,7 +456,7 @@ const advantagesTitle = computed(() => {
     'teen': '优势天赋',
     'parent': '教育优势'
   }
-  return titles[currentVersion.value] || '优势天赋'
+  return titles[displayVersion.value] || '优势天赋'
 })
 
 const weaknessesTitle = computed(() => {
@@ -392,16 +465,17 @@ const weaknessesTitle = computed(() => {
     'teen': '进阶空间',
     'parent': '提升建议'
   }
-  return titles[currentVersion.value] || '成长空间'
+  return titles[displayVersion.value] || '成长空间'
 })
 
 // Computed: Advantages list
 const advantagesList = computed(() => {
-  if (mergedResult.value.advantages && Array.isArray(mergedResult.value.advantages)) {
-    return mergedResult.value.advantages
+  const data = displayedData.value
+  if (data.advantages && Array.isArray(data.advantages)) {
+    return data.advantages
   }
-  if (mergedResult.value.reportContent?.advantages && Array.isArray(mergedResult.value.reportContent.advantages)) {
-    return mergedResult.value.reportContent.advantages
+  if (data.reportContent?.advantages && Array.isArray(data.reportContent.advantages)) {
+    return data.reportContent.advantages
   }
   return []
 })
@@ -410,20 +484,74 @@ const hasAdvantages = computed(() => advantagesList.value.length > 0)
 
 // Computed: Weaknesses list
 const weaknessesList = computed(() => {
-  if (mergedResult.value.weaknesses && Array.isArray(mergedResult.value.weaknesses)) {
-    return mergedResult.value.weaknesses
+  const data = displayedData.value
+  if (data.weaknesses && Array.isArray(data.weaknesses)) {
+    return data.weaknesses
   }
-  if (mergedResult.value.reportContent?.weaknesses && Array.isArray(mergedResult.value.reportContent.weaknesses)) {
-    return mergedResult.value.reportContent.weaknesses
+  if (data.reportContent?.weaknesses && Array.isArray(data.reportContent.weaknesses)) {
+    return data.reportContent.weaknesses
   }
   return []
 })
 
 const hasWeaknesses = computed(() => weaknessesList.value.length > 0)
 
+// Computed: Tab items for C-code mode
+const tabItems = computed(() => {
+  if (!isComboMode.value) return []
+  const tabs = [
+    { key: 'current', label: currentVersion.value === 'parent' ? '家长报告' : '孩子报告', icon: typeIcon.value }
+  ]
+  if (siblingResult.value) {
+    const sibIcon = siblingResult.value.version === 'parent' ? '📊' : (siblingResult.value.version === 'teen' ? '🏆' : '🧭')
+    tabs.push({ key: 'sibling', label: siblingResult.value.version === 'parent' ? '家长报告' : '孩子报告', icon: sibIcon })
+    tabs.push({ key: 'combo', label: '亲子组合', icon: '👨‍👩‍👧' })
+  } else {
+    tabs.push({ key: 'sibling', label: '家长报告', icon: '📊', disabled: true })
+    tabs.push({ key: 'combo', label: '亲子组合', icon: '👨‍👩‍👧', disabled: true })
+  }
+  return tabs
+})
+
+// Computed: Active tab theme for ReportTabs
+const activeTabTheme = computed(() => {
+  if (activeTab.value === 'combo') return 'combo'
+  return themeClass.value
+})
+
+// Computed: Display result based on active tab
+const displayResult = computed(() => {
+  if (activeTab.value === 'sibling' && siblingResult.value) {
+    return siblingResult.value
+  }
+  return mergedResult.value
+})
+
+// Computed: Display version based on active tab
+const displayVersion = computed(() => {
+  if (activeTab.value === 'sibling' && siblingResult.value) {
+    return siblingResult.value.version || 'child'
+  }
+  return currentVersion.value
+})
+
+// Computed: Display theme based on active tab
+const displayThemeClass = computed(() => {
+  const mapping = { 'child': 'adventure', 'teen': 'challenge', 'parent': 'professional' }
+  return mapping[displayVersion.value] || 'adventure'
+})
+
+// Computed: The result data to display based on active tab
+const displayedData = computed(() => {
+  if (isComboMode.value && activeTab.value === 'sibling' && siblingResult.value) {
+    return siblingResult.value
+  }
+  return mergedResult.value
+})
+
 // Computed: Score ring style
 const ringStyle = computed(() => {
-  const score = mergedResult.value.score || 0
+  const score = displayedData.value.score || 0
   const maxScore = 100
   const circumference = 2 * Math.PI * 45
   const offset = circumference - (score / maxScore) * circumference
@@ -445,7 +573,9 @@ const childTheme = computed(() => {
   if (currentVersion.value === 'child' || currentVersion.value === 'teen') {
     return themeClass.value
   }
-  return siblingAssessment.value?.version === 'child' ? 'adventure' : 'challenge'
+  // In C-code mode, use siblingResult; otherwise use siblingAssessment from store
+  const sibVersion = siblingResult.value?.version || siblingAssessment.value?.version
+  return sibVersion === 'child' ? 'adventure' : 'challenge'
 })
 
 // Computed: Parent theme for combo report
@@ -473,14 +603,44 @@ const fetchReport = async () => {
   
   loading.value = true
   try {
+    // Check sessionStorage first (data from auth code lookup flow)
+    const cached = sessionStorage.getItem(`report-${props.assessmentId}`)
+    if (cached) {
+      const data = JSON.parse(cached)
+      localResult.value = data
+      isAuthorized.value = data.isAuthorized || false
+      canViewCombo.value = data.canViewCombo || false
+      sessionStorage.removeItem(`report-${props.assessmentId}`)
+      
+      // Combo mode: auto-fetch sibling and set isAuthorized
+      if (isComboMode.value) {
+        isAuthorized.value = true
+        if (route.query?.siblingId) {
+          await fetchSiblingReport()
+          await handleViewCombo()
+        }
+      } else if (localResult.value.isAuthorized) {
+        await checkSiblingAssessment()
+      }
+      return
+    }
+
     const response = await assessmentService.getAssessment(props.assessmentId)
     if (response.data && response.data.data) {
       localResult.value = response.data.data
       isAuthorized.value = response.data.data.isAuthorized || false
       canViewCombo.value = response.data.data.canViewCombo || false
       
-      // Check for sibling assessment if authorized
-      if (localResult.value.isAuthorized) {
+      // Combo mode: auto-fetch sibling and set isAuthorized
+      if (isComboMode.value) {
+        isAuthorized.value = true
+        if (route.query?.siblingId) {
+          await fetchSiblingReport()
+          // Auto-load combo data
+          await handleViewCombo()
+        }
+      } else if (localResult.value.isAuthorized) {
+        // Normal flow: check for sibling assessment
         await checkSiblingAssessment()
       }
     }
@@ -548,7 +708,10 @@ const handleAuthSubmit = async () => {
 
 const handleViewCombo = async () => {
   loadingCombo.value = true
-  showComboModal.value = true
+  // Only show modal in normal flow, not in C-code tab mode (uses inline display)
+  if (!isComboMode.value) {
+    showComboModal.value = true
+  }
   
   try {
     // Fetch combo report data from API
@@ -577,8 +740,32 @@ const handleViewCombo = async () => {
     }
   } catch (error) {
     console.error('Failed to get combo report:', error)
-    // Generate fallback combo data from sibling assessment
-    comboData.value = generateFallbackComboData()
+    // In C-code mode, build comboData from local data (mergedResult + siblingResult)
+    if (isComboMode.value && siblingResult.value) {
+      const currentType = mergedResult.value.typeName || '未知类型'
+      const sibType = siblingResult.value.typeName || '未知类型'
+      const isParentView = currentVersion.value === 'parent'
+      comboData.value = {
+        childType: isParentView ? sibType : currentType,
+        parentType: isParentView ? currentType : sibType,
+        analysis: `您当前查看的是${currentType}与${sibType}的组合分析报告。\n\n建议家长根据孩子的动力类型特点，调整自己的教育方式，建立更好的亲子沟通模式。`,
+        suggestions: [
+          '了解孩子的动力来源，针对性激发学习兴趣',
+          '建立良好的亲子沟通渠道，定期交流想法',
+          '根据孩子的特点调整教育期望，避免过度压力',
+          '创造支持性的家庭环境，让孩子敢于尝试'
+        ],
+        actionTips: [
+          '每天留出15分钟与孩子进行深度交流',
+          '关注孩子的情绪变化，及时给予支持',
+          '与孩子一起制定合理的学习目标',
+          '用鼓励代替批评，建立孩子的自信心'
+        ]
+      }
+    } else {
+      // Normal flow fallback
+      comboData.value = generateFallbackComboData()
+    }
   } finally {
     loadingCombo.value = false
   }
@@ -586,7 +773,7 @@ const handleViewCombo = async () => {
 
 const generateFallbackComboData = () => {
   const currentType = mergedResult.value.typeName || '未知类型'
-  const siblingType = siblingAssessment.value?.typeName || '未知类型'
+  const siblingType = siblingResult.value?.typeName || siblingAssessment.value?.typeName || '未知类型'
   const isParentView = currentVersion.value === 'parent'
   
   return {
@@ -658,6 +845,40 @@ const shareNative = async () => {
 
 const handleBack = () => {
   router.push('/')
+}
+
+// Combo tab: switch active tab
+const switchTab = async (tab) => {
+  activeTab.value = tab
+  if (tab === 'sibling' && !siblingResult.value) {
+    await fetchSiblingReport()
+  }
+  if (tab === 'combo' && !comboData.value) {
+    await handleViewCombo()
+  }
+}
+
+// Fetch sibling report for C-code Tab display
+const fetchSiblingReport = async () => {
+  const sibId = route.query?.siblingId
+  if (!sibId) return
+  loadingSibling.value = true
+  try {
+    const cached = sessionStorage.getItem(`report-${sibId}`)
+    if (cached) {
+      siblingResult.value = JSON.parse(cached)
+      sessionStorage.removeItem(`report-${sibId}`)
+      return
+    }
+    const response = await assessmentService.getAssessment(sibId)
+    if (response.data && response.data.data) {
+      siblingResult.value = response.data.data
+    }
+  } catch (error) {
+    console.error('Failed to fetch sibling report:', error)
+  } finally {
+    loadingSibling.value = false
+  }
 }
 
 // Lifecycle
@@ -1511,6 +1732,11 @@ $professional-text: #1E293B;
       }
     }
   }
+}
+
+// Combo Inline Content (C-code tab display)
+.combo-inline-content {
+  animation: slideUp 0.5s ease;
 }
 
 .combo-loading {
