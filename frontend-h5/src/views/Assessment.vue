@@ -43,6 +43,7 @@
         class="btn-next"
         :disabled="!answers[currentQuestion?.questionNo]"
         @click="nextOrSubmit"
+        @touchend="handleSubmitTouch"
       >
         {{ isLast ? '完成测评' : '下一题' }}
       </button>
@@ -104,9 +105,12 @@ const selectOption = (label) => {
   if (!isLast.value) {
     autoAdvancing.value = true
     setTimeout(() => {
-      store.nextQuestion()
-      saveProgress(version.value, store.answers, store.currentQuestionIndex)
-      autoAdvancing.value = false
+      try {
+        store.nextQuestion()
+        saveProgress(version.value, store.answers, store.currentQuestionIndex)
+      } finally {
+        autoAdvancing.value = false
+      }
     }, 300)
   }
 }
@@ -116,12 +120,17 @@ const prevQuestion = () => {
 }
 
 const nextOrSubmit = async () => {
-  if (autoAdvancing.value) return
   if (isLast.value) {
     await submitAssessment()
   } else {
     store.nextQuestion()
   }
+}
+
+// Mobile fallback: handle touchend on submit button to bypass Android Edge click bugs
+const handleSubmitTouch = (e) => {
+  e.preventDefault()
+  nextOrSubmit()
 }
 
 const submitAssessment = async () => {
@@ -247,7 +256,7 @@ const goBack = () => {
       border-radius: 12px;
       border: 2px solid transparent;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
       box-shadow: 0 2px 8px rgba(0,0,0,0.05);
       touch-action: manipulation;
 
@@ -297,7 +306,7 @@ const goBack = () => {
     border-radius: 8px;
     font-size: 16px;
     cursor: pointer;
-    transition: all 0.2s;
+    transition: background-color 0.2s, box-shadow 0.2s;
     border: none;
 
     &.btn-prev {
@@ -313,6 +322,7 @@ const goBack = () => {
       &:disabled {
         background: #ccc;
         cursor: not-allowed;
+        pointer-events: none;
       }
     }
   }
