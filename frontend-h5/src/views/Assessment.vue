@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAssessmentStore } from '../stores'
 import { saveProgress, loadProgress, clearProgress } from '../utils/storage'
@@ -79,7 +79,16 @@ const submitting = ref(false)
 const autoAdvancing = ref(false)
 const errorMessage = ref('')
 
+// Reset and re-fetch when version changes (handles navigation between child/teen/parent)
+watch(version, async (newVersion) => {
+  if (newVersion) {
+    store.resetAssessment()
+    await store.fetchQuestions(newVersion)
+  }
+}, { immediate: false })
+
 onMounted(async () => {
+  store.resetAssessment()  // Ensure clean state on mount
   await store.fetchQuestions(version.value)
 
   const saved = loadProgress()

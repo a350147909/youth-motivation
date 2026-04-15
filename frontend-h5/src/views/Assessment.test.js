@@ -8,6 +8,7 @@ const mockNextQuestion = vi.fn()
 const mockPrevQuestion = vi.fn()
 const mockFetchQuestions = vi.fn()
 const mockSubmitAssessment = vi.fn()
+const mockResetAssessment = vi.fn()
 
 const mockQuestions = [
   {
@@ -49,7 +50,8 @@ vi.mock('../stores', () => ({
     nextQuestion: mockNextQuestion,
     prevQuestion: mockPrevQuestion,
     fetchQuestions: mockFetchQuestions,
-    submitAssessment: mockSubmitAssessment
+    submitAssessment: mockSubmitAssessment,
+    resetAssessment: mockResetAssessment
   }))
 }))
 
