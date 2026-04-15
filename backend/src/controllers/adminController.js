@@ -302,11 +302,13 @@ exports.getAssessments = async (req, res) => {
       where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] };
     }
 
-    let authCodeWhere = null;
     if (keyword) {
-      authCodeWhere = {
-        code: { [Op.like]: `%${keyword}%` }
-      };
+      where[Op.or] = [
+        { userId: { [Op.like]: `%${keyword}%` } },
+        { id: { [Op.like]: `%${keyword}%` } },
+        { '$user.visitor_id$': { [Op.like]: `%${keyword}%` } },
+        { '$authCode.code$': { [Op.like]: `%${keyword}%` } }
+      ];
     }
 
     const { count, rows } = await Assessment.findAndCountAll({
@@ -314,9 +316,10 @@ exports.getAssessments = async (req, res) => {
       limit: parseInt(pageSize),
       offset: (parseInt(page) - 1) * parseInt(pageSize),
       order: [[col('Assessment.created_at'), 'DESC']],
+      subQuery: false,
       include: [
         { model: User, as: 'user', required: false },
-        { model: AuthCode, as: 'authCode', required: !!authCodeWhere, where: authCodeWhere }
+        { model: AuthCode, as: 'authCode', required: false }
       ]
     });
 

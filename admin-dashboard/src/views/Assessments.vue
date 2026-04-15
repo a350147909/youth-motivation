@@ -11,9 +11,9 @@
       <el-form :inline="true" :model="filters" class="filter-form">
         <el-form-item label="版本">
           <el-select v-model="filters.version" placeholder="选择版本" clearable @change="handleFilterChange">
-            <el-option label="儿童版" value="E" />
-            <el-option label="青少年版" value="T" />
-            <el-option label="家长版" value="P" />
+            <el-option label="儿童版" value="child" />
+            <el-option label="青少年版" value="teen" />
+            <el-option label="家长版" value="parent" />
           </el-select>
         </el-form-item>
         <el-form-item label="类型">
