@@ -117,10 +117,10 @@
         </el-form-item>
         <el-form-item label="版本">
           <el-select v-model="form.version" placeholder="选择版本">
-            <el-option label="儿童版(E)" value="E" />
-            <el-option label="青少年版(T)" value="T" />
-            <el-option label="家长版(P)" value="P" />
-            <el-option label="组合版(C)" value="C" />
+            <el-option label="儿童版" value="E" />
+            <el-option label="青少年版" value="T" />
+            <el-option label="家长版" value="P" />
+            <el-option label="组合版" value="C" />
           </el-select>
         </el-form-item>
       </el-form>
