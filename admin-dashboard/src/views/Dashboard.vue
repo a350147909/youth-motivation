@@ -58,10 +58,10 @@
           </template>
           <el-table :data="trendsData" style="width: 100%">
             <el-table-column prop="date" label="日期" width="120" />
-            <el-table-column prop="E" label="E码" />
-            <el-table-column prop="T" label="T码" />
-            <el-table-column prop="P" label="P码" />
-            <el-table-column prop="C" label="C码" />
+            <el-table-column prop="E" label="儿童版" />
+            <el-table-column prop="T" label="青少年版" />
+            <el-table-column prop="P" label="家长版" />
+            <el-table-column prop="C" label="组合版" />
             <el-table-column prop="comboReport" label="组合报告" />
             <el-table-column prop="total" label="总计" />
           </el-table>
