@@ -18,15 +18,6 @@
             @clear="handleFilterChange"
           />
         </el-form-item>
-        <el-form-item label="版本">
-          <el-select v-model="filters.version" placeholder="选择版本" clearable style="width: 120px" @change="handleFilterChange">
-            <el-option label="全部" value="" />
-            <el-option label="儿童版" value="E" />
-            <el-option label="青少年版" value="T" />
-            <el-option label="家长版" value="P" />
-            <el-option label="组合版" value="C" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="日期范围">
           <el-date-picker
             v-model="filters.dateRange"
@@ -129,7 +120,6 @@ const pagination = reactive({
 
 const filters = reactive({
   keyword: '',
-  version: '',
   dateRange: null
 })
 
@@ -151,8 +141,7 @@ async function fetchUsers() {
     const params = {
       page: pagination.page,
       pageSize: pagination.pageSize,
-      keyword: filters.keyword || undefined,
-      version: filters.version || undefined
+      keyword: filters.keyword || undefined
     }
     
     if (filters.dateRange && filters.dateRange.length === 2) {
@@ -177,7 +166,6 @@ function handleFilterChange() {
 
 function handleResetFilters() {
   filters.keyword = ''
-  filters.version = ''
   filters.dateRange = null
   handleFilterChange()
 }
