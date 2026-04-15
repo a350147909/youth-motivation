@@ -39,7 +39,7 @@ CREATE TABLE assessments (
     score INT UNSIGNED COMMENT '总分',
     type_result VARCHAR(50) COMMENT '类型结果：task_driven/interest_driven/value_driven',
     auth_code_id BIGINT UNSIGNED COMMENT '绑定的授权码ID',
-    report_content LONGTEXT COMMENT '报告内容快照（HTML/JSON）',
+    report_content LONGTEXT COMMENT '报告内容快照（HTML/JSON），读取时动态生成最新内容',
     is_deleted TINYINT(1) DEFAULT 0 COMMENT '逻辑删除标记',
     combo_child_id BIGINT UNSIGNED NULL COMMENT '组合报告-儿童/青少年版测评ID',
     combo_parent_id BIGINT UNSIGNED NULL COMMENT '组合报告-家长版测评ID',
