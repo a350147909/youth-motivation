@@ -17,12 +17,29 @@ api.interceptors.request.use(config => {
   return config
 })
 
-// Response interceptor - error handling
+// Response interceptor - error handling + 401 token refresh
 api.interceptors.response.use(
   response => response,
-  error => {
+  async (error) => {
     const { response } = error
     if (response) {
+      if (response.status === 401 && !error.config._retry) {
+        error.config._retry = true
+        try {
+          const visitorId = localStorage.getItem('visitorId')
+          if (visitorId) {
+            const res = await api.post('/auth/device', { visitorId })
+            if (res.data?.data?.visitorToken) {
+              localStorage.setItem('visitorToken', res.data.data.visitorToken)
+              error.config.headers.Authorization = `Bearer ${res.data.data.visitorToken}`
+              return api(error.config)
+            }
+          }
+        } catch (refreshError) {
+          window.location.href = '/'
+          return Promise.reject(refreshError)
+        }
+      }
       const errorMessages = {
         400: '请求参数错误',
         401: '未授权，请重新认证',

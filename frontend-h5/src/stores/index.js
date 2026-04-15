@@ -128,6 +128,10 @@ export const useAssessmentStore = defineStore('assessment', {
         console.error('Failed to get combo report:', error)
         throw error
       }
+    },
+
+    clearAssessmentResult() {
+      this.assessmentResult = null
     }
   }
 })

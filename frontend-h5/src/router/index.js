@@ -43,7 +43,22 @@ const routes = [
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    return { top: 0 }
+  }
+})
+
+router.beforeEach((to, from, next) => {
+  const authRoutes = ['/history', '/auth-code']
+  if (authRoutes.some(r => to.path.startsWith(r))) {
+    const token = localStorage.getItem('visitorToken')
+    if (!token) {
+      return next('/')
+    }
+  }
+  next()
 })
 
 export default router
