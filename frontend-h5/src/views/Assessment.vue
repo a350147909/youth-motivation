@@ -136,7 +136,7 @@ const submitAssessment = async () => {
   try {
     const result = await store.submitAssessment()
     clearProgress()
-    router.push(`/report/${result.assessmentId}`).catch(() => {
+    router.push({ path: `/report/${result.assessmentId}`, query: route.query }).catch(() => {
       errorMessage.value = '提交失败，请重试'
     })
   } catch (error) {
