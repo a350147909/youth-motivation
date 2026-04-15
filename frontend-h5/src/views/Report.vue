@@ -635,8 +635,14 @@ const missingVersionInfo = computed(() => {
 })
 
 // Computed: Whether to show combo guidance card (C-code with incomplete sibling)
+// Show guidance when current is authorized but sibling is NOT (not done or not unlocked)
 const showComboGuidance = computed(() => {
-  return isComboMode.value && !siblingResult.value && isAuthorized.value
+  if (!isComboMode.value) return false
+  if (!isAuthorized.value) return false  // Current not authorized yet
+  // Show combo when both are done and authorized
+  if (siblingResult.value && siblingResult.value.isAuthorized) return false
+  // Show guidance when sibling is missing or not authorized
+  return true
 })
 
 // Computed: Child theme for combo report
