@@ -391,6 +391,10 @@ describe('submitAssessment', () => {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 describe('getAssessment', () => {
+  beforeEach(() => {
+    generateReport.mockReturnValue({ typeName: '任务驱动型探险家', score: 20, version: '儿童版', traits: 'traits text', advantages: [], weaknesses: [] });
+  });
+
   it('should return assessment with auth code (authorized)', async () => {
     const assessment = {
       id: 1,
@@ -413,7 +417,7 @@ describe('getAssessment', () => {
         code: 0,
         data: expect.objectContaining({
           isAuthorized: true,
-          reportContent: 'full report'
+          reportContent: { typeName: '任务驱动型探险家', score: 20, version: '儿童版', traits: 'traits text', advantages: [], weaknesses: [] }
         })
       })
     );
@@ -1452,6 +1456,7 @@ describe('assessmentController - branch coverage', () => {
       isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
+    generateReport.mockReturnValue({ typeName: '任务驱动型探险家', score: 20, version: '儿童版', traits: 'traits text', advantages: [], weaknesses: [] });
 
     const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
@@ -1460,7 +1465,7 @@ describe('assessmentController - branch coverage', () => {
 
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.data.isAuthorized).toBe(true);
-    expect(callArgs.data.reportContent).toBe('report content');
+    expect(callArgs.data.reportContent).toEqual({ typeName: '任务驱动型探险家', score: 20, version: '儿童版', traits: 'traits text', advantages: [], weaknesses: [] });
   });
 
   it('canUnlockCombo: parent version should target child/teen versions', async () => {

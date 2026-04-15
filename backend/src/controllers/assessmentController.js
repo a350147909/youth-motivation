@@ -222,14 +222,11 @@ exports.getAssessment = async (req, res) => {
     };
 
     if (isAuthorized) {
-      if (assessment.reportContent) {
-        try {
-          response.reportContent = JSON.parse(assessment.reportContent);
-        } catch (e) {
-          console.error('Failed to parse reportContent:', e);
-          response.reportContent = assessment.reportContent;
-        }
-      }
+      // 动态生成报告，确保模板更新后用户能看到最新内容
+      response.reportContent = generateReport(assessment.version, {
+        type: assessment.typeResult,
+        score: assessment.score
+      });
     }
 
     res.json(formatResponse(0, 'success', response));
@@ -821,13 +818,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       isReclaimed: assessment.userId !== user.id
     };
 
-    if (assessment.reportContent) {
-      try {
-        response.reportContent = JSON.parse(assessment.reportContent);
-      } catch (e) {
-        response.reportContent = assessment.reportContent;
-      }
-    }
+    response.reportContent = generateReport(assessment.version, { type: assessment.typeResult, score: assessment.score });
 
 // C-code combo logic: find sibling assessment from same user
     if (authCode.version === 'C') {
@@ -887,13 +878,8 @@ exports.getAssessmentByAuthCode = async (req, res) => {
           portrait: siblingPortraits[sibling.typeResult] || '',
           isAuthorized: siblingAuthorized
         };
-        // Only include report content when the sibling is authorized AND this is not a reclaimed access
-        if (siblingAuthorized && !response.isReclaimed && sibling.reportContent) {
-          try {
-            response.siblingReport.reportContent = JSON.parse(sibling.reportContent);
-          } catch (e) {
-            response.siblingReport.reportContent = sibling.reportContent;
-          }
+        if (siblingAuthorized && !response.isReclaimed) {
+          response.siblingReport.reportContent = generateReport(sibling.version, { type: sibling.typeResult, score: sibling.score });
         }
       } else {
         response.siblingAssessmentId = null;
