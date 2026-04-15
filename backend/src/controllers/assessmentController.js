@@ -1,5 +1,6 @@
 const { validationResult } = require('express-validator');
 const { User, AuthCode, Assessment, Question } = require('../models');
+const models = require('../models');
 const { col, Op } = require('sequelize');
 const { 
   calculateChildResult, 
@@ -11,6 +12,10 @@ const {
 } = require('../utils/helpers');
 
 const versionNames = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' };
+
+function txUpdate(instance, data, t) {
+  return t ? instance.update(data, { transaction: t }) : instance.update(data);
+}
 
 // 设备认证
 exports.deviceAuth = async (req, res) => {
@@ -236,9 +241,13 @@ exports.getAssessment = async (req, res) => {
 
 // 验证授权码
 exports.validateAuthCode = async (req, res) => {
+  const sequelizeInstance = models.sequelize;
+  const useTransaction = sequelizeInstance && typeof sequelizeInstance.transaction === 'function';
+  const t = useTransaction ? await sequelizeInstance.transaction() : null;
   try {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+      if (t) await t.rollback();
       return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }));
     }
 
@@ -247,33 +256,40 @@ exports.validateAuthCode = async (req, res) => {
     const user = req.user;
 
     if (!code || code.length < 8 || code.length > 16) {
+      if (t) await t.rollback();
       return res.status(400).json(formatResponse(400, '授权码格式不正确', { error: 'AUTH_CODE_INVALID' }));
     }
 
-    const authCode = await AuthCode.findOne({ where: { code } });
+    const findOpt = { where: { code } };
+    if (t) { findOpt.transaction = t; findOpt.lock = true; }
+    const authCode = await AuthCode.findOne(findOpt);
 
     if (!authCode) {
+      if (t) await t.rollback();
       return res.status(404).json(formatResponse(404, '授权码无效，请检查输入', { error: 'AUTH_CODE_NOT_FOUND' }));
     }
 
-    const assessment = await Assessment.findOne({
-      where: { id: assessmentId, userId: user.id }
-    });
+    const assessOpt = { where: { id: assessmentId, userId: user.id } };
+    if (t) assessOpt.transaction = t;
+    const assessment = await Assessment.findOne(assessOpt);
 
     if (!assessment) {
+      if (t) await t.rollback();
       return res.status(404).json(formatResponse(404, '测评记录不存在'));
     }
 
     const versionMap = { child: 'E', teen: 'T', parent: 'P' };
     
     if (authCode.version === 'C') {
-      return await handleCCodeValidation(authCode, assessment, user, versionMap, res);
+      return await handleCCodeValidation(authCode, assessment, user, versionMap, res, t);
     }
     
     if (authCode.status === 'used') {
       if (authCode.assessmentId !== parseInt(assessmentId)) {
+        if (t) await t.rollback();
         return res.status(409).json(formatResponse(409, '该授权码已被使用，请重新输入', { error: 'AUTH_CODE_USED' }));
       }
+      if (t) await t.commit();
       return res.json(formatResponse(0, 'success', {
         valid: true,
         version: authCode.version,
@@ -283,17 +299,19 @@ exports.validateAuthCode = async (req, res) => {
     }
 
     if (authCode.version !== versionMap[assessment.version]) {
+      if (t) await t.rollback();
       return res.status(400).json(formatResponse(400, '该授权码不适用于当前测评版本', { error: 'AUTH_CODE_VERSION_MISMATCH' }));
     }
 
-    await authCode.update({
+    await txUpdate(authCode, {
       status: 'used',
       assessmentId: assessment.id,
       usedAt: new Date()
-    });
+    }, t);
 
-    await assessment.update({ authCodeId: authCode.id });
+    await txUpdate(assessment, { authCodeId: authCode.id }, t);
 
+    if (t) await t.commit();
     res.json(formatResponse(0, 'success', {
       valid: true,
       version: authCode.version,
@@ -301,17 +319,19 @@ exports.validateAuthCode = async (req, res) => {
       canViewCombo: false
     }));
   } catch (error) {
+    try { if (t) await t.rollback(); } catch (e) {}
     console.error('Validate auth code error:', error);
     res.status(500).json(formatResponse(500, '服务器内部错误'));
   }
 };
 
-async function handleCCodeValidation(authCode, assessment, user, versionMap, res) {
+async function handleCCodeValidation(authCode, assessment, user, versionMap, res, t) {
   const now = new Date();
   const isChildOrTeen = ['child', 'teen'].includes(assessment.version);
   
   if (authCode.status === 'unused') {
     if (!versionMap[assessment.version]) {
+      if (t) await t.rollback();
       return res.status(400).json(formatResponse(400, '无效的测评版本', { error: 'INVALID_VERSION' }));
     }
     
@@ -327,12 +347,11 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
       updateData.parentUsedAt = now;
     }
     
-    await authCode.update(updateData);
+    await txUpdate(authCode, updateData, t);
 
-    await assessment.update({ authCodeId: authCode.id });
+    await txUpdate(assessment, { authCodeId: authCode.id }, t);
 
-    console.log(`[C-Code] 首次使用绑定: code=${authCode.code}, assessmentId=${assessment.id}, version=${assessment.version}`);
-
+    if (t) await t.commit();
     return res.json(formatResponse(0, 'success', {
       valid: true,
       version: 'C',
@@ -346,6 +365,7 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
     if (authCode.assessmentId === assessment.id) {
       const comboStatus = await checkComboUnlockStatus(assessment, user);
       
+      if (t) await t.commit();
       return res.json(formatResponse(0, 'success', {
         valid: true,
         version: 'C',
@@ -356,9 +376,12 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
       }));
     }
     
-    const originalAssessment = await Assessment.findByPk(authCode.assessmentId);
+    const originalAssessment = t
+      ? await Assessment.findByPk(authCode.assessmentId, { transaction: t })
+      : await Assessment.findByPk(authCode.assessmentId);
     
     if (!originalAssessment) {
+      if (t) await t.rollback();
       return res.status(404).json(formatResponse(404, '授权码绑定的测评记录不存在'));
     }
     
@@ -371,18 +394,21 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
                                     (currentIsParent && originalIsChildOrTeen);
     
     if (!isComplementaryVersion) {
+      if (t) await t.rollback();
       return res.status(400).json(formatResponse(400, '该C码已用于同版本测评，无法重复使用', { error: 'C_CODE_SAME_VERSION' }));
     }
     
     if (!originalAssessment.score || !originalAssessment.typeResult) {
+      if (t) await t.rollback();
       return res.status(400).json(formatResponse(400, '请先完成另一版本的测评', { error: 'SIBLING_NOT_COMPLETED' }));
     }
     
     if (!assessment.score || !assessment.typeResult) {
+      if (t) await t.rollback();
       return res.status(400).json(formatResponse(400, '请先完成当前测评', { error: 'ASSESSMENT_NOT_COMPLETED' }));
     }
     
-    await assessment.update({ authCodeId: authCode.id });
+    await txUpdate(assessment, { authCodeId: authCode.id }, t);
     
     const updateData = {};
     if (isChildOrTeen) {
@@ -390,12 +416,11 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
     } else {
       updateData.parentUsedAt = now;
     }
-    await authCode.update(updateData);
+    await txUpdate(authCode, updateData, t);
     
-    const comboResult = await generateComboReportPair(originalAssessment, assessment);
-    
-    console.log(`[C-Code] 解锁组合报告: code=${authCode.code}, originalId=${originalAssessment.id}, currentId=${assessment.id}`);
+    const comboResult = await generateComboReportPair(originalAssessment, assessment, t);
 
+    if (t) await t.commit();
     return res.json(formatResponse(0, 'success', {
       valid: true,
       version: 'C',
@@ -406,6 +431,7 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
     }));
   }
 
+  if (t) await t.rollback();
   return res.status(400).json(formatResponse(400, '授权码状态异常', { error: 'AUTH_CODE_INVALID_STATUS' }));
 }
 
@@ -452,7 +478,7 @@ async function checkComboUnlockStatus(assessment, user) {
   return result;
 }
 
-async function generateComboReportPair(assessment1, assessment2) {
+async function generateComboReportPair(assessment1, assessment2, t) {
   const { Assessment } = require('../models');
   const { generateReport } = require('../utils/helpers');
   
@@ -468,17 +494,17 @@ async function generateComboReportPair(assessment1, assessment2) {
   
   const comboReportContent = generateComboReport(childAssessment, parentAssessment);
   
-  await assessment1.update({
+  await txUpdate(assessment1, {
     comboChildId: childAssessment.id,
     comboParentId: parentAssessment.id,
     hasComboReport: true
-  });
+  }, t);
   
-  await assessment2.update({
+  await txUpdate(assessment2, {
     comboChildId: childAssessment.id,
     comboParentId: parentAssessment.id,
     hasComboReport: true
-  });
+  }, t);
   
   return {
     childAssessmentId: childAssessment.id,
@@ -648,8 +674,6 @@ exports.getSiblingAssessment = async (req, res) => {
       createdAt: siblingAssessment.createdAt
     };
 
-    console.log(`[SiblingAssessment] assessmentId=${id}, currentVersion=${currentAssessment.version}, siblingId=${siblingAssessment.id}, siblingVersion=${siblingAssessment.version}`);
-
     res.json(formatResponse(0, 'success', response));
   } catch (error) {
     console.error('Get sibling assessment error:', error);
@@ -720,12 +744,9 @@ exports.canUnlockCombo = async (req, res) => {
         if (!assessment.hasComboReport) {
           await assessment.update({ hasComboReport: true });
           result.hasComboReport = true;
-          console.log(`[canUnlockCombo] 标记hasComboReport=true for assessmentId=${id}`);
         }
       }
     }
-
-    console.log(`[canUnlockCombo] assessmentId=${id}, canUnlock=${result.canUnlock}, hasCCode=${result.hasCCode}, currentCompleted=${result.currentCompleted}, siblingCompleted=${result.siblingCompleted}`);
 
     res.json(formatResponse(0, 'success', result));
   } catch (error) {
@@ -865,7 +886,8 @@ exports.getAssessmentByAuthCode = async (req, res) => {
           portrait: siblingPortraits[sibling.typeResult] || '',
           isAuthorized: siblingAuthorized
         };
-        if (siblingAuthorized && sibling.reportContent) {
+        // Only include report content when the sibling is authorized AND this is not a reclaimed access
+        if (siblingAuthorized && !response.isReclaimed && sibling.reportContent) {
           try {
             response.siblingReport.reportContent = JSON.parse(sibling.reportContent);
           } catch (e) {
@@ -881,8 +903,6 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       response.isComboCode = false;
     }
 
-    console.log(`[getAssessmentByAuthCode] code=${code}, assessmentId=${assessment.id}, userId=${user.id}, originalUserId=${assessment.userId}, isReclaimed=${response.isReclaimed}`);
-
     res.json(formatResponse(0, 'success', response));
   } catch (error) {
     console.error('Get assessment by auth code error:', error);
@@ -897,8 +917,6 @@ exports.getComboReport = async (req, res) => {
     const visitorId = req.visitorId;
     const user = req.user;
 
-    console.log(`[getComboReport] 开始获取组合报告: assessmentId=${id}, visitorId=${visitorId}`);
-
     // 2. 查询当前assessment
     const currentAssessment = await Assessment.findOne({
       where: { id, userId: user.id, isDeleted: false },
@@ -906,14 +924,12 @@ exports.getComboReport = async (req, res) => {
     });
 
     if (!currentAssessment) {
-      console.log(`[getComboReport] 测评记录不存在: id=${id}`);
       return res.status(404).json(formatResponse(404, '测评记录不存在'));
     }
 
     // 3. 验证是否已使用C码解锁
     const authCode = currentAssessment.authCode;
     if (!authCode || authCode.version !== 'C') {
-      console.log(`[getComboReport] 未使用C码解锁: assessmentId=${id}`);
       return res.status(403).json(formatResponse(403, '请先使用C码解锁组合报告', { error: 'C_CODE_REQUIRED' }));
     }
 
@@ -944,7 +960,6 @@ exports.getComboReport = async (req, res) => {
     });
 
     if (!siblingAssessment) {
-      console.log(`[getComboReport] 未找到已授权的另一版本测评: currentId=${id}`);
       return res.status(404).json(formatResponse(404, '请先解锁另一版本的测评报告', { error: 'SIBLING_NOT_FOUND' }));
     }
 
@@ -965,7 +980,6 @@ exports.getComboReport = async (req, res) => {
     const comboReport = getComboReport(parentAssessment.typeResult, childAssessment.typeResult);
 
     if (!comboReport) {
-      console.log(`[getComboReport] 无法生成组合报告: childType=${childAssessment.typeResult}, parentType=${parentAssessment.typeResult}`);
       return res.status(500).json(formatResponse(500, '生成组合报告失败'));
     }
 
@@ -985,8 +999,6 @@ exports.getComboReport = async (req, res) => {
         hasComboReport: true
       });
     }
-
-    console.log(`[getComboReport] 成功获取组合报告: assessmentId=${id}, parentType=${parentAssessment.typeResult}, childType=${childAssessment.typeResult}`);
 
     res.json(formatResponse(0, 'success', {
       assessmentId: parseInt(id),
@@ -1034,7 +1046,7 @@ exports.generateShareImage = async (req, res) => {
     const shareData = {
       assessmentId: assessment.id,
       version: assessment.version,
-      type: assessment.typeResult,
+      typeResult: assessment.typeResult,
       score: assessment.score,
       createdAt: assessment.createdAt,
       shareUrl: `${req.protocol}://${req.get('host')}/report/${id}`,

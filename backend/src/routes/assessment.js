@@ -2,7 +2,7 @@ const express = require('express');
 const { body } = require('express-validator');
 const assessmentController = require('../controllers/assessmentController');
 const { validateVisitorToken } = require('../middleware/auth');
-const { authCodeLimiter, dailyDeviceLimiter } = require('../middleware/rateLimit');
+const { authCodeLimiter, dailyDeviceLimiter, submitAssessmentLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
 
@@ -17,6 +17,7 @@ router.get('/questions/:version', validateVisitorToken, assessmentController.get
 router.post('/assessments', [
   validateVisitorToken,
   dailyDeviceLimiter,
+  submitAssessmentLimiter,
   body('version').isIn(['child', 'teen', 'parent']).withMessage('版本无效'),
   body('answers').isObject().withMessage('answers必须是对象')
 ], assessmentController.submitAssessment);

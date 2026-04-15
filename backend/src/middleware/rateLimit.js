@@ -133,7 +133,7 @@ async function checkDailyLimit(keyType, keyValue, limit) {
  * 检查visitorId对应的每日测评次数（100次/天）
  */
 function dailyDeviceLimiter(req, res, next) {
-  const visitorId = req.visitorId || (req.headers.authorization?.replace('Bearer ', ''));
+  const visitorId = req.visitorId;
   if (!visitorId) {
     return res.status(401).json({ code: 401, message: '未提供认证Token' });
   }
