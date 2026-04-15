@@ -468,6 +468,7 @@ async function checkComboUnlockStatus(assessment, user) {
   if (siblingAssessment) {
     result.siblingCompleted = true;
     result.siblingVersion = siblingAssessment.version;
+    result.siblingAssessmentId = siblingAssessment.id;
     
     if (assessment.score && assessment.typeResult) {
       result.canUnlock = true;

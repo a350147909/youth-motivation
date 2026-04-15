@@ -760,7 +760,14 @@ const handleAuthSubmit = async () => {
     // If C-code with single unlock, redirect to combo mode to show guidance
     const unlockData = response?.data?.data
     if (unlockData?.version === 'C' && unlockData?.unlockType === 'single') {
-      router.replace({ query: { ...route.query, combo: 'true' } })
+      const newQuery = { ...route.query, combo: 'true' }
+      // If sibling exists (both complete), include siblingId for combo view
+      if (unlockData?.comboStatus?.siblingAssessmentId) {
+        newQuery.siblingId = unlockData.comboStatus.siblingAssessmentId
+        newQuery.siblingVersion = unlockData.comboStatus.siblingVersion === 'child_or_teen' 
+          ? 'child' : unlockData.comboStatus.siblingVersion
+      }
+      router.replace({ query: newQuery })
     }
   } catch (error) {
     const errorMsg = error.response?.data?.message || error.message || '验证失败'
