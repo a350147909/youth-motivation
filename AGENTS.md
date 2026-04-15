@@ -49,6 +49,7 @@ youth-motivation/
 - Naming: camelCase JS files, PascalCase .vue files, kebab-case route paths
 - No monorepo tool (no pnpm workspaces, lerna, etc.) — apps fully independent
 - No shared packages between apps — duplicated deps (vue, pinia, axios) per app
+- **文档同步规范**：凡是涉及功能调整（UI/UX变更、业务逻辑变更、新增功能），必须同步更新 PRD 文档（`docs/PRD_需求规格说明书.md`）及相关设计文档（`docs/superpowers/specs/` 或 `docs/superpowers/plans/`）
 
 ### ⚠️ Sequelize 字段映射规范（统一标准）
 
