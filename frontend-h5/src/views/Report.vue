@@ -281,12 +281,12 @@
       </BaseModal>
 
       <!-- Combo Guidance Card (C-code: incomplete sibling version) -->
-      <div v-if="showComboGuidance && missingVersionInfo" class="combo-guidance" :class="themeClass">
+      <div v-if="showComboGuidance && missingVersions.length > 0" class="combo-guidance" :class="themeClass">
         <div class="guidance-icon">🔐</div>
         <h3 class="guidance-title">解锁亲子组合报告</h3>
         <p class="guidance-desc">
           您的C码已解锁当前版本报告。<br>
-          {{ missingVersionInfo.description }}后，即可查看亲子组合分析报告。
+          完成以下任一版本测评后，即可查看亲子组合分析报告。
         </p>
         <div class="guidance-progress">
           <div class="progress-item completed">
@@ -294,21 +294,25 @@
             <span class="progress-label">{{ currentVersion === 'parent' ? '家长版' : currentVersion === 'teen' ? '青少年版' : '儿童版' }}</span>
             <span class="progress-status">已完成 ✓</span>
           </div>
-          <div class="progress-item pending">
-            <span class="progress-icon">{{ missingVersionInfo.icon }}</span>
-            <span class="progress-label">{{ missingVersionInfo.label }}</span>
+          <div v-for="item in missingVersions" :key="item.version" class="progress-item pending">
+            <span class="progress-icon">{{ item.icon }}</span>
+            <span class="progress-label">{{ item.label }}</span>
             <span class="progress-status">待完成</span>
           </div>
         </div>
-        <BaseButton
-          :theme="buttonTheme"
-          variant="primary"
-          size="md"
-          @click="goToAssessment(missingVersionInfo.version)"
-        >
-          <span class="btn-icon">📝</span>
-          <span>去做{{ missingVersionInfo.label }}测评</span>
-        </BaseButton>
+        <div class="guidance-actions">
+          <BaseButton
+            v-for="item in missingVersions"
+            :key="item.version"
+            :theme="item.theme"
+            variant="primary"
+            size="md"
+            @click="goToAssessment(item.version)"
+          >
+            <span class="btn-icon">{{ item.icon }}</span>
+            <span>去做{{ item.label }}测评</span>
+          </BaseButton>
+        </div>
       </div>
 
       <!-- Actions -->
@@ -602,36 +606,55 @@ const showComboButton = computed(() => {
   return canViewCombo.value && siblingAssessment.value !== null
 })
 
-// Computed: Missing version info for combo guidance card
-const missingVersionInfo = computed(() => {
-  if (!isComboMode.value) return null
-  if (siblingResult.value) return null
+// Computed: Missing versions array for combo guidance card
+// Returns array of pending versions that need to be completed
+const missingVersions = computed(() => {
+  if (!isComboMode.value) return []
+  if (siblingResult.value) return []
+  
+  // When parent version is done, show both child and teen as options
   if (currentVersion.value === 'parent') {
-    return {
-      version: 'child',
-      label: '儿童版',
-      icon: '🧒',
-      description: '让孩子完成儿童版测评',
-      route: '/assessment/child'
-    }
+    return [
+      {
+        version: 'child',
+        label: '儿童版',
+        icon: '🧭',
+        description: '让孩子完成儿童版测评',
+        theme: 'adventure'
+      },
+      {
+        version: 'teen',
+        label: '青少年版',
+        icon: '🏆',
+        description: '让孩子完成青少年版测评',
+        theme: 'challenge'
+      }
+    ]
   }
+  
+  // When teen version is done, only need parent
   if (currentVersion.value === 'teen') {
-    return {
+    return [
+      {
+        version: 'parent',
+        label: '家长版',
+        icon: '📊',
+        description: '完成家长版测评',
+        theme: 'professional'
+      }
+    ]
+  }
+  
+  // When child version is done, only need parent
+  return [
+    {
       version: 'parent',
       label: '家长版',
       icon: '📊',
       description: '完成家长版测评',
-      route: '/assessment/parent'
+      theme: 'professional'
     }
-  }
-  // child version - need parent
-  return {
-    version: 'parent',
-    label: '家长版',
-    icon: '📊',
-    description: '完成家长版测评',
-    route: '/assessment/parent'
-  }
+  ]
 })
 
 // Computed: Whether to show combo guidance card (C-code with incomplete sibling)
@@ -1820,6 +1843,45 @@ $professional-text: #1E293B;
 
   .base-button {
     position: relative;
+  }
+
+  // Dual action buttons container for parent version showing both child and teen options
+  .guidance-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+
+    // On larger mobile screens, show side by side
+    @media (min-width: 380px) {
+      flex-direction: row;
+
+      .base-button {
+        flex: 1;
+        min-width: 0; // Allow flex item to shrink below min-content
+      }
+    }
+
+    // Theme-specific button styling - BaseButton uses theme-* classes
+    .base-button {
+      &.theme-adventure {
+        background: linear-gradient(135deg, #FF8C42 0%, #FF6B35 100%);
+        border-color: #FF8C42;
+        color: white;
+      }
+
+      &.theme-challenge {
+        background: linear-gradient(135deg, #4A90D9 0%, #3B82F6 100%);
+        border-color: #4A90D9;
+        color: white;
+      }
+
+      &.theme-professional {
+        background: linear-gradient(135deg, #2C3E50 0%, #1E3A5F 100%);
+        border-color: #2C3E50;
+        color: white;
+      }
+    }
   }
 }
 
