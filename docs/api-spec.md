@@ -88,7 +88,7 @@ Authorization: Bearer {visitorToken}
         "id": 1,
         "questionNo": 1,
         "content": "登岛后看到三条路径，你会选择：",
-        "illustration": "1-1 登岛后看到三条路径，你会选择.png",
+        "illustration": "1-1 登岛后看到三条路径，你会选择.webp",
         "options": [
           {"label": "A", "text": "那条平坦、有清晰脚印的大路"},
           {"label": "B", "text": "那条指向远处神秘闪光的小径"},

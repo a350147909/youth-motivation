@@ -15,7 +15,7 @@ async function seedDatabase() {
         { label: 'B', text: '那条指向远处神秘闪光的小径', score: 2 },
         { label: 'C', text: '那条沿着河流、能获取水源的路径', score: 3 }
       ],
-      illustration: '1-1 登岛后看到三条路径，你会选择.png'
+      illustration: '1-1 登岛后看到三条路径，你会选择.webp'
     },
     {
       version: 'child',
@@ -26,7 +26,7 @@ async function seedDatabase() {
         { label: 'B', text: '一本空白的笔记本，用于记录所见所闻', score: 2 },
         { label: 'C', text: '一套多功能工具，能应对各种情况', score: 3 }
       ],
-      illustration: '1-2 你的探险背包，哪种物品会让你最安心？.png'
+      illustration: '1-2 你的探险背包，哪种物品会让你最安心？.webp'
     },
     {
       version: 'child',
@@ -37,7 +37,7 @@ async function seedDatabase() {
         { label: 'B', text: '兴奋地摘下一个，想看看它能否作为夜光标记', score: 2 },
         { label: 'C', text: '采集样本，打算带回营地研究它的特性', score: 3 }
       ],
-      illustration: '1-3在森林里发现一种从未见过的发光果实，你会.png'
+      illustration: '1-3在森林里发现一种从未见过的发光果实，你会.webp'
     },
     {
       version: 'child',
@@ -48,7 +48,7 @@ async function seedDatabase() {
         { label: 'B', text: '觉得很有趣，快步跑过去，体验那种摇晃的感觉', score: 2 },
         { label: 'C', text: '寻找藤蔓等材料加固它，或者寻找可能的替代路线', score: 1 }
       ],
-      illustration: '1-4 前方有一座摇摇晃晃的吊桥，但它是到达对岸的必经之路。你会：.png'
+      illustration: '1-4 前方有一座摇摇晃晃的吊桥，但它是到达对岸的必经之路。你会：.webp'
     },
     {
       version: 'child',
@@ -59,7 +59,7 @@ async function seedDatabase() {
         { label: 'B', text: '沉迷其中，不解开绝不离开，享受破解的乐趣', score: 3 },
         { label: 'C', text: '将它拓印或画下来，路上继续思考，或与同伴讨论', score: 2 }
       ],
-      illustration: '1-5 你发现了一个古老的石刻谜题，解开后可能打开一扇门。你会：.png'
+      illustration: '1-5 你发现了一个古老的石刻谜题，解开后可能打开一扇门。你会：.webp'
     },
     {
       version: 'child',
@@ -70,7 +70,7 @@ async function seedDatabase() {
         { label: 'B', text: '充满活力、总能发现有趣事物的伙伴', score: 2 },
         { label: 'C', text: '知识渊博、能解释各种自然现象的学者', score: 3 }
       ],
-      illustration: '1-6 你更愿意和哪种特质的同伴组队？.png'
+      illustration: '1-6 你更愿意和哪种特质的同伴组队？.webp'
     },
     {
       version: 'child',
@@ -81,7 +81,7 @@ async function seedDatabase() {
         { label: 'B', text: '遇到了意想不到的美丽景色或奇特生物', score: 2 },
         { label: 'C', text: '通过自己的观察，弄懂了一种动植物的习性', score: 3 }
       ],
-      illustration: '1-7 探险中，什么让你感到最满足？.png'
+      illustration: '1-7 探险中，什么让你感到最满足？.webp'
     },
     {
       version: 'child',
@@ -92,7 +92,7 @@ async function seedDatabase() {
         { label: 'B', text: '寻找天然的抓手和踩点，享受徒手攀登的刺激', score: 2 },
         { label: 'C', text: '先绕行一圈，寻找更容易上山的路', score: 3 }
       ],
-      illustration: '1-8 面对一个陡峭的岩壁，你会如何行动？.png'
+      illustration: '1-8 面对一个陡峭的岩壁，你会如何行动？.webp'
     },
     {
       version: 'child',
@@ -103,7 +103,7 @@ async function seedDatabase() {
         { label: 'B', text: '随心所欲，被哪里吸引就去哪里', score: 2 },
         { label: 'C', text: '有一个大致方向，但会为意外发现留出充足时间', score: 3 }
       ],
-      illustration: '1-9 你如何规划你一天的探险路线？.png'
+      illustration: '1-9 你如何规划你一天的探险路线？.webp'
     },
     {
       version: 'child',
@@ -114,7 +114,7 @@ async function seedDatabase() {
         { label: 'B', text: '立即钻进去，看看里面藏着什么宝藏或秘密', score: 2 },
         { label: 'C', text: '评估洞内的安全和氧气情况，再做决定', score: 3 }
       ],
-      illustration: '1-10 发现一个隐蔽的山洞，洞口被藤蔓遮住，你会.png'
+      illustration: '1-10 发现一个隐蔽的山洞，洞口被藤蔓遮住，你会.webp'
     },
     {
       version: 'child',
@@ -125,7 +125,7 @@ async function seedDatabase() {
         { label: 'B', text: '生动地描绘感受和画面，像写故事一样', score: 2 },
         { label: 'C', text: '详细地绘制动植物草图并标注特征', score: 3 }
       ],
-      illustration: '1-11 你记录探险日志的方式，最接近.png'
+      illustration: '1-11 你记录探险日志的方式，最接近.webp'
     },
     {
       version: 'child',
@@ -136,7 +136,7 @@ async function seedDatabase() {
         { label: 'B', text: '在雨中继续前进，觉得这也是种独特的体验', score: 2 },
         { label: 'C', text: '调整计划，研究雨水带来的新线索（如水流方向）', score: 3 }
       ],
-      illustration: '1-12 一场突如其来的暴雨打乱了你的计划，你会.png'
+      illustration: '1-12 一场突如其来的暴雨打乱了你的计划，你会.webp'
     },
     {
       version: 'child',
@@ -147,7 +147,7 @@ async function seedDatabase() {
         { label: 'B', text: '一段充满了惊奇与冒险的难忘回忆', score: 2 },
         { label: 'C', text: '一套关于岛上独特生态系统的完整研究笔记', score: 3 }
       ],
-      illustration: '1-13 这次探险结束后，你希望带回去什么？  .png'
+      illustration: '1-13 这次探险结束后，你希望带回去什么？  .webp'
     },
     {
       version: 'child',
@@ -158,7 +158,7 @@ async function seedDatabase() {
         { label: 'B', text: '觉得古老方法很有趣，会花时间学会它', score: 2 },
         { label: 'C', text: '研究两种方法的原理，思考能否结合改进', score: 3 }
       ],
-      illustration: '1-14 岛上原住民教你一种古老的捕鱼方法，但你用现代渔具效率更高。你会：.png'
+      illustration: '1-14 岛上原住民教你一种古老的捕鱼方法，但你用现代渔具效率更高。你会：.webp'
     },
     {
       version: 'child',
@@ -169,7 +169,7 @@ async function seedDatabase() {
         { label: 'B', text: '一颗勇于冒险和好奇的心', score: 2 },
         { label: 'C', text: '细致的观察力和学习能力', score: 3 }
       ],
-      illustration: '1-15 你认为一次成功的探险，最重要的因素是：  .png'
+      illustration: '1-15 你认为一次成功的探险，最重要的因素是：  .webp'
     }
   ];
 
