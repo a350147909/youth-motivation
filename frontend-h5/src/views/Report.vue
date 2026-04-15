@@ -159,7 +159,7 @@
           <LoadingSpinner :theme="buttonTheme" size="md" />
           <p>正在加载组合报告...</p>
         </div>
-        <div v-else-if="comboData" class="combo-report-content" :class="themeClass">
+        <div v-else-if="isAuthorized && comboData" class="combo-report-content" :class="themeClass">
           <!-- Type Match Header -->
           <div class="combo-header">
             <div class="type-pair">
@@ -228,7 +228,7 @@
 
       <!-- Combo Report Modal -->
       <BaseModal :visible="showComboModal" title="亲子组合报告" @close="showComboModal = false">
-        <div v-if="comboData" class="combo-report-content" :class="themeClass">
+        <div v-if="isAuthorized && comboData" class="combo-report-content" :class="themeClass">
           <!-- Type Match Header -->
           <div class="combo-header">
             <div class="type-pair">
@@ -279,6 +279,37 @@
           <p>正在加载组合报告...</p>
         </div>
       </BaseModal>
+
+      <!-- Combo Guidance Card (C-code: incomplete sibling version) -->
+      <div v-if="showComboGuidance && missingVersionInfo" class="combo-guidance" :class="themeClass">
+        <div class="guidance-icon">🔐</div>
+        <h3 class="guidance-title">解锁亲子组合报告</h3>
+        <p class="guidance-desc">
+          您的C码已解锁当前版本报告。<br>
+          {{ missingVersionInfo.description }}后，即可查看亲子组合分析报告。
+        </p>
+        <div class="guidance-progress">
+          <div class="progress-item completed">
+            <span class="progress-icon">{{ currentVersion === 'parent' ? '📊' : '🧒' }}</span>
+            <span class="progress-label">{{ currentVersion === 'parent' ? '家长版' : currentVersion === 'teen' ? '青少年版' : '儿童版' }}</span>
+            <span class="progress-status">已完成 ✓</span>
+          </div>
+          <div class="progress-item pending">
+            <span class="progress-icon">{{ missingVersionInfo.icon }}</span>
+            <span class="progress-label">{{ missingVersionInfo.label }}</span>
+            <span class="progress-status">待完成</span>
+          </div>
+        </div>
+        <BaseButton
+          :theme="buttonTheme"
+          variant="primary"
+          size="md"
+          @click="goToAssessment(missingVersionInfo.version)"
+        >
+          <span class="btn-icon">📝</span>
+          <span>去做{{ missingVersionInfo.label }}测评</span>
+        </BaseButton>
+      </div>
 
       <!-- Actions -->
       <div class="report-actions">
@@ -504,10 +535,13 @@ const tabItems = computed(() => {
   ]
   if (siblingResult.value) {
     const sibIcon = siblingResult.value.version === 'parent' ? '📊' : (siblingResult.value.version === 'teen' ? '🏆' : '🧭')
-    tabs.push({ key: 'sibling', label: siblingResult.value.version === 'parent' ? '家长报告' : '孩子报告', icon: sibIcon })
+    const sibLabel = siblingResult.value.version === 'parent' ? '家长报告' : (siblingResult.value.version === 'teen' ? '青少年报告' : '孩子报告')
+    tabs.push({ key: 'sibling', label: sibLabel, icon: sibIcon })
     tabs.push({ key: 'combo', label: '亲子组合', icon: '👨‍👩‍👧' })
   } else {
-    tabs.push({ key: 'sibling', label: '家长报告', icon: '📊', disabled: true })
+    const missingLabel = missingVersionInfo.value ? `${missingVersionInfo.value.label}报告` : '家长报告'
+    const missingIcon = missingVersionInfo.value ? missingVersionInfo.value.icon : '📊'
+    tabs.push({ key: 'sibling', label: missingLabel, icon: missingIcon, disabled: true })
     tabs.push({ key: 'combo', label: '亲子组合', icon: '👨‍👩‍👧', disabled: true })
   }
   return tabs
@@ -566,6 +600,43 @@ const canShareNative = computed(() => canShare())
 // Computed: Show combo button if can view combo and there's a sibling assessment
 const showComboButton = computed(() => {
   return canViewCombo.value && siblingAssessment.value !== null
+})
+
+// Computed: Missing version info for combo guidance card
+const missingVersionInfo = computed(() => {
+  if (!isComboMode.value) return null
+  if (siblingResult.value) return null
+  if (currentVersion.value === 'parent') {
+    return {
+      version: 'child',
+      label: '儿童版',
+      icon: '🧒',
+      description: '让孩子完成儿童版测评',
+      route: '/assessment/child'
+    }
+  }
+  if (currentVersion.value === 'teen') {
+    return {
+      version: 'parent',
+      label: '家长版',
+      icon: '📊',
+      description: '完成家长版测评',
+      route: '/assessment/parent'
+    }
+  }
+  // child version - need parent
+  return {
+    version: 'parent',
+    label: '家长版',
+    icon: '📊',
+    description: '完成家长版测评',
+    route: '/assessment/parent'
+  }
+})
+
+// Computed: Whether to show combo guidance card (C-code with incomplete sibling)
+const showComboGuidance = computed(() => {
+  return isComboMode.value && !siblingResult.value && isAuthorized.value
 })
 
 // Computed: Child theme for combo report
@@ -674,11 +745,17 @@ const handleAuthSubmit = async () => {
   authError.value = ''
   
   try {
-    await authService.validateAuthCode(authCode.value, props.assessmentId)
+    const response = await authService.validateAuthCode(authCode.value, props.assessmentId)
     // Re-fetch report after successful validation
     await fetchReport()
     showAuthSection.value = false
     authCode.value = ''
+    
+    // If C-code with single unlock, redirect to combo mode to show guidance
+    const unlockData = response?.data?.data
+    if (unlockData?.version === 'C' && unlockData?.unlockType === 'single') {
+      router.replace({ query: { ...route.query, combo: 'true' } })
+    }
   } catch (error) {
     const errorMsg = error.response?.data?.message || error.message || '验证失败'
     
@@ -835,6 +912,11 @@ const shareNative = async () => {
 
 const handleBack = () => {
   router.push('/')
+}
+
+// Navigate to assessment page for missing version
+const goToAssessment = (version) => {
+  router.push(`/assessment/${version}`)
 }
 
 // Combo tab: switch active tab
@@ -1577,6 +1659,143 @@ $professional-text: #1E293B;
 @keyframes shimmer {
   0%, 100% { transform: rotate(0deg); }
   50% { transform: rotate(180deg); }
+}
+
+// Combo Guidance Card (C-code: incomplete sibling)
+.combo-guidance {
+  margin: 32px 0;
+  padding: 32px 24px;
+  border-radius: 24px;
+  text-align: center;
+  animation: slideUp 0.5s ease;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0.06;
+    background: repeating-linear-gradient(
+      45deg,
+      transparent,
+      transparent 10px,
+      currentColor 10px,
+      currentColor 20px
+    );
+    pointer-events: none;
+  }
+
+  &.adventure {
+    background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
+    border: 2px dashed $adventure-primary;
+    color: $adventure-text;
+  }
+
+  &.challenge {
+    background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+    border: 2px dashed $challenge-primary;
+    color: $challenge-text;
+  }
+
+  &.professional {
+    background: linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 100%);
+    border: 2px dashed $professional-primary;
+    color: $professional-text;
+  }
+
+  .guidance-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .guidance-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 12px;
+    position: relative;
+
+    .adventure & { color: $adventure-primary; }
+    .challenge & { color: $challenge-primary; }
+    .professional & { color: $professional-primary; }
+  }
+
+  .guidance-desc {
+    font-size: 14px;
+    line-height: 1.8;
+    margin-bottom: 20px;
+    opacity: 0.85;
+    position: relative;
+  }
+
+  .guidance-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 24px;
+    position: relative;
+
+    .progress-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 15px;
+
+      .progress-icon {
+        font-size: 24px;
+        width: 36px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 10px;
+      }
+
+      .progress-label {
+        font-weight: 600;
+        flex: 1;
+        text-align: left;
+      }
+
+      .progress-status {
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      &.completed {
+        background: rgba(16, 185, 129, 0.1);
+
+        .progress-icon {
+          background: rgba(16, 185, 129, 0.15);
+        }
+
+        .progress-status {
+          color: #10B981;
+        }
+      }
+
+      &.pending {
+        background: rgba(156, 163, 175, 0.1);
+
+        .progress-icon {
+          background: rgba(156, 163, 175, 0.15);
+        }
+
+        .progress-status {
+          color: #9CA3AF;
+        }
+      }
+    }
+  }
+
+  .base-button {
+    position: relative;
+  }
 }
 
 // Combo Report Modal Content
