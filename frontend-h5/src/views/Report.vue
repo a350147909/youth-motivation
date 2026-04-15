@@ -113,7 +113,7 @@
       </div>
 
       <!-- Authorization Code Section (shown when not authorized, hidden in combo mode) -->
-      <div v-if="!isComboMode && !isAuthorized" class="auth-section" :class="themeClass">
+      <div v-if="!isAuthorized" class="auth-section" :class="themeClass">
         <div v-if="!showAuthSection" class="auth-collapsed" @click="toggleAuthSection">
           <div class="auth-icon">🔐</div>
           <div class="auth-text">
