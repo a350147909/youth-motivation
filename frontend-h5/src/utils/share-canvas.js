@@ -1,8 +1,9 @@
 /**
- * Share Canvas - Generate shareable assessment result images
- * 
+ * Share Canvas - Magazine cover style shareable assessment result images
+ *
  * Creates 750x1334 canvas (9:16 ratio for mobile)
- * Supports three themes: adventure (child), challenge (teen), professional (parent)
+ * Magazine cover layout: white/light background, bold typography, minimal design
+ * Supports four themes: child (E), teen (T), parent (P), combo (C)
  */
 
 import QRCode from 'qrcode'
@@ -14,141 +15,348 @@ const THEMES = {
   child: {
     primary: '#FF6B35',
     secondary: '#FFD93D',
-    bgTop: '#FF6B35',
-    bgBottom: '#FFD93D',
-    textColor: '#FFFFFF',
-    accentColor: '#FFD93D',
-    cardBg: 'rgba(255, 255, 255, 0.15)'
+    bg: '#FFFFFF',
+    typeColor: '#FF6B35'
   },
   teen: {
     primary: '#3B82F6',
     secondary: '#06B6D4',
-    bgTop: '#3B82F6',
-    bgBottom: '#06B6D4',
-    textColor: '#FFFFFF',
-    accentColor: '#06B6D4',
-    cardBg: 'rgba(255, 255, 255, 0.15)'
+    bg: '#FFFFFF',
+    typeColor: '#3B82F6'
   },
   parent: {
     primary: '#1E3A5F',
     secondary: '#0D9488',
-    bgTop: '#1E3A5F',
-    bgBottom: '#0D9488',
-    textColor: '#FFFFFF',
-    accentColor: '#0D9488',
-    cardBg: 'rgba(255, 255, 255, 0.15)'
+    bg: '#F5F5F5',
+    typeColor: '#1E3A5F'
+  },
+  combo: {
+    primary: '#1E3A5F',
+    secondary: '#FF6B35',
+    bg: '#F5F5F5',
+    typeColor: '#1E3A5F'
   }
 }
 
-export async function generateShareImage(version, result, reportUrl) {
+/**
+ * Main share image generator - magazine cover style
+ * @param {string} version - Theme version: 'child' | 'teen' | 'parent' | 'combo'
+ * @param {Object} result - Assessment result data
+ * @param {string} result.typeName - Type name for display
+ * @param {string} [result.portrait] - Portrait/cover text
+ * @param {number} [result.score] - Score value
+ * @param {string} reportUrl - URL for QR code
+ * @param {Object} [options] - Additional options
+ * @param {boolean} [options.isLocked=false] - Show skeleton/locked layout
+ * @param {string} [options.lockMessage] - Message shown in locked state
+ * @param {string} [options.comboSecondType] - Second type name for combo version
+ * @param {string[]} [options.tags] - Trait tag labels
+ * @param {string} [options.versionCode] - Version code: 'E'|'T'|'P'|'C'
+ * @param {string} [options.versionName] - Version display name
+ * @returns {Promise<string>} Data URL of generated image
+ */
+export async function generateShareImage(version, result, reportUrl, options = {}) {
   const canvas = document.createElement('canvas')
   canvas.width = CANVAS_WIDTH
   canvas.height = CANVAS_HEIGHT
   const ctx = canvas.getContext('2d')
   const theme = THEMES[version] || THEMES.child
 
-  // Background gradient
-  const gradient = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT)
-  gradient.addColorStop(0, theme.bgTop)
-  gradient.addColorStop(1, theme.bgBottom)
-  ctx.fillStyle = gradient
+  ctx.fillStyle = theme.bg
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
 
-  // Decorative circles for visual interest
-  ctx.globalAlpha = 0.1
-  ctx.fillStyle = 'white'
-  ctx.beginPath()
-  ctx.arc(600, 200, 180, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.beginPath()
-  ctx.arc(150, 1000, 120, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.globalAlpha = 1
-
-  // Top badge
-  ctx.fillStyle = theme.cardBg
-  roundRect(ctx, CANVAS_WIDTH / 2 - 100, 60, 200, 44, 22)
-  ctx.fill()
-  ctx.fillStyle = theme.textColor
-  ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('少年学习动力觉醒', CANVAS_WIDTH / 2, 82)
-
-  // Star icon
-  ctx.fillStyle = theme.accentColor
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.2)'
-  ctx.shadowBlur = 15
-  ctx.shadowOffsetY = 4
-  ctx.beginPath()
-  drawStar(ctx, CANVAS_WIDTH / 2, 220, 36)
-  ctx.fill()
-  ctx.shadowColor = 'transparent'
-  ctx.shadowBlur = 0
-  ctx.shadowOffsetY = 0
-
-  // Type name
-  ctx.fillStyle = theme.accentColor
-  ctx.font = 'bold 40px -apple-system, BlinkMacSystemFont, sans-serif'
-  ctx.fillText(result.typeName || '学习动力测评', CANVAS_WIDTH / 2, 320)
-
-  // Score card
-  ctx.fillStyle = theme.cardBg
-  roundRect(ctx, CANVAS_WIDTH / 2 - 140, 370, 280, 140, 24)
-  ctx.fill()
-  
-  ctx.fillStyle = theme.textColor
-  ctx.font = 'bold 72px -apple-system, BlinkMacSystemFont, sans-serif'
-  ctx.fillText(`${result.score || 0}`, CANVAS_WIDTH / 2, 440)
-  ctx.font = 'bold 28px -apple-system, BlinkMacSystemFont, sans-serif'
-  ctx.fillText('综合得分', CANVAS_WIDTH / 2, 490)
-
-  // Portrait description
-  ctx.fillStyle = theme.textColor
-  ctx.font = '26px -apple-system, BlinkMacSystemFont, sans-serif'
-  const portraitLines = wrapText(ctx, result.portrait || '通过测评了解你的学习动力类型', CANVAS_WIDTH - 160)
-  const portraitStartY = 560
-  portraitLines.slice(0, 4).forEach((line, i) => {
-    ctx.globalAlpha = 0.9 - i * 0.15
-    ctx.fillText(line, CANVAS_WIDTH / 2, portraitStartY + i * 42)
-  })
-  ctx.globalAlpha = 1
-
-  // QR code
-  if (reportUrl) {
-    ctx.fillStyle = 'white'
-    roundRect(ctx, CANVAS_WIDTH / 2 - 160, 820, 320, 320, 28)
-    ctx.fill()
-
-    try {
-      const qrCanvas = await QRCode.toCanvas(reportUrl, {
-        width: 280,
-        margin: 2,
-        color: {
-          dark: '#1E3A5F',
-          light: '#FFFFFF'
-        }
-      })
-      ctx.drawImage(qrCanvas, CANVAS_WIDTH / 2 - 140, 840, 280, 280)
-    } catch (error) {
-      console.warn('Failed to generate QR code:', error)
-    }
-
-    ctx.fillStyle = '#666'
-    ctx.font = 'bold 24px -apple-system, BlinkMacSystemFont, sans-serif'
-    ctx.fillText('扫码查看完整报告', CANVAS_WIDTH / 2, 1160)
+  if (options.isLocked) {
+    drawSkeletonLayout(ctx, theme, options, reportUrl)
+  } else {
+    drawMagazineLayout(ctx, theme, result, reportUrl, version, options)
   }
-
-  // Bottom brand bar
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.2)'
-  ctx.fillRect(0, CANVAS_HEIGHT - 70, CANVAS_WIDTH, 70)
-  ctx.fillStyle = theme.textColor
-  ctx.font = 'bold 22px -apple-system, BlinkMacSystemFont, sans-serif'
-  ctx.fillText('少年学习动力觉醒测评系统', CANVAS_WIDTH / 2, CANVAS_HEIGHT - 30)
 
   return canvas.toDataURL('image/png')
 }
 
+// ── Layout renderers ──────────────────────────────────────────────
+
+/**
+ * Draw the full magazine cover layout for unlocked reports
+ */
+async function drawMagazineLayout(ctx, theme, result, reportUrl, version, options) {
+  const cx = CANVAS_WIDTH / 2
+
+  // ── 200px: Brand text ──
+  ctx.fillStyle = '#666666'
+  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('少年学习动力觉醒™', cx, 200)
+
+  // ── 210px: Decorative line ──
+  const lineWidth = CANVAS_WIDTH * 0.6
+  const lineX = (CANVAS_WIDTH - lineWidth) / 2
+  ctx.strokeStyle = '#E5E5E5'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(lineX, 210)
+  ctx.lineTo(lineX + lineWidth, 210)
+  ctx.stroke()
+
+  // ── 230px: Main type name ──
+  ctx.fillStyle = theme.typeColor || theme.primary
+  ctx.font = 'bold 48px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText(result.typeName || '学习动力测评', cx, 240)
+
+  // ── 290px: Second type name (combo only) ──
+  if (options.comboSecondType) {
+    ctx.fillStyle = theme.secondary
+    ctx.font = '32px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.fillText('× ' + options.comboSecondType, cx, 290)
+  }
+
+  // ── 360px: Cover text ──
+  const portrait = result.portrait || ''
+  if (portrait) {
+    ctx.fillStyle = '#333333'
+    ctx.font = '18px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const truncated = portrait.length > 50 ? portrait.slice(0, 50) + '…' : portrait
+    const lines = wrapText(ctx, truncated, CANVAS_WIDTH - 120)
+    lines.slice(0, 2).forEach((line, i) => {
+      ctx.fillText(line, cx, 355 + i * 28)
+    })
+  }
+
+  // ── 430px: Tags ──
+  const tags = options.tags || []
+  if (tags.length > 0) {
+    drawTags(ctx, tags, theme, 430)
+  }
+
+  // ── 520px: Score bar (single versions only) ──
+  if (version !== 'combo' && result.score != null) {
+    drawScoreBar(ctx, result.score, theme, 520)
+  }
+
+  // ── 620px: QR code ──
+  if (reportUrl) {
+    await drawQRCode(ctx, reportUrl, cx, 620, 60)
+  }
+
+  // ── 700px: QR label ──
+  ctx.fillStyle = '#999999'
+  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('扫码查看完整报告', cx, 700)
+
+  // ── 1250px: Bottom version bar ──
+  drawVersionBar(ctx, theme, options.versionCode || '', options.versionName || '', 1250)
+}
+
+/**
+ * Draw the skeleton/locked layout
+ */
+async function drawSkeletonLayout(ctx, theme, options, reportUrl) {
+  const cx = CANVAS_WIDTH / 2
+
+  // ── Brand text ──
+  ctx.fillStyle = '#666666'
+  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('少年学习动力觉醒™', cx, 200)
+
+  // ── Decorative line ──
+  const lineWidth = CANVAS_WIDTH * 0.6
+  const lineX = (CANVAS_WIDTH - lineWidth) / 2
+  ctx.strokeStyle = '#E5E5E5'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(lineX, 210)
+  ctx.lineTo(lineX + lineWidth, 210)
+  ctx.stroke()
+
+  // ── Version icon placeholder (40x40 gray rounded rect) ──
+  ctx.fillStyle = '#E5E5E5'
+  roundRect(ctx, cx - 20, 230, 40, 40, 4)
+  ctx.fill()
+
+  // ── Type name placeholder(s) ──
+  ctx.fillStyle = '#E5E5E5'
+  if (options.comboSecondType != null) {
+    roundRect(ctx, cx - 160, 285, 140, 28, 4)
+    ctx.fill()
+    ctx.fillStyle = '#CCCCCC'
+    ctx.font = '18px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('×', cx, 299)
+    ctx.fillStyle = '#E5E5E5'
+    roundRect(ctx, cx + 20, 285, 140, 28, 4)
+    ctx.fill()
+  } else {
+    roundRect(ctx, cx - 120, 290, 240, 32, 4)
+    ctx.fill()
+  }
+
+  // ── Lock / guide message ──
+  const lockMsg = options.lockMessage || '完成测评后解锁完整报告'
+  ctx.fillStyle = '#666666'
+  ctx.font = '16px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  const msgLines = wrapText(ctx, lockMsg, CANVAS_WIDTH - 120)
+  msgLines.slice(0, 2).forEach((line, i) => {
+    ctx.fillText(line, cx, 370 + i * 26)
+  })
+
+  // ── QR code (always visible) ──
+  if (reportUrl) {
+    await drawQRCode(ctx, reportUrl, cx, 460, 60)
+  }
+
+  // ── QR label ──
+  ctx.fillStyle = '#999999'
+  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('扫码查看完整报告', cx, 540)
+
+  // ── Bottom version bar ──
+  drawVersionBar(ctx, theme, options.versionCode || '', options.versionName || '', 1250)
+
+  // ── Bottom gray fill ──
+  ctx.fillStyle = '#F5F5F5'
+  ctx.fillRect(0, 1270, CANVAS_WIDTH, CANVAS_HEIGHT - 1270)
+}
+
+// ── Component helpers ─────────────────────────────────────────────
+
+/**
+ * Draw the bottom version identifier bar
+ */
+function drawVersionBar(ctx, theme, versionCode, versionName, y) {
+  const cx = CANVAS_WIDTH / 2
+
+  ctx.fillStyle = theme.primary
+  ctx.fillRect(0, y, CANVAS_WIDTH, 4)
+
+  if (versionCode || versionName) {
+    const label = [versionCode ? versionCode + '码' : '', versionName].filter(Boolean).join(' · ')
+    if (label) {
+      ctx.fillStyle = theme.primary
+      ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'top'
+      ctx.fillText(label, cx, y + 12)
+    }
+  }
+}
+
+/**
+ * Draw tags as pill/capsule shapes
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string[]} tags - Tag labels (without #)
+ * @param {Object} theme
+ * @param {number} y - Vertical position
+ */
+function drawTags(ctx, tags, theme, y) {
+  if (!tags || tags.length === 0) return
+
+  ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textBaseline = 'middle'
+
+  const pillHeight = 24
+  const pillPaddingX = 12
+  const pillGap = 10
+  const pillRadius = pillHeight / 2
+
+  const pillWidths = tags.map(tag => {
+    const text = '#' + tag
+    return ctx.measureText(text).width + pillPaddingX * 2
+  })
+  const totalWidth = pillWidths.reduce((sum, w) => sum + w, 0) + pillGap * (tags.length - 1)
+  let x = (CANVAS_WIDTH - totalWidth) / 2
+
+  tags.forEach((tag, i) => {
+    const text = '#' + tag
+    const w = pillWidths[i]
+
+    ctx.fillStyle = theme.primary
+    roundRect(ctx, x, y - pillHeight / 2, w, pillHeight, pillRadius)
+    ctx.fill()
+
+    ctx.fillStyle = '#FFFFFF'
+    ctx.textAlign = 'center'
+    ctx.fillText(text, x + w / 2, y)
+
+    x += w + pillGap
+  })
+}
+
+/**
+ * Draw horizontal score bar with gradient fill
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} score - Score value (0-100)
+ * @param {Object} theme
+ * @param {number} y - Vertical position of the bar center
+ */
+function drawScoreBar(ctx, score, theme, y) {
+  const barWidth = CANVAS_WIDTH * 0.6
+  const barX = (CANVAS_WIDTH - barWidth) / 2
+  const barHeight = 8
+  const barRadius = barHeight / 2
+  const topY = y - barHeight / 2
+
+  ctx.fillStyle = '#E5E5E5'
+  roundRect(ctx, barX, topY, barWidth, barHeight, barRadius)
+  ctx.fill()
+
+  const ratio = Math.min(Math.max(score, 0), 100) / 100
+  const fillWidth = Math.max(barWidth * ratio, barHeight)
+  const gradient = ctx.createLinearGradient(barX, 0, barX + fillWidth, 0)
+  gradient.addColorStop(0, theme.primary)
+  gradient.addColorStop(1, theme.secondary)
+  ctx.fillStyle = gradient
+  roundRect(ctx, barX, topY, fillWidth, barHeight, barRadius)
+  ctx.fill()
+
+  ctx.fillStyle = '#666666'
+  ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'top'
+  ctx.fillText('综合得分 ' + score, CANVAS_WIDTH / 2, topY + barHeight + 8)
+}
+
+/**
+ * Draw QR code at given position
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} url - URL to encode
+ * @param {number} cx - Center X
+ * @param {number} cy - Center Y
+ * @param {number} size - QR code size (width = height)
+ */
+async function drawQRCode(ctx, url, cx, cy, size) {
+  try {
+    const qrCanvas = await QRCode.toCanvas(url, {
+      width: size,
+      margin: 1,
+      color: {
+        dark: '#1E3A5F',
+        light: '#FFFFFF'
+      }
+    })
+    ctx.drawImage(qrCanvas, cx - size / 2, cy - size / 2, size, size)
+  } catch (error) {
+    console.warn('Failed to generate QR code:', error)
+  }
+}
+
+// ── Drawing primitives ────────────────────────────────────────────
+
+/**
+ * Draw a rounded rectangle path
+ */
 function roundRect(ctx, x, y, width, height, radius) {
   ctx.beginPath()
   ctx.moveTo(x + radius, y)
@@ -164,11 +372,7 @@ function roundRect(ctx, x, y, width, height, radius) {
 }
 
 /**
- * Draw a star shape on canvas
- * @param {CanvasRenderingContext2D} ctx - Canvas context
- * @param {number} cx - Center X coordinate
- * @param {number} cy - Center Y coordinate
- * @param {number} radius - Outer radius of star
+ * Draw a star shape on canvas (kept for backward compat, not used in magazine layout)
  */
 function drawStar(ctx, cx, cy, radius) {
   const spikes = 5
@@ -195,14 +399,14 @@ function drawStar(ctx, cx, cy, radius) {
 
 /**
  * Wrap text to fit within max width
- * @param {CanvasRenderingContext2D} ctx - Canvas context
- * @param {string} text - Text to wrap
- * @param {number} maxWidth - Maximum width in pixels
- * @returns {string[]} Array of wrapped lines
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {string} text
+ * @param {number} maxWidth
+ * @returns {string[]}
  */
 function wrapText(ctx, text, maxWidth) {
   if (!text) return ['']
-  
+
   const chars = text.split('')
   const lines = []
   let currentLine = ''
@@ -210,7 +414,7 @@ function wrapText(ctx, text, maxWidth) {
   for (const char of chars) {
     const testLine = currentLine + char
     const metrics = ctx.measureText(testLine)
-    
+
     if (metrics.width > maxWidth && currentLine.length > 0) {
       lines.push(currentLine)
       currentLine = char
@@ -218,12 +422,11 @@ function wrapText(ctx, text, maxWidth) {
       currentLine = testLine
     }
   }
-  
+
   if (currentLine.length > 0) {
     lines.push(currentLine)
   }
-  
-  // Limit to 6 lines max
+
   if (lines.length > 6) {
     const truncated = lines.slice(0, 5)
     const lastLine = truncated[4]
@@ -232,34 +435,11 @@ function wrapText(ctx, text, maxWidth) {
     }
     return truncated
   }
-  
+
   return lines
 }
 
-/**
- * Load an image from URL
- * @param {string} src - Image URL
- * @returns {Promise<HTMLImageElement>} Loaded image element
- */
-function loadImage(src) {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    
-    img.onload = () => resolve(img)
-    img.onerror = (err) => {
-      console.error('Failed to load image:', src, err)
-      reject(new Error(`Failed to load image: ${src}`))
-    }
-    
-    // Handle data URLs and regular URLs
-    if (src.startsWith('data:')) {
-      img.src = src
-    } else {
-      img.src = src
-    }
-  })
-}
+// ── Public utility functions (unchanged API) ──────────────────────
 
 /**
  * Download generated image to device
@@ -270,8 +450,7 @@ export function downloadImage(dataUrl, filename = 'share.png') {
   const link = document.createElement('a')
   link.download = filename
   link.href = dataUrl
-  
-  // Trigger download
+
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
@@ -293,13 +472,11 @@ export async function shareImage(dataUrl, options = {}) {
     filename = 'assessment-result.png'
   } = options
 
-  // Check if Web Share API with files is supported
   if (navigator.share && navigator.canShare) {
     try {
-      // Convert data URL to Blob
       const response = await fetch(dataUrl)
       const blob = await response.blob()
-      
+
       const file = new File([blob], filename, { type: 'image/png' })
       const shareData = {
         files: [file],
@@ -307,13 +484,11 @@ export async function shareImage(dataUrl, options = {}) {
         text
       }
 
-      // Check if sharing files is supported
       if (navigator.canShare(shareData)) {
         await navigator.share(shareData)
         return
       }
     } catch (error) {
-      // If share was cancelled by user, don't treat as error
       if (error.name === 'AbortError') {
         return
       }
@@ -321,7 +496,6 @@ export async function shareImage(dataUrl, options = {}) {
     }
   }
 
-  // Fallback to download
   downloadImage(dataUrl, filename)
 }
 

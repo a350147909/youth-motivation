@@ -919,14 +919,50 @@ const handleShare = async () => {
       score: mergedResult.value.score || 0,
       portrait: mergedResult.value.portrait || mergedResult.value.typeDescription || '通过测评了解你的学习动力类型'
     }
-    
+
     // Generate QR code locally pointing to this report page
     const reportUrl = `${window.location.origin}/report/${props.assessmentId}`
-    
+
+    // Compute version code and name
+    const versionCodeMap = { child: 'E', teen: 'T', parent: 'P' }
+    const versionNameMap = { child: '儿童版', teen: '青少年版', parent: '家长版' }
+    const versionCode = isComboMode.value ? 'C' : (versionCodeMap[currentVersion.value] || 'E')
+    const versionName = isComboMode.value ? '组合版' : (versionNameMap[currentVersion.value] || '儿童版')
+
+    // Compute lock state and message
+    const isLocked = !isAuthorized.value
+    const lockMessage = missingVersions.value?.length > 0
+      ? `邀请${missingVersions.value.map(v => v.label).join('和')}完成测评，解锁组合报告`
+      : undefined
+
+    // Compute combo second type (for combo mode, sibling's type)
+    const comboSecondType = isComboMode.value ? siblingResult.value?.typeName : undefined
+
+    // Compute tags from traits (extract first 3 keywords)
+    let tags = []
+    const traits = displayedData.value?.traits || displayedData.value?.reportContent?.traits
+    if (traits) {
+      if (Array.isArray(traits)) {
+        tags = traits.slice(0, 3)
+      } else if (typeof traits === 'string') {
+        // Extract meaningful phrases from traits string (comma/semicolon separated)
+        const parts = traits.split(/[,，;；]/).map(s => s.trim()).filter(s => s.length > 0 && s.length < 10)
+        tags = parts.slice(0, 3)
+      }
+    }
+
     shareImageUrl.value = await generateShareImage(
-      currentVersion.value,
+      isComboMode.value ? 'combo' : currentVersion.value,
       result,
-      reportUrl
+      reportUrl,
+      {
+        isLocked,
+        lockMessage,
+        comboSecondType,
+        tags,
+        versionCode,
+        versionName
+      }
     )
     showShareModal.value = true
   } catch (error) {
