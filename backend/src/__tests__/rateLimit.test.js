@@ -459,25 +459,16 @@ describe('dailyDeviceLimiter', () => {
     expect(next).toHaveBeenCalled();
   });
 
-  test('uses authorization header when visitorId not on req', async () => {
-    const mockRecord = {
-      count: 0,
-      resetAt: new Date(Date.now() + 86400000),
-      update: jest.fn().mockResolvedValue(true)
-    };
-    RateLimitModel.findOne.mockResolvedValue(mockRecord);
-
+  test('returns 401 when visitorId not on req', async () => {
     const req = { headers: { authorization: 'Bearer header-visitor-1' } };
     const res = createMockRes();
     const next = jest.fn();
 
     dailyDeviceLimiter(req, res, next);
-    await flushPromises();
 
-    expect(RateLimitModel.findOne).toHaveBeenCalledWith({
-      where: { keyType: 'visitor', keyValue: 'header-visitor-1' }
-    });
-    expect(next).toHaveBeenCalled();
+    expect(res.statusCode).toBe(401);
+    expect(res.body).toEqual({ code: 401, message: '未提供认证Token' });
+    expect(next).not.toHaveBeenCalled();
   });
 
   test('temp ID uses ip from connection.remoteAddress fallback', async () => {
