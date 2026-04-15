@@ -916,7 +916,12 @@ const handleBack = () => {
 
 // Navigate to assessment page for missing version
 const goToAssessment = (version) => {
-  router.push(`/assessment/${version}`)
+  const code = route.query.code
+  if (code) {
+    router.push(`/assessment/${version}?code=${code}`)
+  } else {
+    router.push(`/assessment/${version}`)
+  }
 }
 
 // Combo tab: switch active tab
