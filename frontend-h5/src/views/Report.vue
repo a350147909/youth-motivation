@@ -290,7 +290,7 @@
         </p>
         <div class="guidance-progress">
           <div class="progress-item completed">
-            <span class="progress-icon">{{ currentVersion === 'parent' ? '📊' : '🧒' }}</span>
+            <span class="progress-icon">{{ currentVersion === 'parent' ? '📊' : currentVersion === 'teen' ? '🏆' : '🧭' }}</span>
             <span class="progress-label">{{ currentVersion === 'parent' ? '家长版' : currentVersion === 'teen' ? '青少年版' : '儿童版' }}</span>
             <span class="progress-status">已完成 ✓</span>
           </div>
@@ -531,7 +531,7 @@ const hasWeaknesses = computed(() => weaknessesList.value.length > 0)
 const tabItems = computed(() => {
   if (!isComboMode.value) return []
   const tabs = [
-    { key: 'current', label: currentVersion.value === 'parent' ? '家长报告' : '孩子报告', icon: typeIcon.value }
+    { key: 'current', label: currentVersion.value === 'parent' ? '家长报告' : currentVersion.value === 'teen' ? '青少年报告' : '孩子报告', icon: typeIcon.value }
   ]
   if (siblingResult.value) {
     const sibIcon = siblingResult.value.version === 'parent' ? '📊' : (siblingResult.value.version === 'teen' ? '🏆' : '🧭')
