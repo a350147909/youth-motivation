@@ -763,9 +763,20 @@ const handleAuthSubmit = async () => {
       const newQuery = { ...route.query, combo: 'true' }
       // If sibling exists (both complete), include siblingId for combo view
       if (unlockData?.comboStatus?.siblingAssessmentId) {
+        // First unlock (checking same assessment's sibling)
         newQuery.siblingId = unlockData.comboStatus.siblingAssessmentId
         newQuery.siblingVersion = unlockData.comboStatus.siblingVersion === 'child_or_teen' 
           ? 'child' : unlockData.comboStatus.siblingVersion
+      } else if (unlockData?.comboReport) {
+        // Second unlock (comboReport has childAssessmentId and parentAssessmentId)
+        const currentVersion = localResult.value?.version || route.params.version
+        if (currentVersion === 'parent') {
+          newQuery.siblingId = unlockData.comboReport.childAssessmentId
+          newQuery.siblingVersion = 'child'
+        } else {
+          newQuery.siblingId = unlockData.comboReport.parentAssessmentId
+          newQuery.siblingVersion = 'parent'
+        }
       }
       router.replace({ query: newQuery })
     }
