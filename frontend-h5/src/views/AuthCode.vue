@@ -37,6 +37,7 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { authService } from '../services/api.service'
 
 const props = defineProps({
@@ -53,6 +54,7 @@ const props = defineProps({
 
 const emit = defineEmits(['success', 'error'])
 
+const router = useRouter()
 const code = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
@@ -77,10 +79,12 @@ const handleSubmit = async () => {
   try {
     const result = await authService.validateAuthCode(code.value, props.assessmentId)
     emit('success', result.data)
+    if (result.data?.assessmentId) {
+      router.push(`/report/${result.data.assessmentId}`)
+    }
   } catch (error) {
     const errorMsg = error.response?.data?.message || error.message || '验证失败'
     
-    // Handle specific error cases
     if (error.response?.status === 404) {
       errorMessage.value = '授权码不存在'
     } else if (error.response?.status === 409) {
@@ -91,6 +95,7 @@ const handleSubmit = async () => {
       errorMessage.value = errorMsg
     }
     
+    code.value = ''
     emit('error', { message: errorMessage.value, error })
   } finally {
     loading.value = false

@@ -32,6 +32,7 @@
     </div>
 
     <div class="footer">
+      <div v-if="errorMessage" class="error-banner">{{ errorMessage }}</div>
       <button 
         class="btn-prev" 
         v-if="currentIndex > 0"
@@ -76,6 +77,7 @@ const progressPercent = computed(() => ((currentIndex.value + 1) / questions.val
 
 const submitting = ref(false)
 const autoAdvancing = ref(false)
+const errorMessage = ref('')
 
 onMounted(async () => {
   await store.fetchQuestions(version.value)
@@ -130,12 +132,15 @@ const nextOrSubmit = async () => {
 
 const submitAssessment = async () => {
   submitting.value = true
+  errorMessage.value = ''
   try {
     const result = await store.submitAssessment()
     clearProgress()
-    router.push(`/report/${result.assessmentId}`)
+    router.push(`/report/${result.assessmentId}`).catch(() => {
+      errorMessage.value = '提交失败，请重试'
+    })
   } catch (error) {
-    alert('提交失败，请重试')
+    errorMessage.value = '提交失败，请重试'
   } finally {
     submitting.value = false
   }
@@ -353,5 +358,16 @@ const goBack = () => {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+.error-banner {
+  width: 100%;
+  padding: 10px 16px;
+  background: #FEF2F2;
+  color: #EF4444;
+  border-radius: 8px;
+  font-size: 14px;
+  text-align: center;
+  margin-bottom: 8px;
 }
 </style>

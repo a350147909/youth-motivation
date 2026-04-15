@@ -49,6 +49,7 @@
               <div class="item-info">
                 <div class="item-title">{{ getVersionName(item.version) }}测评</div>
                 <div class="item-date">{{ formatDate(item.createdAt) }}</div>
+                <div v-if="item.needsComboCompletion" class="combo-hint">🔑 完成另一版测评可解锁组合报告</div>
               </div>
             </div>
             <div class="item-right">
@@ -155,6 +156,7 @@ const authLoading = ref(false)
 // Methods
 const processHistory = (assessments) => {
   const comboGroups = new Map()
+  const consumedIds = new Set()
   const processed = []
 
   for (const item of assessments) {
@@ -164,6 +166,9 @@ const processHistory = (assessments) => {
         comboGroups.set(key, [])
       }
       comboGroups.get(key).push(item)
+      consumedIds.add(item.id)
+    } else if (item.isComboCode && item.isAuthorized) {
+      processed.push({ ...item, needsComboCompletion: true })
     } else {
       processed.push(item)
     }
@@ -181,7 +186,10 @@ const processHistory = (assessments) => {
           typeName: child.typeName,
           score: child.score,
           isAuthorized: true,
-          createdAt: new Date(Math.max(new Date(child.createdAt).getTime(), new Date(parent.createdAt).getTime())).toISOString(),
+          createdAt: new Date(Math.max(
+            child.createdAt ? new Date(child.createdAt).getTime() : 0,
+            parent.createdAt ? new Date(parent.createdAt).getTime() : 0
+          )).toISOString(),
           isCombo: true,
           siblingId: parent.id,
           siblingVersion: 'parent',
@@ -195,14 +203,20 @@ const processHistory = (assessments) => {
           childIsAuthorized: child.isAuthorized,
         })
       } else {
-        items.forEach(i => processed.push(i))
+        items.forEach(i => {
+          processed.push({ ...i, needsComboCompletion: true })
+        })
       }
     } else {
       items.forEach(i => processed.push(i))
     }
   }
 
-  processed.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  processed.sort((a, b) => {
+    const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0
+    const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0
+    return timeB - timeA
+  })
   return processed
 }
 
@@ -225,6 +239,11 @@ const viewReport = (item) => {
     router.push({
       path: `/report/${item.childId}`,
       query: { combo: 'true', siblingId: String(item.siblingId), siblingVersion: 'parent' }
+    })
+  } else if (item.needsComboCompletion) {
+    router.push({
+      path: `/report/${item.id}`,
+      query: { combo: 'true' }
     })
   } else {
     router.push(`/report/${item.id}`)
@@ -496,6 +515,13 @@ $bg-gradient-end: #764ba2;
     .item-date {
       font-size: 13px;
       color: #999;
+    }
+
+    .combo-hint {
+      font-size: 12px;
+      color: #667eea;
+      margin-top: 4px;
+      font-weight: 500;
     }
   }
 
