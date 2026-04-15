@@ -757,9 +757,9 @@ const handleAuthSubmit = async () => {
     showAuthSection.value = false
     authCode.value = ''
     
-    // If C-code with single unlock, redirect to combo mode to show guidance
+    // If C-code unlock, redirect to combo mode and add siblingId for combo view
     const unlockData = response?.data?.data
-    if (unlockData?.version === 'C' && unlockData?.unlockType === 'single') {
+    if (unlockData?.version === 'C' && (unlockData?.unlockType === 'single' || unlockData?.unlockType === 'combo')) {
       const newQuery = { ...route.query, combo: 'true' }
       // If sibling exists (both complete), include siblingId for combo view
       if (unlockData?.comboStatus?.siblingAssessmentId) {
