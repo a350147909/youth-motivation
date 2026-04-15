@@ -921,7 +921,11 @@ const handleShare = async () => {
     }
 
     // Generate QR code locally pointing to this report page
-    const reportUrl = `${window.location.origin}/report/${props.assessmentId}`
+    const queryParams = new URLSearchParams()
+    if (isComboMode.value) queryParams.set('combo', 'true')
+    if (route.query?.siblingId) queryParams.set('siblingId', route.query.siblingId)
+    const queryString = queryParams.toString()
+    const reportUrl = `${window.location.origin}/report/${props.assessmentId}${queryString ? '?' + queryString : ''}`
 
     // Compute version code and name
     const versionCodeMap = { child: 'E', teen: 'T', parent: 'P' }
