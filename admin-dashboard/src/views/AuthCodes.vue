@@ -11,7 +11,7 @@
       <!-- 筛选区域 -->
       <el-form :inline="true" :model="filters" class="filter-form">
         <el-form-item label="版本">
-          <el-select v-model="filters.version" placeholder="选择版本" clearable @change="handleFilterChange">
+          <el-select v-model="filters.version" placeholder="选择版本" clearable style="width: 120px" @change="handleFilterChange">
             <el-option label="儿童版" value="E" />
             <el-option label="青少年版" value="T" />
             <el-option label="家长版" value="P" />
@@ -19,7 +19,7 @@
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
-          <el-select v-model="filters.status" placeholder="选择状态" clearable @change="handleFilterChange">
+          <el-select v-model="filters.status" placeholder="选择状态" clearable style="width: 120px" @change="handleFilterChange">
             <el-option label="未使用" value="unused" />
             <el-option label="已使用" value="used" />
           </el-select>

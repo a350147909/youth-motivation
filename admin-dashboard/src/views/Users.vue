@@ -19,7 +19,7 @@
           />
         </el-form-item>
         <el-form-item label="版本">
-          <el-select v-model="filters.version" placeholder="选择版本" clearable @change="handleFilterChange">
+          <el-select v-model="filters.version" placeholder="选择版本" clearable style="width: 120px" @change="handleFilterChange">
             <el-option label="全部" value="" />
             <el-option label="儿童版" value="E" />
             <el-option label="青少年版" value="T" />
