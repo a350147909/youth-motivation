@@ -58,7 +58,8 @@ jest.mock('../utils/helpers', () => ({
     if (data !== null && data !== undefined) r.data = data;
     return r;
   }),
-  generateAuthCode: jest.fn()
+  generateAuthCode: jest.fn(),
+  generateReport: jest.fn()
 }));
 
 // Import controller AFTER mocks

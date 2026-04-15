@@ -1,6 +1,6 @@
 const { validationResult } = require('express-validator');
 const { Admin, AuditLog, User, Assessment, AuthCode } = require('../models');
-const { generateTokens, verifyPassword, hashPassword, formatResponse } = require('../utils/helpers');
+const { generateTokens, verifyPassword, hashPassword, formatResponse, generateReport } = require('../utils/helpers');
 const { col, Op } = require('sequelize');
 const dayjs = require('dayjs');
 const XLSX = require('xlsx');
@@ -594,7 +594,7 @@ exports.getAssessment = async (req, res) => {
       typeResult: assessment.typeResult,
       typeName: typeNames[assessment.version]?.[assessment.typeResult] || assessment.typeResult,
       answers: assessment.answers,
-      reportContent: assessment.reportContent,
+      reportContent: generateReport(assessment.version, { type: assessment.typeResult, score: assessment.score }),
       authCode: assessment.authCode?.code,
       isDeleted: assessment.isDeleted,
       createdAt: assessment.createdAt
