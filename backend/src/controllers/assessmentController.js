@@ -845,7 +845,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
           isDeleted: false,
           score: { [Op.ne]: null },
           typeResult: { [Op.ne]: null },
-          authCodeId: { [Op.ne]: null },
+          authCodeId: authCode.id,
           id: { [Op.ne]: assessment.id }
         },
         order: [['createdAt', 'DESC']]
