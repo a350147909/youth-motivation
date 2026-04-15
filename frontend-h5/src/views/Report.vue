@@ -543,8 +543,9 @@ const tabItems = computed(() => {
     tabs.push({ key: 'sibling', label: sibLabel, icon: sibIcon })
     tabs.push({ key: 'combo', label: '亲子组合', icon: '👨‍👩‍👧' })
   } else {
-    const missingLabel = missingVersionInfo.value ? `${missingVersionInfo.value.label}报告` : '家长报告'
-    const missingIcon = missingVersionInfo.value ? missingVersionInfo.value.icon : '📊'
+    const firstMissing = missingVersions.value[0]
+    const missingLabel = firstMissing ? `${firstMissing.label}报告` : '家长报告'
+    const missingIcon = firstMissing ? firstMissing.icon : '📊'
     tabs.push({ key: 'sibling', label: missingLabel, icon: missingIcon, disabled: true })
     tabs.push({ key: 'combo', label: '亲子组合', icon: '👨‍👩‍👧', disabled: true })
   }
