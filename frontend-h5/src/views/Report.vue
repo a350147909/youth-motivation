@@ -778,7 +778,8 @@ const handleAuthSubmit = async () => {
           newQuery.siblingVersion = 'parent'
         }
       }
-      router.replace({ query: newQuery })
+      await router.replace({ query: newQuery })
+      await fetchReport()
     }
   } catch (error) {
     const errorMsg = error.response?.data?.message || error.message || '验证失败'
