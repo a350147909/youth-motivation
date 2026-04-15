@@ -951,6 +951,12 @@ const handleShare = async () => {
       }
     }
 
+    const versionMaxScore = {
+      child: 50,
+      teen: 30,
+      parent: 8
+    }
+
     shareImageUrl.value = await generateShareImage(
       isComboMode.value ? 'combo' : currentVersion.value,
       result,
@@ -961,7 +967,8 @@ const handleShare = async () => {
         comboSecondType,
         tags,
         versionCode,
-        versionName
+        versionName,
+        maxScore: versionMaxScore[currentVersion.value] || 100
       }
     )
     showShareModal.value = true

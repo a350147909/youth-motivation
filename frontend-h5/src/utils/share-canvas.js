@@ -66,9 +66,9 @@ export async function generateShareImage(version, result, reportUrl, options = {
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)
 
   if (options.isLocked) {
-    drawSkeletonLayout(ctx, theme, options, reportUrl)
+    await drawSkeletonLayout(ctx, theme, options, reportUrl)
   } else {
-    drawMagazineLayout(ctx, theme, result, reportUrl, version, options)
+    await drawMagazineLayout(ctx, theme, result, reportUrl, version, options)
   }
 
   return canvas.toDataURL('image/png')
@@ -82,76 +82,66 @@ export async function generateShareImage(version, result, reportUrl, options = {
 async function drawMagazineLayout(ctx, theme, result, reportUrl, version, options) {
   const cx = CANVAS_WIDTH / 2
 
-  // ── 200px: Brand text ──
   ctx.fillStyle = '#666666'
-  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = '36px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText('少年学习动力觉醒™', cx, 200)
+  ctx.fillText('少年学习动力觉醒™', cx, 180)
 
-  // ── 210px: Decorative line ──
   const lineWidth = CANVAS_WIDTH * 0.6
   const lineX = (CANVAS_WIDTH - lineWidth) / 2
   ctx.strokeStyle = '#E5E5E5'
-  ctx.lineWidth = 1
+  ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(lineX, 210)
-  ctx.lineTo(lineX + lineWidth, 210)
+  ctx.moveTo(lineX, 205)
+  ctx.lineTo(lineX + lineWidth, 205)
   ctx.stroke()
 
-  // ── 230px: Main type name ──
   ctx.fillStyle = theme.typeColor || theme.primary
-  ctx.font = 'bold 48px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = 'bold 56px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText(result.typeName || '学习动力测评', cx, 240)
+  ctx.fillText(result.typeName || '学习动力测评', cx, 255)
 
-  // ── 290px: Second type name (combo only) ──
   if (options.comboSecondType) {
     ctx.fillStyle = theme.secondary
-    ctx.font = '32px -apple-system, BlinkMacSystemFont, sans-serif'
-    ctx.fillText('× ' + options.comboSecondType, cx, 290)
+    ctx.font = '40px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.fillText('× ' + options.comboSecondType, cx, 325)
   }
 
-  // ── 360px: Cover text ──
   const portrait = result.portrait || ''
   if (portrait) {
     ctx.fillStyle = '#333333'
-    ctx.font = '18px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.font = '30px -apple-system, BlinkMacSystemFont, sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     const truncated = portrait.length > 50 ? portrait.slice(0, 50) + '…' : portrait
     const lines = wrapText(ctx, truncated, CANVAS_WIDTH - 120)
     lines.slice(0, 2).forEach((line, i) => {
-      ctx.fillText(line, cx, 355 + i * 28)
+      ctx.fillText(line, cx, 395 + i * 40)
     })
   }
 
-  // ── 430px: Tags ──
   const tags = options.tags || []
   if (tags.length > 0) {
-    drawTags(ctx, tags, theme, 430)
+    drawTags(ctx, tags, theme, 490)
   }
 
-  // ── 520px: Score bar (single versions only) ──
   if (version !== 'combo' && result.score != null) {
-    drawScoreBar(ctx, result.score, theme, 520)
+    drawScoreBar(ctx, result.score, options.maxScore, theme, 590)
   }
 
-  // ── 620px: QR code ──
   if (reportUrl) {
-    await drawQRCode(ctx, reportUrl, cx, 620, 60)
+    await drawQRCode(ctx, reportUrl, cx, 740, 160)
   }
 
-  // ── 700px: QR label ──
   ctx.fillStyle = '#999999'
-  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = '32px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText('扫码查看完整报告', cx, 700)
+  ctx.fillText('扫码查看完整报告', cx, 930)
 
-  // ── 1250px: Bottom version bar ──
-  drawVersionBar(ctx, theme, options.versionCode || '', options.versionName || '', 1250)
+  drawVersionBar(ctx, theme, options.versionCode || '', options.versionName || '', 1160)
 }
 
 /**
@@ -160,77 +150,66 @@ async function drawMagazineLayout(ctx, theme, result, reportUrl, version, option
 async function drawSkeletonLayout(ctx, theme, options, reportUrl) {
   const cx = CANVAS_WIDTH / 2
 
-  // ── Brand text ──
   ctx.fillStyle = '#666666'
-  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = '36px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText('少年学习动力觉醒™', cx, 200)
+  ctx.fillText('少年学习动力觉醒™', cx, 180)
 
-  // ── Decorative line ──
   const lineWidth = CANVAS_WIDTH * 0.6
   const lineX = (CANVAS_WIDTH - lineWidth) / 2
   ctx.strokeStyle = '#E5E5E5'
-  ctx.lineWidth = 1
+  ctx.lineWidth = 2
   ctx.beginPath()
-  ctx.moveTo(lineX, 210)
-  ctx.lineTo(lineX + lineWidth, 210)
+  ctx.moveTo(lineX, 205)
+  ctx.lineTo(lineX + lineWidth, 205)
   ctx.stroke()
 
-  // ── Version icon placeholder (40x40 gray rounded rect) ──
   ctx.fillStyle = '#E5E5E5'
-  roundRect(ctx, cx - 20, 230, 40, 40, 4)
+  roundRect(ctx, cx - 28, 235, 56, 56, 8)
   ctx.fill()
 
-  // ── Type name placeholder(s) ──
   ctx.fillStyle = '#E5E5E5'
   if (options.comboSecondType != null) {
-    roundRect(ctx, cx - 160, 285, 140, 28, 4)
+    roundRect(ctx, cx - 180, 310, 160, 44, 8)
     ctx.fill()
     ctx.fillStyle = '#CCCCCC'
-    ctx.font = '18px -apple-system, BlinkMacSystemFont, sans-serif'
+    ctx.font = '28px -apple-system, BlinkMacSystemFont, sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText('×', cx, 299)
+    ctx.fillText('×', cx, 332)
     ctx.fillStyle = '#E5E5E5'
-    roundRect(ctx, cx + 20, 285, 140, 28, 4)
+    roundRect(ctx, cx + 20, 310, 160, 44, 8)
     ctx.fill()
   } else {
-    roundRect(ctx, cx - 120, 290, 240, 32, 4)
+    roundRect(ctx, cx - 140, 315, 280, 48, 8)
     ctx.fill()
   }
 
-  // ── Lock / guide message ──
   const lockMsg = options.lockMessage || '完成测评后解锁完整报告'
   ctx.fillStyle = '#666666'
-  ctx.font = '16px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = '30px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   const msgLines = wrapText(ctx, lockMsg, CANVAS_WIDTH - 120)
   msgLines.slice(0, 2).forEach((line, i) => {
-    ctx.fillText(line, cx, 370 + i * 26)
+    ctx.fillText(line, cx, 405 + i * 42)
   })
 
-  // ── QR code (always visible) ──
   if (reportUrl) {
-    await drawQRCode(ctx, reportUrl, cx, 460, 60)
+    await drawQRCode(ctx, reportUrl, cx, 600, 160)
   }
 
-  // ── QR label ──
   ctx.fillStyle = '#999999'
-  ctx.font = '10px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = '32px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText('扫码查看完整报告', cx, 540)
+  ctx.fillText('扫码查看完整报告', cx, 790)
 
-  // ── Bottom version bar ──
-  drawVersionBar(ctx, theme, options.versionCode || '', options.versionName || '', 1250)
-
-  // ── Bottom gray fill ──
   ctx.fillStyle = '#F5F5F5'
-  ctx.fillRect(0, 1270, CANVAS_WIDTH, CANVAS_HEIGHT - 1270)
-}
+  ctx.fillRect(0, 1180, CANVAS_WIDTH, CANVAS_HEIGHT - 1180)
 
-// ── Component helpers ─────────────────────────────────────────────
+  drawVersionBar(ctx, theme, options.versionCode || '', options.versionName || '', 1200)
+}
 
 /**
  * Draw the bottom version identifier bar
@@ -239,16 +218,16 @@ function drawVersionBar(ctx, theme, versionCode, versionName, y) {
   const cx = CANVAS_WIDTH / 2
 
   ctx.fillStyle = theme.primary
-  ctx.fillRect(0, y, CANVAS_WIDTH, 4)
+  ctx.fillRect(0, y, CANVAS_WIDTH, 8)
 
   if (versionCode || versionName) {
     const label = [versionCode ? versionCode + '码' : '', versionName].filter(Boolean).join(' · ')
     if (label) {
       ctx.fillStyle = theme.primary
-      ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+      ctx.font = '28px -apple-system, BlinkMacSystemFont, sans-serif'
       ctx.textAlign = 'center'
       ctx.textBaseline = 'top'
-      ctx.fillText(label, cx, y + 12)
+      ctx.fillText(label, cx, y + 18)
     }
   }
 }
@@ -263,22 +242,29 @@ function drawVersionBar(ctx, theme, versionCode, versionName, y) {
 function drawTags(ctx, tags, theme, y) {
   if (!tags || tags.length === 0) return
 
-  ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+  const pillHeight = 44
+  const pillPaddingX = 20
+  const pillGap = 14
+  const pillRadius = pillHeight / 2
+  const maxTagWidth = 220
+
+  const processedTags = tags.map(tag => {
+    let t = String(tag).trim()
+    if (t.length > 6) t = t.slice(0, 6) + '…'
+    return t
+  })
+
+  ctx.font = '24px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textBaseline = 'middle'
 
-  const pillHeight = 24
-  const pillPaddingX = 12
-  const pillGap = 10
-  const pillRadius = pillHeight / 2
-
-  const pillWidths = tags.map(tag => {
+  const pillWidths = processedTags.map(tag => {
     const text = '#' + tag
-    return ctx.measureText(text).width + pillPaddingX * 2
+    return Math.min(ctx.measureText(text).width + pillPaddingX * 2, maxTagWidth)
   })
   const totalWidth = pillWidths.reduce((sum, w) => sum + w, 0) + pillGap * (tags.length - 1)
   let x = (CANVAS_WIDTH - totalWidth) / 2
 
-  tags.forEach((tag, i) => {
+  processedTags.forEach((tag, i) => {
     const text = '#' + tag
     const w = pillWidths[i]
 
@@ -301,10 +287,10 @@ function drawTags(ctx, tags, theme, y) {
  * @param {Object} theme
  * @param {number} y - Vertical position of the bar center
  */
-function drawScoreBar(ctx, score, theme, y) {
+function drawScoreBar(ctx, score, maxScore, theme, y) {
   const barWidth = CANVAS_WIDTH * 0.6
   const barX = (CANVAS_WIDTH - barWidth) / 2
-  const barHeight = 8
+  const barHeight = 16
   const barRadius = barHeight / 2
   const topY = y - barHeight / 2
 
@@ -312,7 +298,8 @@ function drawScoreBar(ctx, score, theme, y) {
   roundRect(ctx, barX, topY, barWidth, barHeight, barRadius)
   ctx.fill()
 
-  const ratio = Math.min(Math.max(score, 0), 100) / 100
+  const resolvedMax = maxScore > 0 ? maxScore : 100
+  const ratio = Math.min(Math.max(score, 0), resolvedMax) / resolvedMax
   const fillWidth = Math.max(barWidth * ratio, barHeight)
   const gradient = ctx.createLinearGradient(barX, 0, barX + fillWidth, 0)
   gradient.addColorStop(0, theme.primary)
@@ -322,10 +309,11 @@ function drawScoreBar(ctx, score, theme, y) {
   ctx.fill()
 
   ctx.fillStyle = '#666666'
-  ctx.font = '12px -apple-system, BlinkMacSystemFont, sans-serif'
+  ctx.font = '28px -apple-system, BlinkMacSystemFont, sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'top'
-  ctx.fillText('综合得分 ' + score, CANVAS_WIDTH / 2, topY + barHeight + 8)
+  const scoreText = resolvedMax !== 100 ? `${score}/${resolvedMax} 分` : `综合得分 ${score}`
+  ctx.fillText(scoreText, CANVAS_WIDTH / 2, topY + barHeight + 14)
 }
 
 /**
