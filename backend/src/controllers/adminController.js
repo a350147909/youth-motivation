@@ -862,12 +862,6 @@ exports.createAdmin = async (req, res) => {
       return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }));
     }
 
-    // 检查当前管理员是否为超级管理员
-    const currentAdmin = await Admin.findByPk(req.admin.adminId);
-    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
-      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可创建新管理员'));
-    }
-
     const { username, password, isSuperAdmin: newAdminIsSuperAdmin } = req.body;
 
     // 检查用户名是否已存在
@@ -907,11 +901,6 @@ exports.createAdmin = async (req, res) => {
 // 获取管理员列表（仅超级管理员可用）
 exports.getAdmins = async (req, res) => {
   try {
-    const currentAdmin = await Admin.findByPk(req.admin.adminId);
-    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
-      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可查看管理员列表'));
-    }
-
     const admins = await Admin.findAll({
       attributes: ['id', 'username', 'isSuperAdmin', 'isActive', 'lastLoginAt', 'createdAt'],
       order: [[col('Admin.created_at'), 'DESC']]
@@ -973,9 +962,6 @@ exports.changeOwnPassword = async (req, res) => {
 exports.deleteAdmin = async (req, res) => {
   try {
     const currentAdmin = await Admin.findByPk(req.admin.adminId);
-    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
-      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可删除管理员'));
-    }
 
     const adminId = parseInt(req.params.id);
     if (adminId === currentAdmin.id) {
@@ -1014,11 +1000,6 @@ exports.changeAdminPassword = async (req, res) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
       return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }));
-    }
-
-    const currentAdmin = await Admin.findByPk(req.admin.adminId);
-    if (!currentAdmin || !currentAdmin.isSuperAdmin) {
-      return res.status(403).json(formatResponse(403, '权限不足，仅超级管理员可修改其他管理员密码'));
     }
 
     const adminId = parseInt(req.params.id);

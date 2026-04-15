@@ -1,7 +1,7 @@
 const express = require('express');
 const { body } = require('express-validator');
 const adminController = require('../controllers/adminController');
-const { validateAdminToken, validateAdminPassword } = require('../middleware/auth');
+const { validateAdminToken, validateAdminPassword, requireSuperAdmin } = require('../middleware/auth');
 const { adminLoginLimiter } = require('../middleware/rateLimit');
 
 const router = express.Router();
@@ -44,10 +44,10 @@ router.get('/export/auth-codes', validateAdminToken, adminController.exportAuthC
 router.get('/export/users/:id', validateAdminToken, adminController.exportUserData);
 
 // 管理员管理（仅超级管理员可用）
-router.get('/admins', validateAdminToken, adminController.getAdmins);
+router.get('/admins', validateAdminToken, requireSuperAdmin, adminController.getAdmins);
 
 router.post('/admins', [
-  validateAdminToken,
+  validateAdminToken, requireSuperAdmin,
   body('username').notEmpty().withMessage('用户名不能为空').isLength({ min: 3, max: 50 }).withMessage('用户名长度必须在3-50之间'),
   body('password').notEmpty().withMessage('密码不能为空').isLength({ min: 6 }).withMessage('密码长度至少6位')
 ], adminController.createAdmin);
@@ -58,10 +58,10 @@ router.put('/admins/me/password', [
   body('newPassword').notEmpty().withMessage('新密码不能为空').isLength({ min: 6 }).withMessage('新密码长度至少6位')
 ], adminController.changeOwnPassword);
 
-router.delete('/admins/:id', validateAdminToken, adminController.deleteAdmin);
+router.delete('/admins/:id', validateAdminToken, requireSuperAdmin, adminController.deleteAdmin);
 
 router.put('/admins/:id/password', [
-  validateAdminToken,
+  validateAdminToken, requireSuperAdmin,
   body('newPassword').notEmpty().withMessage('新密码不能为空').isLength({ min: 6 }).withMessage('新密码长度至少6位')
 ], adminController.changeAdminPassword);
 

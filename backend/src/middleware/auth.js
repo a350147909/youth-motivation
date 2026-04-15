@@ -60,7 +60,21 @@ async function validateAdminToken(req, res, next) {
   }
 }
 
+async function requireSuperAdmin(req, res, next) {
+  try {
+    const admin = await Admin.findByPk(req.admin.adminId);
+    if (!admin || !admin.isSuperAdmin) {
+      return res.status(403).json({ code: 403, message: '权限不足，仅超级管理员可执行此操作' });
+    }
+    next();
+  } catch (error) {
+    console.error('Super admin check error:', error);
+    res.status(500).json({ code: 500, message: '服务器内部错误' });
+  }
+}
+
 module.exports = {
   validateVisitorToken,
-  validateAdminToken
+  validateAdminToken,
+  requireSuperAdmin
 };
