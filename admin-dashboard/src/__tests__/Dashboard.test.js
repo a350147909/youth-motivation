@@ -33,9 +33,11 @@ describe('Dashboard.vue', () => {
     dates: ['2024-01-01', '2024-01-02', '2024-01-03'],
     counts: [5, 8, 12],
     versionBreakdown: {
-      child: [2, 3, 5],
-      teen: [2, 3, 4],
-      parent: [1, 2, 3]
+      E: [2, 3, 5],
+      T: [2, 3, 4],
+      P: [1, 2, 3],
+      C: [0, 1, 2],
+      comboReport: [0, 1, 1]
     }
   }
 
@@ -160,9 +162,11 @@ describe('Dashboard.vue', () => {
       expect(wrapper.vm.trendsData).toHaveLength(3)
       expect(wrapper.vm.trendsData[0]).toEqual({
         date: '2024-01-01',
-        child: 2,
-        teen: 2,
-        parent: 1,
+        E: 2,
+        T: 2,
+        P: 1,
+        C: 0,
+        comboReport: 0,
         total: 5
       })
     })
@@ -170,18 +174,21 @@ describe('Dashboard.vue', () => {
     it('should handle missing version data gracefully', async () => {
       const incompleteTrends = {
         dates: ['2024-01-01'],
+        counts: [2],
         versionBreakdown: {
-          child: [],
-          teen: [1],
-          parent: [1]
+          E: [],
+          T: [1],
+          P: [1],
+          C: [],
+          comboReport: []
         }
       }
       api.getDashboardTrends.mockResolvedValue({ code: 0, data: incompleteTrends })
       
       wrapper = await createWrapper()
       
-      expect(wrapper.vm.trendsData[0].child).toBe(0)
-      expect(wrapper.vm.trendsData[0].teen).toBe(1)
+      expect(wrapper.vm.trendsData[0].E).toBe(0)
+      expect(wrapper.vm.trendsData[0].T).toBe(1)
     })
   })
 

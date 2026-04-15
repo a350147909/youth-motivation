@@ -115,30 +115,41 @@ exports.getTrends = async (req, res) => {
 
     const assessments = await Assessment.findAll({
       where,
-      attributes: ['createdAt', 'version'],
+      attributes: ['createdAt', 'version', 'hasComboReport', 'authCodeId'],
+      include: [{ model: AuthCode, as: 'authCode', attributes: ['version'], required: false }],
       order: [[col('Assessment.created_at'), 'ASC']]
     });
 
     const dates = [];
     const counts = [];
-    const versionBreakdown = { child: [], teen: [], parent: [] };
-    
+    const versionBreakdown = { E: [], T: [], P: [], C: [], comboReport: [] };
+
     let currentDate = start;
     while (currentDate.isBefore(end) || currentDate.isSame(end, 'day')) {
       const dateStr = currentDate.format('YYYY-MM-DD');
       dates.push(dateStr);
-      
-      const dayAssessments = assessments.filter(a => 
+
+      const dayAssessments = assessments.filter(a =>
         dayjs(a.createdAt).format('YYYY-MM-DD') === dateStr
       );
-      
+
       counts.push(dayAssessments.length);
-      versionBreakdown.child.push(dayAssessments.filter(a => a.version === 'child').length);
-      versionBreakdown.teen.push(dayAssessments.filter(a => a.version === 'teen').length);
-      versionBreakdown.parent.push(dayAssessments.filter(a => a.version === 'parent').length);
-      
+      versionBreakdown.E.push(dayAssessments.filter(a => a.authCode?.version === 'E').length);
+      versionBreakdown.T.push(dayAssessments.filter(a => a.authCode?.version === 'T').length);
+      versionBreakdown.P.push(dayAssessments.filter(a => a.authCode?.version === 'P').length);
+      versionBreakdown.C.push(dayAssessments.filter(a => a.authCode?.version === 'C').length);
+      versionBreakdown.comboReport.push(dayAssessments.filter(a => a.hasComboReport === true || a.hasComboReport === 1).length);
+
       currentDate = currentDate.add(1, 'day');
     }
+
+    dates.reverse();
+    counts.reverse();
+    versionBreakdown.E.reverse();
+    versionBreakdown.T.reverse();
+    versionBreakdown.P.reverse();
+    versionBreakdown.C.reverse();
+    versionBreakdown.comboReport.reverse();
 
     res.json(formatResponse(0, 'success', { dates, counts, versionBreakdown }));
   } catch (error) {

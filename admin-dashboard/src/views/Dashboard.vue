@@ -58,9 +58,11 @@
           </template>
           <el-table :data="trendsData" style="width: 100%">
             <el-table-column prop="date" label="日期" width="120" />
-            <el-table-column prop="child" label="儿童版" />
-            <el-table-column prop="teen" label="青少年版" />
-            <el-table-column prop="parent" label="家长版" />
+            <el-table-column prop="E" label="E码" />
+            <el-table-column prop="T" label="T码" />
+            <el-table-column prop="P" label="P码" />
+            <el-table-column prop="C" label="C码" />
+            <el-table-column prop="comboReport" label="组合报告" />
             <el-table-column prop="total" label="总计" />
           </el-table>
         </el-card>
@@ -93,13 +95,15 @@ const fetchTrends = async () => {
     }
     const res = await api.getDashboardTrends(params)
     if (res.code === 0 && res.data) {
-      const { dates, versionBreakdown } = res.data
+      const { dates, counts, versionBreakdown } = res.data
       trendsData.value = dates.map((date, index) => ({
         date,
-        child: versionBreakdown.child[index] || 0,
-        teen: versionBreakdown.teen[index] || 0,
-        parent: versionBreakdown.parent[index] || 0,
-        total: (versionBreakdown.child[index] || 0) + (versionBreakdown.teen[index] || 0) + (versionBreakdown.parent[index] || 0)
+        E: versionBreakdown.E[index] || 0,
+        T: versionBreakdown.T[index] || 0,
+        P: versionBreakdown.P[index] || 0,
+        C: versionBreakdown.C[index] || 0,
+        comboReport: versionBreakdown.comboReport[index] || 0,
+        total: counts[index] || 0
       }))
     }
   } catch (e) {
