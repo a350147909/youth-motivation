@@ -61,6 +61,7 @@ module.exports = defineConfig({
       name: 'h5-mobile',
       use: {
         ...devices['iPhone 14'],
+        browserName: 'chromium',
         viewport: { width: 390, height: 844 },
       },
       testMatch: /h5\/.*\.spec\.js/,

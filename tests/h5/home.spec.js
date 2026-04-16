@@ -1,6 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { HomePage } = require('../pages/h5/HomePage');
 
+const H5_BASE_URL = 'http://localhost:3001';
+
 const THEME_COLORS = {
   child: '#FF6B35',
   teen: '#3B82F6',
@@ -78,13 +80,13 @@ test.describe('H5 Home Page - 版本选择测试', () => {
     await homePage.gotoHistory();
 
     const currentUrl = page.url();
-    if (currentUrl.includes('/history')) {
-      await expect(page).toHaveURL(/\/history/);
-    } else {
+    if (!currentUrl.includes('/history')) {
       await page.evaluate(() => localStorage.setItem('visitorToken', 'test-token'));
-      await homePage.gotoHistory();
-      await expect(page).toHaveURL(/\/history/);
+      await page.goto(H5_BASE_URL);
+      await page.waitForSelector('.home-page');
+      await page.click('.history-entry');
     }
+    await expect(page).toHaveURL(/\/history/);
   });
 
   test('"授权码查询" button navigates to /auth-lookup', async ({ page }) => {

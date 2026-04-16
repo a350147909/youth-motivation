@@ -7,12 +7,12 @@ class AssessmentPage {
 
   async goto(version) {
     await this.page.goto(`${H5_BASE_URL}/assessment/${version}`);
-    await this.page.waitForSelector('.assessment-container');
+    await this.page.waitForSelector('.assessment-page', { timeout: 10000 });
   }
 
   async answerQuestion(choice) {
-    await this.page.click(`.option-item:has-text("${choice}")`);
-    await this.page.waitForTimeout(500);
+    await this.page.click(`.option:has(.option-label:has-text("${choice}"))`);
+    await this.page.waitForTimeout(600);
   }
 
   async getProgress() {
@@ -21,21 +21,22 @@ class AssessmentPage {
   }
 
   async goBack() {
-    await this.page.click('button:has-text("上一题")');
-    await this.page.waitForTimeout(500);
+    await this.page.click('.btn-prev');
+    await this.page.waitForTimeout(300);
   }
 
   async submit() {
-    await this.page.click('button:has-text("提交")');
+    await this.page.click('.btn-next');
     await this.page.waitForURL('**/report/**');
   }
 
   async isComplete() {
-    return await this.page.locator('button:has-text("提交")').isVisible();
+    const btnText = await this.page.locator('.btn-next').textContent();
+    return btnText.includes('完成测评');
   }
 
   async getQuestionText() {
-    return await this.page.locator('.question-text').textContent();
+    return await this.page.locator('.question h2').textContent();
   }
 }
 

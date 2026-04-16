@@ -26,8 +26,10 @@ async function completeAssessment(page, version = 'child') {
   const answerPattern = ['A', 'B', 'C', 'A', 'B', 'A', 'C', 'B', 'A', 'C', 'B', 'A', 'C', 'B', 'A'];
 
   for (let i = 0; i < questionCount; i++) {
-    const answer = answerPattern[i % answerPattern.length];
-    await assessmentPage.answerQuestion(answer);
+    // Click the first option for each question
+    await page.click('.option:first-child');
+    // Wait for auto-advance (300ms delay in the app)
+    await page.waitForTimeout(500);
   }
 
   // Submit and wait for report page
