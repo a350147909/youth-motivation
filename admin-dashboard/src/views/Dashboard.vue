@@ -57,13 +57,41 @@
             </div>
           </template>
           <el-table :data="trendsData" style="width: 100%">
-            <el-table-column prop="date" label="日期" width="120" />
-            <el-table-column prop="E" label="儿童版" />
-            <el-table-column prop="T" label="青少年版" />
-            <el-table-column prop="P" label="家长版" />
-            <el-table-column prop="C" label="组合版" />
-            <el-table-column prop="comboReport" label="组合报告" />
-            <el-table-column prop="total" label="总计" />
+            <el-table-column prop="date" width="120" align="center">
+              <template #header>
+                <div class="header-cell">日期</div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="E" align="center">
+              <template #header>
+                <div class="header-cell">儿童版<div class="header-sub">（E码测评数）</div></div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="T" align="center">
+              <template #header>
+                <div class="header-cell">青少年版<div class="header-sub">（T码测评数）</div></div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="P" align="center">
+              <template #header>
+                <div class="header-cell">家长版<div class="header-sub">（P码测评数）</div></div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="C" align="center">
+              <template #header>
+                <div class="header-cell">组合版<div class="header-sub">（C码测评数）</div></div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="comboReport" align="center">
+              <template #header>
+                <div class="header-cell">组合报告<div class="header-sub">（已生成份数）</div></div>
+              </template>
+            </el-table-column>
+            <el-table-column prop="total" align="center">
+              <template #header>
+                <div class="header-cell">总计<div class="header-sub">（全部测评数）</div></div>
+              </template>
+            </el-table-column>
           </el-table>
         </el-card>
       </el-col>
@@ -167,5 +195,16 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.header-cell {
+  text-align: center;
+  line-height: 1.3;
+}
+
+.header-sub {
+  font-size: 12px;
+  color: #909399;
+  font-weight: 400;
 }
 </style>
