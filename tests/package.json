@@ -1,0 +1,21 @@
+{
+  "name": "youth-motivation-e2e-tests",
+  "version": "1.0.0",
+  "description": "E2E tests for Youth Learning Motivation Assessment System",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:report": "playwright show-report test-results",
+    "health-check": "node helpers/health-check.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.40.0"
+  },
+  "keywords": [
+    "playwright",
+    "e2e",
+    "testing"
+  ],
+  "license": "MIT"
+}
