@@ -1,6 +1,3 @@
-/**
- * Admin Dashboard Page Object
- */
 class DashboardPage {
   constructor(page) {
     this.page = page
@@ -12,13 +9,9 @@ class DashboardPage {
   }
 
   async selectDateRange(start, end) {
-    const datePicker = this.page.locator('.el-date-editor').first()
-    await datePicker.click()
-    await this.page.waitForSelector('.el-picker-panel')
-    // Clear and enter dates
-    const inputs = this.page.locator('.el-date-editor .el-input__inner')
-    await inputs.first().fill(start)
-    await inputs.last().fill(end)
+    const datePicker = this.page.locator('input[placeholder="开始日期"]')
+    await datePicker.fill(start)
+    await this.page.locator('input[placeholder="结束日期"]').fill(end)
     await this.page.keyboard.press('Enter')
     await this.page.waitForTimeout(500)
   }
