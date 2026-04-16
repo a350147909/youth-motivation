@@ -1,5 +1,4 @@
 require('dotenv').config()
-const logger = require('./utils/logger')
 
 const PLACEHOLDER_JWT_SECRET = 'your-secret-key-change-in-production'
 const isProduction = process.env.NODE_ENV === 'production'
@@ -17,9 +16,6 @@ if (!isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
 const corsOrigin = process.env.CORS_ORIGIN
 if (isProduction && !corsOrigin) {
   throw new Error('CORS_ORIGIN must be set in production environment.')
-}
-if (!isProduction && !corsOrigin) {
-  logger.warn('WARNING: CORS_ORIGIN not set, defaulting to "*" for development.')
 }
 
 module.exports = {

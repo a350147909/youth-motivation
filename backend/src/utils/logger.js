@@ -1,11 +1,9 @@
-const config = require('../config')
-
 /**
  * 轻量级日志工具
  * 基于 console，但可通过 LOG_LEVEL 环境变量控制输出级别
  * 统一日志格式，便于后续接入外部日志系统
  */
-const LOG_LEVEL = config.logLevel || 'info'
+const LOG_LEVEL = process.env.LOG_LEVEL || 'info'
 
 const levels = {
   error: 0,

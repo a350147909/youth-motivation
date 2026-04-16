@@ -124,7 +124,7 @@ function createTestApp() {
 
   app.use('/api/v1', require('../routes/assessment'));
 
-  app.use((err, req, res) => {
+  app.use((err, req, res, _next) => {
     res.status(500).json({ code: 500, message: '服务器内部错误' });
   });
 

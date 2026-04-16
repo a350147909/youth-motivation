@@ -22,7 +22,7 @@ module.exports = [
       'no-console': 'warn',
       'object-curly-spacing': ['error', 'always'],
       'comma-dangle': ['error', 'never'],
-      'no-unused-vars': ['error', { caughtErrors: 'none' }]
+      'no-unused-vars': ['error', { caughtErrors: 'none', argsIgnorePattern: '^_' }]
     }
   },
   {

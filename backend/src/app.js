@@ -45,7 +45,7 @@ app.use((req, res) => {
 })
 
 // 错误处理
-app.use((err, req, res) => {
+app.use((err, req, res, _next) => {
   res.status(500).json({ code: 500, message: '服务器内部错误' })
 })
 
