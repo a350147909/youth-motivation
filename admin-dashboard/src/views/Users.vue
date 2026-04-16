@@ -42,12 +42,12 @@
         <el-table-column prop="assessmentCount" label="测评次数" width="100" />
         <el-table-column label="注册时间">
           <template #default="{ row }">
-            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+            {{ formatDateOrDefault(row.createdAt) }}
           </template>
         </el-table-column>
         <el-table-column label="最后活跃">
           <template #default="{ row }">
-            {{ row.lastActiveAt ? formatDate(row.lastActiveAt) : '-' }}
+            {{ formatDateOrDefault(row.lastActiveAt) }}
           </template>
         </el-table-column>
         <el-table-column label="操作" width="200">
@@ -81,10 +81,10 @@
         <el-descriptions-item label="来源">{{ currentUser.source }}</el-descriptions-item>
         <el-descriptions-item label="测评次数">{{ currentUser.assessmentCount }}</el-descriptions-item>
         <el-descriptions-item label="注册时间">
-          {{ currentUser.createdAt ? formatDate(currentUser.createdAt) : '-' }}
+          {{ formatDateOrDefault(currentUser.createdAt) }}
         </el-descriptions-item>
         <el-descriptions-item label="最后活跃">
-          {{ currentUser.lastActiveAt ? formatDate(currentUser.lastActiveAt) : '-' }}
+          {{ formatDateOrDefault(currentUser.lastActiveAt) }}
         </el-descriptions-item>
       </el-descriptions>
       
@@ -97,7 +97,7 @@
           <el-table-column prop="typeResult" label="类型" />
           <el-table-column label="测评时间">
           <template #default="{ row }">
-            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+            {{ formatDateOrDefault(row.createdAt) }}
           </template>
         </el-table-column>
         </el-table>
@@ -109,6 +109,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { formatDateOrDefault } from '@/utils/formatters'
 import api from '@/api'
 
 const loading = ref(false)
@@ -126,18 +127,6 @@ const filters = reactive({
   keyword: '',
   dateRange: null
 })
-
-function formatDate(dateStr) {
-  if (!dateStr) return '-'
-  const d = new Date(dateStr)
-  const year = d.getFullYear()
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  const seconds = String(d.getSeconds()).padStart(2, '0')
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
-}
 
 async function fetchUsers() {
   loading.value = true

@@ -70,29 +70,29 @@
         <el-table-column prop="status" label="状态" min-width="80">
           <template #default="{ row }">
             <el-tag :type="row.status === 'used' ? 'success' : 'info'">
-              {{ row.status === 'used' ? '已使用' : '未使用' }}
+              {{ getAuthCodeStatusText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="创建时间" min-width="140">
           <template #default="{ row }">
-            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+            {{ formatDateOrDefault(row.createdAt) }}
           </template>
         </el-table-column>
         <el-table-column label="儿童/青少年版使用时间" min-width="160">
           <template #default="{ row }">
             <span v-if="row.version === 'C'">
-              {{ row.childUsedAt ? formatDate(row.childUsedAt) : (row.status === 'used' ? '未使用' : '-') }}
+              {{ getAuthCodeUsedAtDisplay(row.childUsedAt, row.status) }}
             </span>
             <span v-else>
-              {{ row.usedAt ? formatDate(row.usedAt) : '-' }}
+              {{ formatDateOrDefault(row.usedAt) }}
             </span>
           </template>
         </el-table-column>
         <el-table-column label="家长版使用时间" min-width="140">
           <template #default="{ row }">
             <span v-if="row.version === 'C'">
-              {{ row.parentUsedAt ? formatDate(row.parentUsedAt) : (row.status === 'used' ? '未使用' : '-') }}
+              {{ getAuthCodeUsedAtDisplay(row.parentUsedAt, row.status) }}
             </span>
             <span v-else>-</span>
           </template>
@@ -148,6 +148,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import api from '@/api'
+import { formatDateOrDefault, getAuthCodeStatusText, getAuthCodeUsedAtDisplay } from '@/utils/formatters'
 
 const loading = ref(false)
 const codes = ref([])
@@ -173,17 +174,7 @@ const form = reactive({
   version: 'E'
 })
 
-function formatDate(dateStr) {
-  if (!dateStr) return '-'
-  const d = new Date(dateStr)
-  const year = d.getFullYear()
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  const seconds = String(d.getSeconds()).padStart(2, '0')
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
-}
+
 
 async function fetchCodes() {
   loading.value = true

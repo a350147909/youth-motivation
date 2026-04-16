@@ -5,6 +5,7 @@ const { col, Op } = require('sequelize')
 const dayjs = require('dayjs')
 const XLSX = require('xlsx')
 const logger = require('../utils/logger')
+const { versionCodeNames, versionKeyNames, getTypeName } = require('../data/assessmentMeta')
 
 // 管理员登录
 exports.login = async (req, res) => {
@@ -220,7 +221,7 @@ exports.getAuthCodes = async (req, res) => {
       include: [{ model: Assessment, as: 'assessment', required: false }]
     })
 
-    const versionNames = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' }
+    
 
     res.json(formatResponse(0, 'success', {
       total: count,
@@ -230,7 +231,7 @@ exports.getAuthCodes = async (req, res) => {
         id: code.id,
         code: code.code,
         version: code.version,
-        versionName: versionNames[code.version],
+        versionName: versionCodeNames[code.version],
         status: code.status,
         assessmentId: code.assessmentId,
         usedAt: code.usedAt,
@@ -326,13 +327,6 @@ exports.getAssessments = async (req, res) => {
       ]
     })
 
-    const versionNames = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-    const typeNames = {
-      child: { task_driven: '任务驱动型探险家', interest_driven: '兴趣驱动型探险家', value_driven: '价值驱动型探险家' },
-      teen: { task_driven: '任务驱动型闯关者', interest_driven: '兴趣驱动型闯关者', value_driven: '价值驱动型闯关者' },
-      parent: { supervisor: '监工型家长', emotional: '悲情型家长', laissez_faire: '放任无力型家长', coach: '教练支持型家长' }
-    }
-
     res.json(formatResponse(0, 'success', {
       total: count,
       page: parseInt(page),
@@ -342,10 +336,10 @@ exports.getAssessments = async (req, res) => {
         userId: a.userId,
         visitorId: a.user?.visitorId,
         version: a.version,
-        versionName: versionNames[a.version],
+        versionName: versionKeyNames[a.version],
         score: a.score,
         typeResult: a.typeResult,
-        typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
+        typeName: getTypeName(a.version, a.typeResult) || a.typeResult,
         authCode: a.authCode?.code,
         isDeleted: a.isDeleted,
         createdAt: a.createdAt
@@ -534,13 +528,6 @@ exports.getUserAssessments = async (req, res) => {
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     })
 
-    const versionNames = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-    const typeNames = {
-      child: { task_driven: '任务驱动型探险家', interest_driven: '兴趣驱动型探险家', value_driven: '价值驱动型探险家' },
-      teen: { task_driven: '任务驱动型闯关者', interest_driven: '兴趣驱动型闯关者', value_driven: '价值驱动型闯关者' },
-      parent: { supervisor: '监工型家长', emotional: '悲情型家长', laissez_faire: '放任无力型家长', coach: '教练支持型家长' }
-    }
-
     res.json(formatResponse(0, 'success', {
       total: count,
       page: parseInt(page),
@@ -550,10 +537,10 @@ exports.getUserAssessments = async (req, res) => {
       assessments: rows.map(a => ({
         id: a.id,
         version: a.version,
-        versionName: versionNames[a.version],
+        versionName: versionKeyNames[a.version],
         score: a.score,
         typeResult: a.typeResult,
-        typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
+        typeName: getTypeName(a.version, a.typeResult) || a.typeResult,
         authCode: a.authCode?.code,
         createdAt: a.createdAt
       }))
@@ -580,22 +567,15 @@ exports.getAssessment = async (req, res) => {
       return res.status(404).json(formatResponse(404, '测评记录不存在'))
     }
 
-    const versionNames = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-    const typeNames = {
-      child: { task_driven: '任务驱动型探险家', interest_driven: '兴趣驱动型探险家', value_driven: '价值驱动型探险家' },
-      teen: { task_driven: '任务驱动型闯关者', interest_driven: '兴趣驱动型闯关者', value_driven: '价值驱动型闯关者' },
-      parent: { supervisor: '监工型家长', emotional: '悲情型家长', laissez_faire: '放任无力型家长', coach: '教练支持型家长' }
-    }
-
     res.json(formatResponse(0, 'success', {
       id: assessment.id,
       userId: assessment.userId,
       visitorId: assessment.user?.visitorId,
       version: assessment.version,
-      versionName: versionNames[assessment.version],
+      versionName: versionKeyNames[assessment.version],
       score: assessment.score,
       typeResult: assessment.typeResult,
-      typeName: typeNames[assessment.version]?.[assessment.typeResult] || assessment.typeResult,
+      typeName: getTypeName(assessment.version, assessment.typeResult) || assessment.typeResult,
       answers: assessment.answers,
       reportContent: generateReport(assessment.version, { type: assessment.typeResult, score: assessment.score }),
       authCode: assessment.authCode?.code,
@@ -629,19 +609,12 @@ exports.exportAssessments = async (req, res) => {
       ]
     })
 
-    const versionNames = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-    const typeNames = {
-      child: { task_driven: '任务驱动型探险家', interest_driven: '兴趣驱动型探险家', value_driven: '价值驱动型探险家' },
-      teen: { task_driven: '任务驱动型闯关者', interest_driven: '兴趣驱动型闯关者', value_driven: '价值驱动型闯关者' },
-      parent: { supervisor: '监工型家长', emotional: '悲情型家长', laissez_faire: '放任无力型家长', coach: '教练支持型家长' }
-    }
-
     const excelData = assessments.map(a => ({
       '测评ID': a.id,
       '用户ID': a.userId,
       '访客ID': a.user?.visitorId || '',
-      '版本': versionNames[a.version] || a.version,
-      '类型': typeNames[a.version]?.[a.typeResult] || a.typeResult,
+      '版本': versionKeyNames[a.version] || a.version,
+      '类型': getTypeName(a.version, a.typeResult) || a.typeResult,
       '分数': a.score,
       '授权码': a.authCode?.code || '',
       '授权码状态': a.authCode?.status === 'used' ? '已使用' : (a.authCode?.status === 'unused' ? '未使用' : ''),
@@ -697,11 +670,11 @@ exports.exportAuthCodes = async (req, res) => {
       include: [{ model: Assessment, as: 'assessment', required: false }]
     })
 
-    const versionNames = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' }
+    
 
     const excelData = authCodes.map(code => ({
       '授权码': code.code,
-      '版本': versionNames[code.version] || code.version,
+      '版本': versionCodeNames[code.version] || code.version,
       '状态': code.status === 'used' ? '已使用' : '未使用',
       '创建时间': dayjs(code.createdAt).format('YYYY-MM-DD HH:mm:ss'),
       '使用时间': code.usedAt ? dayjs(code.usedAt).format('YYYY-MM-DD HH:mm:ss') : '',
@@ -806,13 +779,6 @@ exports.exportUserData = async (req, res) => {
     }
 
     const wb = XLSX.utils.book_new()
-    const versionNames = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-    const versionCodeNames = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' }
-    const typeNames = {
-      child: { task_driven: '任务驱动型探险家', interest_driven: '兴趣驱动型探险家', value_driven: '价值驱动型探险家' },
-      teen: { task_driven: '任务驱动型闯关者', interest_driven: '兴趣驱动型闯关者', value_driven: '价值驱动型闯关者' },
-      parent: { supervisor: '监工型家长', emotional: '悲情型家长', laissez_faire: '放任无力型家长', coach: '教练支持型家长' }
-    }
 
     const userData = [{
       '用户ID': user.id,
@@ -829,8 +795,8 @@ exports.exportUserData = async (req, res) => {
 
     const assessmentData = assessments.map(a => ({
       '测评ID': a.id,
-      '版本': versionNames[a.version] || a.version,
-      '类型': typeNames[a.version]?.[a.typeResult] || a.typeResult,
+      '版本': versionKeyNames[a.version] || a.version,
+      '类型': getTypeName(a.version, a.typeResult) || a.typeResult,
       '分数': a.score,
       '授权码': a.authCode?.code || '',
       '测评时间': dayjs(a.createdAt).format('YYYY-MM-DD HH:mm:ss')

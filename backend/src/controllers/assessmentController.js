@@ -11,8 +11,7 @@ const {
   formatResponse,
   signVisitorToken
 } = require('../utils/helpers')
-
-const versionNames = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' }
+const { versionCodeNames, getTypeName, getPortrait } = require('../data/assessmentMeta')
 
 function txUpdate(instance, data, t) {
   return t ? instance.update(data, { transaction: t }) : instance.update(data)
@@ -122,22 +121,12 @@ exports.submitAssessment = async (req, res) => {
       reportContent: JSON.stringify(generateReport(version, result))
     })
 
-    const portraits = {
-      task_driven: '你是稳妥靠谱的路线执行者，是探险队里最能守住计划、保障安全的核心成员！',
-      interest_driven: '你是充满好奇心的奇遇发现者，是探险队里总能找到新鲜事、带来惊喜的快乐源泉！',
-      value_driven: '你是善于钻研的岛屿研究者，是探险队里能解开谜题、发现规律的智慧核心！',
-      supervisor: '您是严于律己也严于要求孩子的监工型家长，关注结果和效率，善于设定规则和目标。',
-      emotional: '您是对孩子充满期望和付出的悲情型家长，习惯用情感和牺牲来激励孩子。',
-      coach: '您是善于引导和支持的教练支持型家长，关注孩子的内在动力，用引导代替控制。',
-      laissez_faire: '您是给孩子充分自由的放任无力型家长，对孩子的学习和成长基本放任自流。'
-    }
-
     res.json(formatResponse(0, 'success', {
       assessmentId: assessment.id,
       score: result.score,
       typeResult: result.type,
       typeName: result.typeName,
-      portrait: portraits[result.type] || '',
+      portrait: getPortrait(result.type),
       isAuthorized: false
     }))
   } catch (error) {
@@ -159,29 +148,6 @@ exports.getAssessment = async (req, res) => {
 
     if (!assessment) {
       return res.status(404).json(formatResponse(404, '测评记录不存在'))
-    }
-
-    const typeNames = {
-      task_driven: assessment.version === 'child' ? '任务驱动型探险家' : 
-        assessment.version === 'teen' ? '任务驱动型闯关者' : '监工型家长',
-      interest_driven: assessment.version === 'child' ? '兴趣驱动型探险家' :
-        assessment.version === 'teen' ? '兴趣驱动型闯关者' : '悲情型家长',
-      value_driven: assessment.version === 'child' ? '价值驱动型探险家' :
-        assessment.version === 'teen' ? '价值驱动型闯关者' : '教练支持型家长',
-      supervisor: '监工型家长',
-      emotional: '悲情型家长',
-      laissez_faire: '放任无力型家长',
-      coach: '教练支持型家长'
-    }
-
-    const portraits = {
-      task_driven: '你是稳妥靠谱的路线执行者，是探险队里最能守住计划、保障安全的核心成员！',
-      interest_driven: '你是充满好奇心的奇遇发现者，是探险队里总能找到新鲜事、带来惊喜的快乐源泉！',
-      value_driven: '你是善于钻研的岛屿研究者，是探险队里能解开谜题、发现规律的智慧核心！',
-      supervisor: '您是严于律己也严于要求孩子的监工型家长，关注结果和效率，善于设定规则和目标。',
-      emotional: '您是对孩子充满期望和付出的悲情型家长，习惯用情感和牺牲来激励孩子。',
-      coach: '您是善于引导和支持的教练支持型家长，关注孩子的内在动力，用引导代替控制。',
-      laissez_faire: '您是给孩子充分自由的放任无力型家长，对孩子的学习和成长基本放任自流。'
     }
 
     const isAuthorized = !!assessment.authCodeId
@@ -213,8 +179,8 @@ exports.getAssessment = async (req, res) => {
       version: assessment.version,
       score: assessment.score,
       typeResult: assessment.typeResult,
-      typeName: typeNames[assessment.typeResult] || assessment.typeResult,
-      portrait: portraits[assessment.typeResult] || '',
+      typeName: getTypeName(assessment.version, assessment.typeResult),
+      portrait: getPortrait(assessment.typeResult),
       createdAt: assessment.createdAt,
       isAuthorized,
       canViewCombo
@@ -288,7 +254,7 @@ exports.validateAuthCode = async (req, res) => {
       return res.json(formatResponse(0, 'success', {
         valid: true,
         version: authCode.version,
-        versionName: versionNames[authCode.version],
+        versionName: versionCodeNames[authCode.version],
         canViewCombo: false
       }))
     }
@@ -310,7 +276,7 @@ exports.validateAuthCode = async (req, res) => {
     res.json(formatResponse(0, 'success', {
       valid: true,
       version: authCode.version,
-      versionName: versionNames[authCode.version],
+      versionName: versionCodeNames[authCode.version],
       canViewCombo: false
     }))
   } catch (error) {
@@ -350,7 +316,7 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
     return res.json(formatResponse(0, 'success', {
       valid: true,
       version: 'C',
-      versionName: versionNames['C'],
+      versionName: versionCodeNames['C'],
       unlockType: 'single',
       message: 'C码首次使用，已解锁当前版本报告'
     }))
@@ -364,7 +330,7 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
       return res.json(formatResponse(0, 'success', {
         valid: true,
         version: 'C',
-        versionName: versionNames['C'],
+        versionName: versionCodeNames['C'],
         unlockType: comboStatus.canUnlock ? 'combo' : 'single',
         canUnlockCombo: comboStatus.canUnlock,
         comboStatus: comboStatus
@@ -419,7 +385,7 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
     return res.json(formatResponse(0, 'success', {
       valid: true,
       version: 'C',
-      versionName: versionNames['C'],
+      versionName: versionCodeNames['C'],
       unlockType: 'combo',
       message: '双版本测评完成，已解锁组合报告',
       comboReport: comboResult
@@ -580,16 +546,10 @@ exports.getAssessmentHistory = async (req, res) => {
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     })
 
-    const typeNames = {
-      child: { task_driven: '任务驱动型探险家', interest_driven: '兴趣驱动型探险家', value_driven: '价值驱动型探险家' },
-      teen: { task_driven: '任务驱动型闯关者', interest_driven: '兴趣驱动型闯关者', value_driven: '价值驱动型闯关者' },
-      parent: { supervisor: '监工型家长', emotional: '悲情型家长', laissez_faire: '放任无力型家长', coach: '教练支持型家长' }
-    }
-
     const result = assessments.map(a => ({
       id: a.id,
       version: a.version,
-      typeName: typeNames[a.version]?.[a.typeResult] || a.typeResult,
+      typeName: getTypeName(a.version, a.typeResult),
       score: a.score,
       isAuthorized: !!a.authCodeId,
       createdAt: a.createdAt,
@@ -653,16 +613,10 @@ exports.getSiblingAssessment = async (req, res) => {
       return res.json(formatResponse(0, 'success', null))
     }
 
-    const typeNames = {
-      child: { task_driven: '任务驱动型探险家', interest_driven: '兴趣驱动型探险家', value_driven: '价值驱动型探险家' },
-      teen: { task_driven: '任务驱动型闯关者', interest_driven: '兴趣驱动型闯关者', value_driven: '价值驱动型闯关者' },
-      parent: { supervisor: '监工型家长', emotional: '悲情型家长', laissez_faire: '放任无力型家长', coach: '教练支持型家长' }
-    }
-
     const response = {
       id: siblingAssessment.id,
       version: siblingAssessment.version,
-      typeName: typeNames[siblingAssessment.version]?.[siblingAssessment.typeResult] || siblingAssessment.typeResult,
+      typeName: getTypeName(siblingAssessment.version, siblingAssessment.typeResult),
       score: siblingAssessment.score,
       isAuthorized: !!siblingAssessment.authCodeId,
       createdAt: siblingAssessment.createdAt
@@ -777,36 +731,13 @@ exports.getAssessmentByAuthCode = async (req, res) => {
       return res.status(404).json(formatResponse(404, '绑定的测评记录不存在'))
     }
 
-    const typeNames = {
-      task_driven: assessment.version === 'child' ? '任务驱动型探险家' : 
-        assessment.version === 'teen' ? '任务驱动型闯关者' : '监工型家长',
-      interest_driven: assessment.version === 'child' ? '兴趣驱动型探险家' :
-        assessment.version === 'teen' ? '兴趣驱动型闯关者' : '悲情型家长',
-      value_driven: assessment.version === 'child' ? '价值驱动型探险家' :
-        assessment.version === 'teen' ? '价值驱动型闯关者' : '教练支持型家长',
-      supervisor: '监工型家长',
-      emotional: '悲情型家长',
-      laissez_faire: '放任无力型家长',
-      coach: '教练支持型家长'
-    }
-
-    const portraits = {
-      task_driven: '你是稳妥靠谱的路线执行者，是探险队里最能守住计划、保障安全的核心成员！',
-      interest_driven: '你是充满好奇心的奇遇发现者，是探险队里总能找到新鲜事、带来惊喜的快乐源泉！',
-      value_driven: '你是善于钻研的岛屿研究者，是探险队里能解开谜题、发现规律的智慧核心！',
-      supervisor: '您是严于律己也严于要求孩子的监工型家长，关注结果和效率，善于设定规则和目标。',
-      emotional: '您是对孩子充满期望和付出的悲情型家长，习惯用情感和牺牲来激励孩子。',
-      coach: '您是善于引导和支持的教练支持型家长，关注孩子的内在动力，用引导代替控制。',
-      laissez_faire: '您是给孩子充分自由的放任无力型家长，对孩子的学习和成长基本放任自流。'
-    }
-
     const response = {
       id: assessment.id,
       version: assessment.version,
       score: assessment.score,
       typeResult: assessment.typeResult,
-      typeName: typeNames[assessment.typeResult] || assessment.typeResult,
-      portrait: portraits[assessment.typeResult] || '',
+      typeName: getTypeName(assessment.version, assessment.typeResult),
+      portrait: getPortrait(assessment.typeResult),
       createdAt: assessment.createdAt,
       isAuthorized: true,
       isReclaimed: assessment.userId !== user.id

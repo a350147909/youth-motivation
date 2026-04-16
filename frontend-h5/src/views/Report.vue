@@ -1,27 +1,11 @@
 <template>
-  <div class="report-page" :class="isComboMode ? displayThemeClass : themeClass">
+  <div class="report-page" :class="activeThemeClass">
     <div class="report-container">
       <!-- Header (hidden in combo tab) -->
       <div v-if="!isComboMode || activeTab !== 'combo'" class="report-header">
-        <h1 class="report-title">
-            {{
-              isComboMode
-                ? (displayVersion === 'parent' ? '测评报告'
-                  : displayVersion === 'teen' ? '闯关报告'
-                    : '探险报告')
-                : titleText
-            }}
-          </h1>
-        <div class="type-badge" :class="isComboMode ? displayThemeClass : themeClass">
-          <span class="badge-icon">
-              {{
-                isComboMode
-                  ? (displayVersion === 'parent' ? '📊'
-                    : displayVersion === 'teen' ? '🏆'
-                      : '🧭')
-                  : typeIcon
-              }}
-            </span>
+        <h1 class="report-title">{{ titleText }}</h1>
+        <div class="type-badge" :class="activeThemeClass">
+          <span class="badge-icon">{{ typeIcon }}</span>
           <span class="badge-text">{{ displayedData.typeName || '探索者' }}</span>
         </div>
       </div>
@@ -38,8 +22,8 @@
       <!-- Report Content (hidden when combo tab is active in combo mode) -->
       <template v-if="!isComboMode || activeTab !== 'combo'">
       <!-- Summary Section -->
-      <div class="report-summary" :class="isComboMode ? displayThemeClass : themeClass">
-        <div class="score-circle" :class="isComboMode ? displayThemeClass : themeClass">
+      <div class="report-summary" :class="activeThemeClass">
+        <div class="score-circle" :class="activeThemeClass">
           <svg class="score-ring" viewBox="0 0 100 100">
             <circle class="ring-bg" cx="50" cy="50" r="45" />
             <circle class="ring-progress" cx="50" cy="50" r="45" :style="ringStyle" />
@@ -62,7 +46,7 @@
         </div>
   
         <!-- Core Traits Section -->
-        <div class="report-section traits" :class="isComboMode ? displayThemeClass : themeClass">
+        <div class="report-section traits" :class="activeThemeClass">
          <div class="section-header">
            <span class="section-icon">✨</span>
            <h2>{{ traitsTitle }}</h2>
@@ -86,7 +70,7 @@
        </div>
 
       <!-- Advantages Section -->
-      <div class="report-section advantages" :class="isComboMode ? displayThemeClass : themeClass">
+      <div class="report-section advantages" :class="activeThemeClass">
         <div class="section-header">
           <span class="section-icon">🌟</span>
           <h2>{{ advantagesTitle }}</h2>
@@ -123,7 +107,7 @@
       </div>
 
       <!-- Weaknesses Section -->
-      <div class="report-section weaknesses" :class="isComboMode ? displayThemeClass : themeClass">
+      <div class="report-section weaknesses" :class="activeThemeClass">
         <div class="section-header">
           <span class="section-icon">🎯</span>
           <h2>{{ weaknessesTitle }}</h2>
@@ -337,12 +321,8 @@
         </p>
         <div class="guidance-progress">
           <div class="progress-item completed">
-            <span class="progress-icon">
-              {{ currentVersion === 'parent' ? '📊' : currentVersion === 'teen' ? '🏆' : '🧭' }}
-            </span>
-            <span class="progress-label">
-              {{ currentVersion === 'parent' ? '家长版' : currentVersion === 'teen' ? '青少年版' : '儿童版' }}
-            </span>
+            <span class="progress-icon">{{ getVersionIcon(currentVersion) }}</span>
+            <span class="progress-label">{{ getVersionLabel(currentVersion) }}</span>
             <span class="progress-status">已完成 ✓</span>
           </div>
           <div v-for="item in missingVersions" :key="item.version" class="progress-item pending">
@@ -458,6 +438,23 @@ const route = useRoute()
 const router = useRouter()
 const assessmentStore = useAssessmentStore()
 
+function getVersionIcon(version) {
+  const icons = { child: '🧭', teen: '🏆', parent: '📊' }
+  return icons[version] || '🧭'
+}
+
+function getVersionLabel(version) {
+  const labels = { child: '儿童版', teen: '青少年版', parent: '家长版' }
+  return labels[version] || '儿童版'
+}
+
+
+
+function getVersionReportLabel(version) {
+  const labels = { child: '孩子报告', teen: '青少年报告', parent: '家长报告' }
+  return labels[version] || '孩子报告'
+}
+
 // State
 const loading = ref(false)
 const generatingImage = ref(false)
@@ -498,8 +495,11 @@ const themeClass = computed(() => {
   return mapping[currentVersion.value] || 'adventure'
 })
 
+// Computed: Active theme class (handles combo mode)
+const activeThemeClass = computed(() => isComboMode.value ? displayThemeClass.value : themeClass.value)
+
 // Computed: Button theme
-const buttonTheme = computed(() => isComboMode.value ? displayThemeClass.value : themeClass.value)
+const buttonTheme = computed(() => activeThemeClass.value)
 
 // Computed: Merged result data
 const mergedResult = computed(() => {
@@ -586,12 +586,10 @@ const hasWeaknesses = computed(() => weaknessesList.value.length > 0)
 const tabItems = computed(() => {
   if (!isComboMode.value) return []
   const tabs = [
-    { key: 'current', label: currentVersion.value === 'parent' ? '家长报告' : currentVersion.value === 'teen' ? '青少年报告' : '孩子报告', icon: typeIcon.value }
+    { key: 'current', label: getVersionReportLabel(currentVersion.value), icon: typeIcon.value }
   ]
   if (siblingResult.value) {
-    const sibIcon = siblingResult.value.version === 'parent' ? '📊' : (siblingResult.value.version === 'teen' ? '🏆' : '🧭')
-    const sibLabel = siblingResult.value.version === 'parent' ? '家长报告' : (siblingResult.value.version === 'teen' ? '青少年报告' : '孩子报告')
-    tabs.push({ key: 'sibling', label: sibLabel, icon: sibIcon })
+    tabs.push({ key: 'sibling', label: getVersionReportLabel(siblingResult.value.version), icon: getVersionIcon(siblingResult.value.version) })
     tabs.push({ key: 'combo', label: '亲子组合', icon: '👨‍👩‍👧' })
   } else {
     const firstMissing = missingVersions.value[0]

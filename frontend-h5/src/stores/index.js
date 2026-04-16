@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import axios from 'axios'
+import { storageGet, storageSet } from '../utils/storage'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 
@@ -10,7 +11,7 @@ const api = axios.create({
 
 // 请求拦截器添加token
 api.interceptors.request.use(config => {
-  const token = localStorage.getItem('visitorToken')
+  const token = storageGet('visitorToken')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -117,8 +118,8 @@ export const useAssessmentStore = defineStore('assessment', {
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    visitorToken: localStorage.getItem('visitorToken'),
-    isAuthenticated: !!localStorage.getItem('visitorToken')
+    visitorToken: storageGet('visitorToken'),
+    isAuthenticated: !!storageGet('visitorToken')
   }),
 
   actions: {
@@ -127,7 +128,7 @@ export const useAuthStore = defineStore('auth', {
       const { visitorToken } = response.data.data
       this.visitorToken = visitorToken
       this.isAuthenticated = true
-      localStorage.setItem('visitorToken', visitorToken)
+      storageSet('visitorToken', visitorToken)
       return response.data.data
     }
   }

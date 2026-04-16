@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { storageGet, storageSet } from '../utils/storage'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 
@@ -10,7 +11,7 @@ const api = axios.create({
 
 // Request interceptor - add token
 api.interceptors.request.use(config => {
-  const token = localStorage.getItem('visitorToken')
+  const token = storageGet('visitorToken')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
   }
@@ -26,11 +27,11 @@ api.interceptors.response.use(
       if (response.status === 401 && !error.config._retry) {
         error.config._retry = true
         try {
-          const visitorId = localStorage.getItem('visitorId')
+          const visitorId = storageGet('visitorId')
           if (visitorId) {
             const res = await api.post('/auth/device', { visitorId })
             if (res.data?.data?.visitorToken) {
-              localStorage.setItem('visitorToken', res.data.data.visitorToken)
+              storageSet('visitorToken', res.data.data.visitorToken)
               error.config.headers.Authorization = `Bearer ${res.data.data.visitorToken}`
               return api(error.config)
             }

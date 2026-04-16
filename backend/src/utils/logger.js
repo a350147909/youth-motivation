@@ -3,7 +3,7 @@
  * 基于 console，但可通过 LOG_LEVEL 环境变量控制输出级别
  * 统一日志格式，便于后续接入外部日志系统
  */
-const LOG_LEVEL = process.env.LOG_LEVEL || 'info'
+const { logLevel: LOG_LEVEL } = require('../config')
 
 const levels = {
   error: 0,

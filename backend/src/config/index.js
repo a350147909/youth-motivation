@@ -51,7 +51,23 @@ module.exports = {
   rateLimit: {
     windowMs: 60 * 1000, // 1分钟
     max: 60, // 每分钟最多60次
-    message: '操作过于频繁，请稍后再试'
+    message: '操作过于频繁，请稍后再试',
+    authCode: {
+      windowMs: 60 * 1000,
+      max: 30
+    },
+    submitAssessment: {
+      windowMs: 24 * 60 * 60 * 1000,
+      max: 100
+    },
+    adminLogin: {
+      windowMs: 5 * 60 * 1000,
+      max: 5
+    },
+    tempIdIp: {
+      windowMs: 24 * 60 * 60 * 1000,
+      max: 50
+    }
   },
   
   // 测评配置

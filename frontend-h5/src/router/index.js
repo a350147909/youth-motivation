@@ -5,6 +5,7 @@ import Report from '../views/Report.vue'
 import AuthCode from '../views/AuthCode.vue'
 import History from '../views/History.vue'
 import AuthCodeLookup from '../views/AuthCodeLookup.vue'
+import { storageGet } from '../utils/storage'
 
 const routes = [
   {
@@ -53,7 +54,7 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const authRoutes = ['/history', '/auth-code']
   if (authRoutes.some(r => to.path.startsWith(r))) {
-    const token = localStorage.getItem('visitorToken')
+    const token = storageGet('visitorToken')
     if (!token) {
       return next('/')
     }

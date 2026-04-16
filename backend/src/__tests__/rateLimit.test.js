@@ -29,7 +29,23 @@ jest.mock('../models', () => ({
 jest.mock('../config', () => ({
   rateLimit: {
     windowMs: 60 * 1000,
-    max: 60
+    max: 60,
+    authCode: {
+      windowMs: 60 * 1000,
+      max: 30
+    },
+    submitAssessment: {
+      windowMs: 24 * 60 * 60 * 1000,
+      max: 100
+    },
+    adminLogin: {
+      windowMs: 5 * 60 * 1000,
+      max: 5
+    },
+    tempIdIp: {
+      windowMs: 24 * 60 * 60 * 1000,
+      max: 50
+    }
   },
   assessment: {
     dailyLimit: 100,

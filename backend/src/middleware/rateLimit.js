@@ -24,8 +24,8 @@ const generalLimiter = rateLimit({
  * API限流表: 授权码验证 单IP 30次/分钟
  */
 const authCodeLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 30,
+  windowMs: config.rateLimit.authCode.windowMs,
+  limit: config.rateLimit.authCode.max,
   message: { code: 429, message: '操作过于频繁，请稍后再试', error: 'RATE_LIMIT_EXCEEDED' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -40,8 +40,8 @@ const authCodeLimiter = rateLimit({
  * API限流表: 提交测评 单设备 100次/天
  */
 const submitAssessmentLimiter = rateLimit({
-  windowMs: 24 * 60 * 60 * 1000,
-  limit: 100,
+  windowMs: config.rateLimit.submitAssessment.windowMs,
+  limit: config.rateLimit.submitAssessment.max,
   message: { code: 429, message: '今日测评次数已达上限，请明天再试', error: 'RATE_LIMIT_EXCEEDED' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -56,8 +56,8 @@ const submitAssessmentLimiter = rateLimit({
  * PRD 9.3: 登录失败限流：5分钟内最多5次失败尝试
  */
 const adminLoginLimiter = rateLimit({
-  windowMs: 5 * 60 * 1000,
-  limit: 5,
+  windowMs: config.rateLimit.adminLogin.windowMs,
+  limit: config.rateLimit.adminLogin.max,
   message: { code: 429, message: '登录失败次数过多，请5分钟后再试', error: 'TOO_MANY_LOGIN_ATTEMPTS' },
   standardHeaders: true,
   legacyHeaders: false,
@@ -74,8 +74,8 @@ const adminLoginLimiter = rateLimit({
  *   - 临时ID维度：每个临时ID会话最多10次测评
  */
 const tempIdIpLimiter = rateLimit({
-  windowMs: 24 * 60 * 60 * 1000,
-  limit: config.assessment.ipLimit || 50,
+  windowMs: config.rateLimit.tempIdIp.windowMs,
+  limit: config.assessment.ipLimit || config.rateLimit.tempIdIp.max,
   message: { code: 429, message: '今日测评次数已达上限，请明天再试', error: 'RATE_LIMIT_EXCEEDED' },
   standardHeaders: true,
   legacyHeaders: false,

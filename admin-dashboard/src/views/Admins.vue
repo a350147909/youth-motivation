@@ -28,25 +28,25 @@
         <el-table-column prop="isSuperAdmin" label="角色" min-width="100">
           <template #default="{ row }">
             <el-tag :type="row.isSuperAdmin ? 'danger' : 'info'">
-              {{ row.isSuperAdmin ? '超级管理员' : '普通管理员' }}
+              {{ getAdminRoleText(row.isSuperAdmin) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="isActive" label="状态" min-width="80">
           <template #default="{ row }">
             <el-tag :type="row.isActive ? 'success' : 'info'">
-              {{ row.isActive ? '启用' : '禁用' }}
+              {{ getAdminStatusText(row.isActive) }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column label="最后登录" min-width="150">
           <template #default="{ row }">
-            {{ row.lastLoginAt ? formatDate(row.lastLoginAt) : '从未登录' }}
+            {{ formatDateOrDefault(row.lastLoginAt, '从未登录') }}
           </template>
         </el-table-column>
         <el-table-column label="创建时间" min-width="150">
           <template #default="{ row }">
-            {{ row.createdAt ? formatDate(row.createdAt) : '-' }}
+            {{ formatDateOrDefault(row.createdAt) }}
           </template>
         </el-table-column>
         <el-table-column v-if="adminStore.userInfo?.isSuperAdmin" label="操作" min-width="150" fixed="right">
@@ -144,6 +144,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAdminStore } from '@/stores/admin'
+import { formatDateOrDefault, getAdminRoleText, getAdminStatusText } from '@/utils/formatters'
 import api from '@/api'
 
 const adminStore = useAdminStore()
@@ -210,18 +211,6 @@ const resetPasswordRules = {
     { required: true, message: '请确认密码', trigger: 'blur' },
     { validator: validateResetConfirmPassword, trigger: 'blur' }
   ]
-}
-
-function formatDate(dateStr) {
-  if (!dateStr) return '-'
-  const d = new Date(dateStr)
-  const year = d.getFullYear()
-  const month = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  const hours = String(d.getHours()).padStart(2, '0')
-  const minutes = String(d.getMinutes()).padStart(2, '0')
-  const seconds = String(d.getSeconds()).padStart(2, '0')
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
 }
 
 async function fetchAdmins() {

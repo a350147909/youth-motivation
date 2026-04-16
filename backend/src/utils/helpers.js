@@ -58,13 +58,35 @@ async function verifyPassword(password, hash) {
   return bcrypt.compare(password, hash)
 }
 
+const CHILD_SCORE_THRESHOLDS = {
+  taskDrivenMax: 25,
+  interestDrivenMax: 35
+}
+
+const TEEN_SCORE_THRESHOLDS = {
+  taskDrivenMax: 16,
+  interestDrivenMax: 23
+}
+
+const CHILD_TYPE_NAMES = {
+  task_driven: '任务驱动型探险家',
+  interest_driven: '兴趣驱动型探险家',
+  value_driven: '价值驱动型探险家'
+}
+
+const TEEN_TYPE_NAMES = {
+  task_driven: '任务驱动型闯关者',
+  interest_driven: '兴趣驱动型闯关者',
+  value_driven: '价值驱动型闯关者'
+}
+
 function calculateChildResult(answers) {
   let score = 0
-  
+
   for (let i = 1; i <= 15; i++) {
     const answer = answers[i]
     if (!answer) continue
-    
+
     if (i === 4) {
       if (answer === 'A') score += 3
       else if (answer === 'B') score += 2
@@ -79,53 +101,41 @@ function calculateChildResult(answers) {
       else if (answer === 'C') score += 3
     }
   }
-  
+
   let type
-  if (score <= 25) {
+  if (score <= CHILD_SCORE_THRESHOLDS.taskDrivenMax) {
     type = 'task_driven'
-  } else if (score <= 35) {
+  } else if (score <= CHILD_SCORE_THRESHOLDS.interestDrivenMax) {
     type = 'interest_driven'
   } else {
     type = 'value_driven'
   }
-  
-  const typeNames = {
-    task_driven: '任务驱动型探险家',
-    interest_driven: '兴趣驱动型探险家',
-    value_driven: '价值驱动型探险家'
-  }
-  
-  return { score, type, typeName: typeNames[type] }
+
+  return { score, type, typeName: CHILD_TYPE_NAMES[type] }
 }
 
 function calculateTeenResult(answers) {
   let score = 0
-  
+
   for (let i = 1; i <= 10; i++) {
     const answer = answers[i]
     if (!answer) continue
-    
+
     if (answer === 'A') score += 1
     else if (answer === 'B') score += 2
     else if (answer === 'C') score += 3
   }
-  
+
   let type
-  if (score <= 16) {
+  if (score <= TEEN_SCORE_THRESHOLDS.taskDrivenMax) {
     type = 'task_driven'
-  } else if (score <= 23) {
+  } else if (score <= TEEN_SCORE_THRESHOLDS.interestDrivenMax) {
     type = 'interest_driven'
   } else {
     type = 'value_driven'
   }
-  
-  const typeNames = {
-    task_driven: '任务驱动型闯关者',
-    interest_driven: '兴趣驱动型闯关者',
-    value_driven: '价值驱动型闯关者'
-  }
-  
-  return { score, type, typeName: typeNames[type] }
+
+  return { score, type, typeName: TEEN_TYPE_NAMES[type] }
 }
 
 function calculateParentResult(answers) {
