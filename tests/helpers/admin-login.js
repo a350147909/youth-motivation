@@ -11,7 +11,7 @@ async function adminLogin(page, credentials = { username: 'admin', password: 'ad
   await page.waitForURL(`${ADMIN_BASE_URL}/**`, { timeout: 10000 })
   await page.waitForSelector('aside', { timeout: 10000 })
 
-  return page.context()
+  return page
 }
 
 module.exports = { adminLogin }

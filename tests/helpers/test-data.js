@@ -13,11 +13,10 @@ function generateAuthCode(prefix, length = 12) {
   return `${prefix}${randomPart}`
 }
 
-function generateTestAuthCode(version = 'E') {
-  const prefixes = { E: 'TEST_E', T: 'TEST_T', P: 'TEST_P', C: 'TEST_C' }
-  const prefix = prefixes[version] || 'TEST_E'
+function generateTestAuthCode() {
   const length = 8 + Math.floor(Math.random() * 9)
-  return generateAuthCode(prefix, Math.max(12, length))
+  const randomPart = generateRandomString(length)
+  return `TEST_${randomPart}`
 }
 
 function isTestCode(code) {

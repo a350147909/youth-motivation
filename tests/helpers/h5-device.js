@@ -4,11 +4,15 @@ async function setupH5Device(page) {
   await page.goto(H5_BASE_URL)
   await page.waitForTimeout(1000)
 
-  const visitorToken = await page.evaluate(() => {
-    return localStorage.getItem('visitorId')
+  await page.evaluate(() => {
+    let visitorId = localStorage.getItem('visitorId')
+    if (!visitorId) {
+      visitorId = `TEST_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+      localStorage.setItem('visitorId', visitorId)
+    }
   })
 
-  return visitorToken
+  return page
 }
 
 async function clearH5Device(page) {

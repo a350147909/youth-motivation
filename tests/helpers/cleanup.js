@@ -1,8 +1,10 @@
 const { isTestCode } = require('./test-data')
+const { adminLogin } = require('./admin-login')
 
 const ADMIN_BASE_URL = 'http://localhost:3002'
 
 async function cleanupTestData(page) {
+  await adminLogin(page)
   await cleanupTestAuthCodes(page)
   await cleanupTestAssessments(page)
 }
