@@ -1,33 +1,27 @@
-const ADMIN_BASE_URL = 'http://localhost:3002';
-
+/**
+ * Admin Dashboard Page Object
+ */
 class DashboardPage {
   constructor(page) {
-    this.page = page;
+    this.page = page
   }
 
-  async goto() {
-    await this.page.goto(`${ADMIN_BASE_URL}/admin/`);
-    await this.page.waitForSelector('.dashboard');
+  async waitForStatsLoad() {
+    await this.page.waitForSelector('.stat-card')
+    await this.page.waitForSelector('.stat-value')
   }
 
-  async getStatsCards() {
-    return await this.page.locator('.stat-card').all();
-  }
-
-  async getTrendsTable() {
-    return await this.page.locator('.el-table__body .el-table__row').all();
-  }
-
-  async selectDateRange(startDate, endDate) {
-    await this.page.fill('input[placeholder="开始日期"]', startDate);
-    await this.page.fill('input[placeholder="结束日期"]', endDate);
-    await this.page.click('button:has-text("筛选")');
-    await this.page.waitForTimeout(1000);
-  }
-
-  async isLoaded() {
-    return await this.page.locator('.dashboard-container').isVisible();
+  async selectDateRange(start, end) {
+    const datePicker = this.page.locator('.el-date-editor').first()
+    await datePicker.click()
+    await this.page.waitForSelector('.el-picker-panel')
+    // Clear and enter dates
+    const inputs = this.page.locator('.el-date-editor .el-input__inner')
+    await inputs.first().fill(start)
+    await inputs.last().fill(end)
+    await this.page.keyboard.press('Enter')
+    await this.page.waitForTimeout(500)
   }
 }
 
-module.exports = { DashboardPage };
+module.exports = { DashboardPage }

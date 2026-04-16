@@ -1,42 +1,26 @@
-const H5_BASE_URL = 'http://localhost:3001';
-
+/**
+ * H5 Report Page Object
+ */
 class ReportPage {
   constructor(page) {
-    this.page = page;
-  }
-
-  async goto(assessmentId) {
-    await this.page.goto(`${H5_BASE_URL}/report/${assessmentId}`);
-    await this.page.waitForSelector('.report-container');
+    this.page = page
   }
 
   async isLocked() {
-    return await this.page.locator('.locked-overlay').isVisible().catch(() => false);
+    return await this.page.locator('.blur-overlay').isVisible()
   }
 
-  async unlock(authCode) {
-    await this.page.fill('input[placeholder="请输入授权码"]', authCode);
-    await this.page.click('button:has-text("解锁")');
-    await this.page.waitForTimeout(2000);
+  async unlockReport(code) {
+    await this.page.click('.auth-collapsed')
+    await this.page.waitForSelector('.auth-expanded')
+    await this.page.fill('.auth-expanded input', code)
+    await this.page.click('.auth-expanded .auth-submit')
+    await this.page.waitForTimeout(2000)
   }
 
-  async getReportContent() {
-    return await this.page.locator('.report-content').textContent();
-  }
-
-  async clickShare() {
-    await this.page.click('button:has-text("分享")');
-    await this.page.waitForSelector('.share-modal');
-  }
-
-  async viewComboReport() {
-    await this.page.click('button:has-text("查看组合报告")');
-    await this.page.waitForTimeout(1000);
-  }
-
-  async getTypeName() {
-    return await this.page.locator('.type-name').textContent();
+  async getReportTypeName() {
+    return await this.page.locator('.type-badge .badge-text').textContent()
   }
 }
 
-module.exports = { ReportPage };
+module.exports = { ReportPage }

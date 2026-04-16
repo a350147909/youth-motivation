@@ -1,67 +1,51 @@
-const ADMIN_BASE_URL = 'http://localhost:3002';
-const { generateTestAuthCode } = require('../../helpers/test-data');
-
+/**
+ * Admin Auth Codes Page Object
+ */
 class AuthCodesPage {
   constructor(page) {
-    this.page = page;
+    this.page = page
   }
 
-  async goto() {
-    await this.page.goto(`${ADMIN_BASE_URL}/admin/auth-codes`);
-    await this.page.waitForSelector('.el-table');
-  }
+  async generateAuthCodes(count, version) {
+    await this.page.click('button:has-text("生成授权码")')
+    await this.page.waitForSelector('.el-dialog')
 
-  async generateAuthCode(version = 'E', count = 1) {
-    await this.page.click('button:has-text("生成授权码")');
-    await this.page.waitForSelector('.el-dialog');
-    
-    await this.page.selectOption('.el-dialog select', version);
-    await this.page.fill('.el-dialog input[type="number"]', count.toString());
-    await this.page.click('.el-dialog button:has-text("确认")');
-    
-    await this.page.waitForTimeout(1000);
-    
-    const codes = [];
-    for (let i = 0; i < count; i++) {
-      codes.push(generateTestAuthCode(version));
-    }
-    return codes;
+    // Set count
+    const numberInput = this.page.locator('.el-dialog .el-input-number input')
+    await numberInput.fill(String(count))
+
+    // Select version
+    await this.page.click('.el-dialog .el-select')
+    await this.page.waitForSelector('.el-select-dropdown')
+    const versionLabels = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' }
+    await this.page.click(`.el-select-dropdown .el-option:has-text("${versionLabels[version]}")`)
+
+    // Submit
+    await this.page.click('.el-dialog button:has-text("生成")')
+    await this.page.waitForSelector('.el-message--success')
   }
 
   async deleteAuthCode(code) {
-    const rows = await this.page.locator('.el-table__body .el-table__row').all();
-    for (const row of rows) {
-      const codeText = await row.locator('td').first().textContent();
-      if (codeText.includes(code)) {
-        await row.locator('button:has-text("删除")').click();
-        await this.page.waitForSelector('.el-message-box');
-        await this.page.click('.el-message-box__btns .el-button--primary');
-        await this.page.waitForTimeout(500);
-        return true;
-      }
-    }
-    return false;
+    const row = this.page.locator('.el-table__row').filter({ hasText: code })
+    await row.locator('button:has-text("删除")').click()
+    await this.page.waitForSelector('.el-message-box')
+    await this.page.click('.el-message-box__wrapper button:has-text("确定")')
+    await this.page.waitForSelector('.el-message--success')
   }
 
-  async search(keyword) {
-    await this.page.fill('input[placeholder="搜索授权码"]', keyword);
-    await this.page.click('button:has-text("搜索")');
-    await this.page.waitForTimeout(1000);
+  async searchCode(keyword) {
+    await this.page.fill('.filter-form input[placeholder="搜索授权码"]', keyword)
+    await this.page.click('.filter-form button:has-text("搜索")')
+    await this.page.waitForTimeout(500)
   }
 
-  async filterByVersion(version) {
-    await this.page.selectOption('select:has-text("版本")', version);
-    await this.page.waitForTimeout(1000);
-  }
-
-  async filterByStatus(status) {
-    await this.page.selectOption('select:has-text("状态")', status);
-    await this.page.waitForTimeout(1000);
-  }
-
-  async getAuthCodeList() {
-    return await this.page.locator('.el-table__body .el-table__row').all();
+  async exportCodes() {
+    const [download] = await Promise.all([
+      this.page.waitForEvent('download'),
+      this.page.click('button:has-text("导出Excel")')
+    ])
+    return download.suggestedFilename()
   }
 }
 
-module.exports = { AuthCodesPage };
+module.exports = { AuthCodesPage }

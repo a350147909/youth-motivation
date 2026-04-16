@@ -1,40 +1,30 @@
-const H5_BASE_URL = 'http://localhost:3001';
-
+/**
+ * H5 History Page Object
+ */
 class HistoryPage {
   constructor(page) {
-    this.page = page;
+    this.page = page
   }
 
-  async goto() {
-    await this.page.goto(`${H5_BASE_URL}/history`);
-    await this.page.waitForSelector('.history-container');
+  async getAssessmentCount() {
+    return await this.page.locator('.history-item').count()
   }
 
-  async getHistoryList() {
-    return await this.page.locator('.history-item').all();
+  async viewReport(index) {
+    const items = this.page.locator('.history-item')
+    await items.nth(index).click()
+    await this.page.waitForURL('**/report/**')
   }
 
-  async viewReport(index = 0) {
-    const items = await this.getHistoryList();
-    if (items[index]) {
-      await items[index].locator('button:has-text("查看报告")').click();
-      await this.page.waitForURL('**/report/**');
-    }
-  }
-
-  async unlockInline(index = 0, authCode) {
-    const items = await this.getHistoryList();
-    if (items[index]) {
-      await items[index].locator('button:has-text("解锁")').click();
-      await this.page.fill('input[placeholder="请输入授权码"]', authCode);
-      await this.page.click('button:has-text("确认")');
-      await this.page.waitForTimeout(2000);
-    }
-  }
-
-  async isEmpty() {
-    return await this.page.locator('.empty-state').isVisible().catch(() => false);
+  async unlockFromHistory(index, code) {
+    const items = this.page.locator('.history-item-wrapper')
+    const item = items.nth(index)
+    await item.locator('.history-item').click()
+    await this.page.waitForSelector('.unlock-input-section')
+    await this.page.fill('.unlock-input-section input', code)
+    await this.page.click('.unlock-input-section .unlock-btn')
+    await this.page.waitForTimeout(2000)
   }
 }
 
-module.exports = { HistoryPage };
+module.exports = { HistoryPage }

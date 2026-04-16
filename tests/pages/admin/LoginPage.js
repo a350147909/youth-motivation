@@ -1,30 +1,24 @@
-const ADMIN_BASE_URL = 'http://localhost:3002';
-
+/**
+ * Admin Login Page Object
+ */
 class LoginPage {
   constructor(page) {
-    this.page = page;
+    this.page = page
   }
 
-  async goto() {
-    await this.page.goto(`${ADMIN_BASE_URL}/admin/login`);
-    await this.page.waitForSelector('.login-container');
+  async login(username, password) {
+    await this.page.fill('input[placeholder="用户名"]', username)
+    await this.page.fill('input[placeholder="密码"]', password)
+    await this.page.click('button.login-button')
+    await this.page.waitForURL('**/')
   }
 
-  async login(username = 'admin', password = 'admin123') {
-    await this.page.fill('input[placeholder="用户名"]', username);
-    await this.page.fill('input[placeholder="密码"]', password);
-    await this.page.click('.login-button');
-    await this.page.waitForURL(`${ADMIN_BASE_URL}/**`, { timeout: 10000 });
-    await this.page.waitForSelector('aside', { timeout: 10000 });
-  }
-
-  async isLoggedIn() {
-    return await this.page.locator('aside').isVisible();
-  }
-
-  async getErrorMessage() {
-    return await this.page.locator('.el-message--error').textContent();
+  async assertOnLoginPage() {
+    await this.page.waitForSelector('.login-container')
+    await this.page.waitForSelector('input[placeholder="用户名"]')
+    await this.page.waitForSelector('input[placeholder="密码"]')
+    await this.page.waitForSelector('button.login-button')
   }
 }
 
-module.exports = { LoginPage };
+module.exports = { LoginPage }

@@ -1,31 +1,19 @@
-const H5_BASE_URL = 'http://localhost:3001';
-
+/**
+ * H5 Auth Code Page Object
+ */
 class AuthCodePage {
   constructor(page) {
-    this.page = page;
+    this.page = page
   }
 
-  async goto() {
-    await this.page.goto(`${H5_BASE_URL}/auth-code`);
-    await this.page.waitForSelector('.auth-code-container');
+  async enterCode(code) {
+    await this.page.fill('input', code)
   }
 
-  async enterAuthCode(code) {
-    await this.page.fill('input[placeholder="请输入授权码"]', code);
-  }
-
-  async submit() {
-    await this.page.click('button:has-text("提交")');
-    await this.page.waitForTimeout(2000);
-  }
-
-  async getErrorMessage() {
-    return await this.page.locator('.error-message').textContent().catch(() => '');
-  }
-
-  async isLoaded() {
-    return await this.page.locator('.auth-code-container').isVisible();
+  async submitCode() {
+    await this.page.click('button[type="submit"]')
+    await this.page.waitForTimeout(2000)
   }
 }
 
-module.exports = { AuthCodePage };
+module.exports = { AuthCodePage }

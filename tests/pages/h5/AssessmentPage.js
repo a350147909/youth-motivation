@@ -1,43 +1,28 @@
-const H5_BASE_URL = 'http://localhost:3001';
-
+/**
+ * H5 Assessment Page Object
+ */
 class AssessmentPage {
   constructor(page) {
-    this.page = page;
-  }
-
-  async goto(version) {
-    await this.page.goto(`${H5_BASE_URL}/assessment/${version}`);
-    await this.page.waitForSelector('.assessment-page', { timeout: 10000 });
+    this.page = page
   }
 
   async answerQuestion(choice) {
-    await this.page.click(`.option:has(.option-label:has-text("${choice}"))`);
-    await this.page.waitForTimeout(600);
-  }
-
-  async getProgress() {
-    const progressText = await this.page.locator('.progress-text').textContent();
-    return progressText;
+    await this.page.click(`.option:has(.option-label:has-text("${choice}"))`)
+    await this.page.waitForTimeout(400)
   }
 
   async goBack() {
-    await this.page.click('.btn-prev');
-    await this.page.waitForTimeout(300);
+    await this.page.click('.back-btn')
   }
 
-  async submit() {
-    await this.page.click('.btn-next');
-    await this.page.waitForURL('**/report/**');
+  async submitAssessment() {
+    await this.page.click('.btn-next')
+    await this.page.waitForURL('**/report/**', { timeout: 30000 })
   }
 
-  async isComplete() {
-    const btnText = await this.page.locator('.btn-next').textContent();
-    return btnText.includes('完成测评');
-  }
-
-  async getQuestionText() {
-    return await this.page.locator('.question h2').textContent();
+  async getProgress() {
+    return await this.page.locator('.progress-text').textContent()
   }
 }
 
-module.exports = { AssessmentPage };
+module.exports = { AssessmentPage }
