@@ -23,7 +23,7 @@ test.describe('用户管理与测评记录测试', () => {
     expect(userRows.length).toBeGreaterThanOrEqual(0);
 
     const paginationInfo = await usersPage.getPaginationInfo();
-    expect(paginationInfo).toContain('共');
+    expect(paginationInfo).toMatch(/Total|共/);
 
     const headers = await page.locator('.el-table__header th').allTextContents();
     expect(headers).toContain('用户ID');
@@ -146,7 +146,7 @@ test.describe('用户管理与测评记录测试', () => {
     await page.waitForSelector('.el-table', { timeout: 10000 });
 
     const paginationInfo = await usersPage.getPaginationInfo();
-    const totalMatch = paginationInfo.match(/共\s*(\d+)/);
+    const totalMatch = paginationInfo.match(/(?:Total|共)\s*(\d+)/);
     const totalUsers = totalMatch ? parseInt(totalMatch[1]) : 0;
 
     if (totalUsers <= 10) {

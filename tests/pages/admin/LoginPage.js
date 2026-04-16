@@ -9,16 +9,18 @@ class LoginPage {
   }
 
   async goto() {
-    await this.page.goto(`${ADMIN_BASE_URL}/login`)
-    await this.page.waitForSelector('.login-container')
+    await this.page.goto(`${ADMIN_BASE_URL}/admin/login`)
+    await this.page.waitForSelector('.login-container', { timeout: 10000 })
   }
 
   async login(username, password) {
-    await this.page.fill('input[placeholder="用户名"]', username)
-    await this.page.fill('input[placeholder="密码"]', password)
+    const uname = username || 'admin'
+    const pwd = password || 'admin123'
+    await this.page.fill('input[placeholder="用户名"]', uname)
+    await this.page.fill('input[placeholder="密码"]', pwd)
     await this.page.click('button.login-button')
-    await this.page.waitForURL(/\/$|\/admin\/$/)
-    await this.page.waitForSelector('aside')
+    await this.page.waitForURL(/\/$|\/admin\/$/, { timeout: 10000 })
+    await this.page.waitForSelector('aside', { timeout: 10000 })
   }
 
   async assertOnLoginPage() {

@@ -23,7 +23,7 @@ test.describe('测评记录管理测试', () => {
     expect(assessmentRows.length).toBeGreaterThanOrEqual(0);
 
     const paginationInfo = await assessmentsPage.getPaginationInfo();
-    expect(paginationInfo).toContain('共');
+    expect(paginationInfo).toMatch(/Total|共/);
 
     const headers = await page.locator('.el-table__header th').allTextContents();
     expect(headers).toContain('测评ID');
