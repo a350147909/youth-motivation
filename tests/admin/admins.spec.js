@@ -73,15 +73,73 @@ test.describe('Admin User Management - Permission Tests', () => {
   });
 });
 
-test.describe('Admin User Management - CRUD Tests', () => {
-  let loginPage;
-  let adminsPage;
-  const createdAdmins = [];
+test.describe('Admin User Management - Regular Admin Permissions', () => {
+  let loginPage
+  let adminsPage
+  const testRegularAdmin = `TEST_${Date.now()}_regular_user`
 
   test.beforeEach(async ({ page }) => {
-    loginPage = new LoginPage(page);
-    adminsPage = new AdminsPage(page);
-  });
+    loginPage = new LoginPage(page)
+    adminsPage = new AdminsPage(page)
+  })
+
+  test.afterEach(async ({ page }) => {
+    await loginPage.goto()
+    await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password)
+    await adminsPage.goto()
+    const deleted = await adminsPage.clickDelete(testRegularAdmin)
+    if (deleted) {
+      await adminsPage.confirmDelete()
+      await page.waitForTimeout(500)
+    }
+  })
+
+  test('Regular admin cannot see 管理员管理 menu in sidebar', async ({ page }) => {
+    await loginPage.goto()
+    await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password)
+    await adminsPage.goto()
+
+    await adminsPage.clickCreateAdmin()
+    await adminsPage.fillCreateForm(testRegularAdmin, 'test123', false)
+    await adminsPage.submitCreateForm()
+    await adminsPage.waitForSuccessMessage()
+
+    await loginPage.goto()
+    await loginPage.login(testRegularAdmin, 'test123')
+    await expect(page.locator('.sidebar')).toBeVisible()
+    await expect(page.locator('.nav-item:has-text("管理员")')).not.toBeVisible()
+  })
+
+  test('Regular admin sees only 仪表盘, 授权码, 用户, 评测 menus', async ({ page }) => {
+    await loginPage.goto()
+    await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password)
+    await adminsPage.goto()
+
+    await adminsPage.clickCreateAdmin()
+    await adminsPage.fillCreateForm(testRegularAdmin, 'test123', false)
+    await adminsPage.submitCreateForm()
+    await adminsPage.waitForSuccessMessage()
+
+    await loginPage.goto()
+    await loginPage.login(testRegularAdmin, 'test123')
+
+    await expect(page.locator('.nav-item:has-text("仪表盘")')).toBeVisible()
+    await expect(page.locator('.nav-item:has-text("授权码")')).toBeVisible()
+    await expect(page.locator('.nav-item:has-text("用户")')).toBeVisible()
+    await expect(page.locator('.nav-item:has-text("评测")')).toBeVisible()
+    await expect(page.locator('.nav-item:has-text("管理员")')).not.toBeVisible()
+  })
+})
+
+test.describe('Admin User Management - CRUD Tests', () => {
+  let loginPage
+  let adminsPage
+  const createdAdmins = []
+
+  test.beforeEach(async ({ page }) => {
+    loginPage = new LoginPage(page)
+    adminsPage = new AdminsPage(page)
+  })
 
   test.afterEach(async ({ page }) => {
     await loginPage.goto();

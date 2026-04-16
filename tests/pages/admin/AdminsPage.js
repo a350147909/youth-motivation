@@ -1,47 +1,117 @@
 /**
  * Admin Admins Page Object
  */
+const ADMIN_BASE_URL = 'http://localhost:3002'
+
 class AdminsPage {
   constructor(page) {
     this.page = page
   }
 
-  async createAdmin(username, password, role) {
+  async goto() {
+    await this.page.goto(`${ADMIN_BASE_URL}/admins`)
+    await this.page.waitForSelector('.el-table')
+  }
+
+  async getRoleTags() {
+    return this.page.locator('.el-table .el-tag')
+  }
+
+  async clickCreateAdmin() {
     await this.page.click('button:has-text("新增管理员")')
     await this.page.waitForSelector('.el-dialog')
+  }
 
+  async fillCreateForm(username, password, isSuperAdmin = false) {
     await this.page.fill('.el-dialog input[placeholder*="用户名"]', username)
     const pwInputs = this.page.locator('.el-dialog input[type="password"]')
-    await pwInputs.first().fill(password)
+    await pwInputs.nth(0).fill(password)
     await pwInputs.nth(1).fill(password)
 
-    if (role === 'super') {
+    if (isSuperAdmin) {
       await this.page.click('.el-dialog input[value="true"]')
+    } else {
+      await this.page.click('.el-dialog input[value="false"]')
     }
+  }
 
+  async submitCreateForm() {
     await this.page.click('.el-dialog button:has-text("创建")')
-    await this.page.waitForSelector('.el-message--success')
   }
 
-  async resetPassword(username) {
-    const row = this.page.locator('.el-table__row').filter({ hasText: username })
-    await row.locator('button:has-text("重置密码")').click()
-    await this.page.waitForSelector('.el-dialog')
-
-    const pwInputs = this.page.locator('.el-dialog input[type="password"]')
-    await pwInputs.first().fill('newPassword123')
-    await pwInputs.nth(1).fill('newPassword123')
-
-    await this.page.click('.el-dialog button:has-text("确认")')
-    await this.page.waitForSelector('.el-message--success')
+  async waitForSuccessMessage() {
+    await this.page.waitForSelector('.el-message--success', { timeout: 5000 })
   }
 
-  async deleteAdmin(username) {
-    const row = this.page.locator('.el-table__row').filter({ hasText: username })
-    await row.locator('button:has-text("删除")').click()
-    await this.page.waitForSelector('.el-message-box')
+  async getSuccessMessage() {
+    const msg = await this.page.locator('.el-message--success').first()
+    return msg.textContent()
+  }
+
+  async getAdminList() {
+    return this.page.locator('.el-table__body .el-table__row').all()
+  }
+
+  async getUsernameForRow(row) {
+    return row.locator('.el-table__cell').nth(1).textContent()
+  }
+
+  async clickDelete(username) {
+    const rows = await this.getAdminList()
+    for (const row of rows) {
+      const uname = await this.getUsernameForRow(row)
+      if (uname.trim() === username) {
+        const deleteBtn = row.locator('button:has-text("删除")')
+        if (await deleteBtn.isVisible()) {
+          await deleteBtn.click()
+          await this.page.waitForSelector('.el-message-box')
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  async confirmDelete() {
     await this.page.click('.el-message-box button:has-text("删除")')
-    await this.page.waitForSelector('.el-message--success')
+  }
+
+  async cancelDelete() {
+    await this.page.click('.el-message-box button:has-text("取消")')
+  }
+
+  async clickResetPassword(username) {
+    const rows = await this.getAdminList()
+    for (const row of rows) {
+      const uname = await this.getUsernameForRow(row)
+      if (uname.trim() === username) {
+        const resetBtn = row.locator('button:has-text("重置密码")')
+        if (await resetBtn.isVisible()) {
+          await resetBtn.click()
+          await this.page.waitForSelector('.el-dialog')
+          return true
+        }
+      }
+    }
+    return false
+  }
+
+  async fillResetPasswordForm(newPassword) {
+    const pwInputs = this.page.locator('.el-dialog input[type="password"]')
+    await pwInputs.nth(0).fill(newPassword)
+    await pwInputs.nth(1).fill(newPassword)
+  }
+
+  async submitResetPassword() {
+    await this.page.click('.el-dialog button:has-text("确认")')
+  }
+
+  async getValidationError() {
+    const error = await this.page.locator('.el-form-item__error').first()
+    if (await error.isVisible()) {
+      return error.textContent()
+    }
+    return null
   }
 }
 
