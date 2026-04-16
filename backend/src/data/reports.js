@@ -316,7 +316,7 @@ const comboReports = {
       }
     }
   }
-};
+}
 
 // 报告内容数据
 const reports = {
@@ -480,30 +480,30 @@ const reports = {
       weaknesses: []
     }
   }
-};
+}
 
 function getReport(version, type, score) {
-  const report = reports[version]?.[type];
-  if (!report) return null;
+  const report = reports[version]?.[type]
+  if (!report) return null
   
   const versionNames = {
     child: '儿童版',
     teen: '青少年版',
     parent: '家长版'
-  };
+  }
   
   return {
     ...report,
     score,
     version: versionNames[version] || version
-  };
+  }
 }
 
 function getComboReport(parentType, childType) {
-  const report = comboReports[parentType]?.[childType];
-  if (!report) return null;
+  const report = comboReports[parentType]?.[childType]
+  if (!report) return null
   
-  return report;
+  return report
 }
 
 module.exports = {
@@ -511,4 +511,4 @@ module.exports = {
   comboReports,
   getReport,
   getComboReport
-};
+}

@@ -1012,7 +1012,10 @@ describe('adminController.exportAuthCodes', () => {
       adminId: 1,
       action: 'EXPORT_AUTH_CODES',
       targetType: 'auth_code',
-      details: { count: 1, filters: { version: undefined, status: undefined, startDate: undefined, endDate: undefined } }
+      details: {
+        count: 1,
+        filters: { version: undefined, status: undefined, startDate: undefined, endDate: undefined }
+      }
     });
   });
 

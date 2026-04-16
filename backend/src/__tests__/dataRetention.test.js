@@ -1,6 +1,5 @@
 const { Assessment, User, AuditLog } = require('../models');
 const { Op } = require('sequelize');
-const config = require('../config');
 const {
   logicalDeleteExpired,
   physicalDeleteExpired,
@@ -13,22 +12,22 @@ jest.mock('../models', () => ({
   Assessment: {
     update: jest.fn(),
     destroy: jest.fn(),
-    findAll: jest.fn(),
+    findAll: jest.fn()
   },
   User: {
-    destroy: jest.fn(),
+    destroy: jest.fn()
   },
   AuditLog: {
-    destroy: jest.fn(),
-  },
+    destroy: jest.fn()
+  }
 }));
 
 jest.mock('sequelize', () => ({
   Op: {
     lt: Symbol('lt'),
     gte: Symbol('gte'),
-    notIn: Symbol('notIn'),
-  },
+    notIn: Symbol('notIn')
+  }
 }));
 
 jest.mock('../config', () => ({
@@ -36,8 +35,8 @@ jest.mock('../config', () => ({
     anonymousRetentionDays: 30,
     dailyLimit: 100,
     tempIdLimit: 10,
-    ipLimit: 50,
-  },
+    ipLimit: 50
+  }
 }));
 
 describe('logicalDeleteExpired', () => {
@@ -55,8 +54,8 @@ describe('logicalDeleteExpired', () => {
       {
         where: {
           isDeleted: false,
-          createdAt: { [Op.lt]: expect.any(Date) },
-        },
+          createdAt: { [Op.lt]: expect.any(Date) }
+        }
       }
     );
     expect(result).toEqual({ logicalDeleted: 5, cutoff: expect.any(Date) });
@@ -84,8 +83,8 @@ describe('physicalDeleteExpired', () => {
     expect(Assessment.destroy).toHaveBeenCalledWith({
       where: {
         isDeleted: true,
-        updatedAt: { [Op.lt]: expect.any(Date) },
-      },
+        updatedAt: { [Op.lt]: expect.any(Date) }
+      }
     });
     expect(result).toEqual({ physicalDeleted: 3, cutoff: expect.any(Date) });
   });
@@ -107,7 +106,7 @@ describe('cleanExpiredUsers', () => {
   test('deletes users without recent assessments', async () => {
     Assessment.findAll.mockResolvedValue([
       { userId: 1 },
-      { userId: 2 },
+      { userId: 2 }
     ]);
     User.destroy.mockResolvedValue(5);
 
@@ -117,13 +116,13 @@ describe('cleanExpiredUsers', () => {
       attributes: ['userId'],
       where: { createdAt: { [Op.gte]: expect.any(Date) } },
       group: ['userId'],
-      raw: true,
+      raw: true
     });
     expect(User.destroy).toHaveBeenCalledWith({
       where: {
         id: { [Op.notIn]: [1, 2] },
-        lastActiveAt: { [Op.lt]: expect.any(Date) },
-      },
+        lastActiveAt: { [Op.lt]: expect.any(Date) }
+      }
     });
     expect(result).toEqual({ deletedUsers: 5, cutoff: expect.any(Date) });
   });
@@ -137,8 +136,8 @@ describe('cleanExpiredUsers', () => {
     expect(User.destroy).toHaveBeenCalledWith({
       where: {
         id: { [Op.notIn]: [0] },
-        lastActiveAt: { [Op.lt]: expect.any(Date) },
-      },
+        lastActiveAt: { [Op.lt]: expect.any(Date) }
+      }
     });
     expect(result).toEqual({ deletedUsers: 10, cutoff: expect.any(Date) });
   });
@@ -164,7 +163,7 @@ describe('cleanExpiredAuditLogs', () => {
     const result = await cleanExpiredAuditLogs();
 
     expect(AuditLog.destroy).toHaveBeenCalledWith({
-      where: { createdAt: { [Op.lt]: expect.any(Date) } },
+      where: { createdAt: { [Op.lt]: expect.any(Date) } }
     });
     expect(result).toEqual({ deletedAuditLogs: 15, cutoff: expect.any(Date) });
   });
@@ -196,7 +195,7 @@ describe('runRetentionCleanup', () => {
       logicalDelete: { logicalDeleted: 5, cutoff: expect.any(Date) },
       physicalDelete: { physicalDeleted: 3, cutoff: expect.any(Date) },
       userCleanup: { deletedUsers: 2, cutoff: expect.any(Date) },
-      auditCleanup: { deletedAuditLogs: 10, cutoff: expect.any(Date) },
+      auditCleanup: { deletedAuditLogs: 10, cutoff: expect.any(Date) }
     });
     expect(Assessment.update).toHaveBeenCalledTimes(1);
     expect(Assessment.destroy).toHaveBeenCalledTimes(1);
@@ -227,7 +226,7 @@ describe('dataRetention config fallback', () => {
       jest.mock('../models', () => ({
         Assessment: { update: jest.fn(), destroy: jest.fn(), findAll: jest.fn() },
         User: { destroy: jest.fn() },
-        AuditLog: { destroy: jest.fn() },
+        AuditLog: { destroy: jest.fn() }
       }));
       jest.mock('sequelize', () => ({ Op: { lt: Symbol('lt'), gte: Symbol('gte'), notIn: Symbol('notIn') } }));
       jest.mock('../config', () => ({

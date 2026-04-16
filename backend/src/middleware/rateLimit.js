@@ -1,6 +1,7 @@
-const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
-const { RateLimit: RateLimitModel } = require('../models');
-const config = require('../config');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit')
+const { RateLimit: RateLimitModel } = require('../models')
+const config = require('../config')
+const logger = require('../utils/logger')
 
 /**
  * 通用接口限流：单IP 60次/分钟
@@ -13,9 +14,9 @@ const generalLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return ipKeyGenerator(req, req.ip || req.connection.remoteAddress);
+    return ipKeyGenerator(req, req.ip || req.connection.remoteAddress)
   }
-});
+})
 
 /**
  * 授权码验证接口限流：单IP 30次/分钟
@@ -29,9 +30,9 @@ const authCodeLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return ipKeyGenerator(req, req.ip || req.connection.remoteAddress);
+    return ipKeyGenerator(req, req.ip || req.connection.remoteAddress)
   }
-});
+})
 
 /**
  * 提交测评限流：单设备 100次/天
@@ -45,10 +46,10 @@ const submitAssessmentLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    const visitorId = req.headers.authorization?.replace('Bearer ', '') || ipKeyGenerator(req, req.ip);
-    return `submit_${visitorId}`;
+    const visitorId = req.headers.authorization?.replace('Bearer ', '') || ipKeyGenerator(req, req.ip)
+    return `submit_${visitorId}`
   }
-});
+})
 
 /**
  * 管理员登录限流：5分钟内最多5次失败尝试
@@ -61,10 +62,10 @@ const adminLoginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return `login_${ipKeyGenerator(req, req.ip)}`;
+    return `login_${ipKeyGenerator(req, req.ip)}`
   },
   skipSuccessfulRequests: true // Only count failed attempts
-});
+})
 
 /**
  * 临时ID限流：单IP 50次/天 + 单会话10次
@@ -79,9 +80,9 @@ const tempIdIpLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    return `tempip_${ipKeyGenerator(req, req.ip)}`;
+    return `tempip_${ipKeyGenerator(req, req.ip)}`
   }
-});
+})
 
 /**
  * 基于数据库的设备每日限流检查
@@ -92,13 +93,13 @@ const tempIdIpLimiter = rateLimit({
  * @returns {Promise<{allowed: boolean, remaining: number}>}
  */
 async function checkDailyLimit(keyType, keyValue, limit) {
-  const now = new Date();
-  const resetAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const now = new Date()
+  const resetAt = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
 
   try {
     let record = await RateLimitModel.findOne({
       where: { keyType, keyValue }
-    });
+    })
 
     if (!record) {
       record = await RateLimitModel.create({
@@ -106,25 +107,25 @@ async function checkDailyLimit(keyType, keyValue, limit) {
         keyValue,
         count: 0,
         resetAt
-      });
+      })
     }
 
     // 如果已过重置时间，重置计数
     if (record.resetAt && new Date(record.resetAt) < now) {
-      await record.update({ count: 0, resetAt });
-      record.count = 0;
+      await record.update({ count: 0, resetAt })
+      record.count = 0
     }
 
     if (record.count >= limit) {
-      return { allowed: false, remaining: 0 };
+      return { allowed: false, remaining: 0 }
     }
 
-    await record.update({ count: record.count + 1 });
-    return { allowed: true, remaining: limit - record.count - 1 };
+    await record.update({ count: record.count + 1 })
+    return { allowed: true, remaining: limit - record.count - 1 }
   } catch (error) {
-    console.error('Rate limit check error:', error);
+    logger.error('Rate limit check error:', error)
     // 数据库错误时允许请求通过，避免阻塞用户
-    return { allowed: true, remaining: limit };
+    return { allowed: true, remaining: limit }
   }
 }
 
@@ -133,19 +134,19 @@ async function checkDailyLimit(keyType, keyValue, limit) {
  * 检查visitorId对应的每日测评次数（100次/天）
  */
 function dailyDeviceLimiter(req, res, next) {
-  const visitorId = req.visitorId;
+  const visitorId = req.visitorId
   if (!visitorId) {
-    return res.status(401).json({ code: 401, message: '未提供认证Token' });
+    return res.status(401).json({ code: 401, message: '未提供认证Token' })
   }
 
   // 判断是否是临时ID
-  const isTempId = visitorId.startsWith('temp_');
-  const keyType = isTempId ? 'temp' : 'visitor';
-  const limit = isTempId ? config.assessment.tempIdLimit || 10 : config.assessment.dailyLimit || 100;
+  const isTempId = visitorId.startsWith('temp_')
+  const keyType = isTempId ? 'temp' : 'visitor'
+  const limit = isTempId ? config.assessment.tempIdLimit || 10 : config.assessment.dailyLimit || 100
 
   // 临时ID需要同时检查IP限制和临时ID限制
   if (isTempId) {
-    const ipKey = req.ip || req.connection.remoteAddress;
+    const ipKey = req.ip || req.connection.remoteAddress
     Promise.all([
       checkDailyLimit('ip', ipKey, config.assessment.ipLimit || 50),
       checkDailyLimit('temp', visitorId, config.assessment.tempIdLimit || 10)
@@ -155,20 +156,19 @@ function dailyDeviceLimiter(req, res, next) {
           code: 429,
           message: '今日测评次数已达上限，请明天再试',
           error: 'RATE_LIMIT_EXCEEDED'
-        });
+        })
       }
       if (!tempResult.allowed) {
         return res.status(429).json({
           code: 429,
           message: '当前会话测评次数已达上限',
           error: 'RATE_LIMIT_EXCEEDED'
-        });
+        })
       }
-      next();
-    }).catch(err => {
-      console.error('Daily device limit error:', err);
-      next(); // 出错时放行
-    });
+      next()
+    }).catch(() => {
+      next() // 出错时放行
+    })
   } else {
     checkDailyLimit(keyType, visitorId, limit).then(result => {
       if (!result.allowed) {
@@ -176,13 +176,12 @@ function dailyDeviceLimiter(req, res, next) {
           code: 429,
           message: '今日测评次数已达上限，请明天再试',
           error: 'RATE_LIMIT_EXCEEDED'
-        });
+        })
       }
-      next();
-    }).catch(err => {
-      console.error('Daily device limit error:', err);
-      next(); // 出错时放行
-    });
+      next()
+    }).catch(() => {
+      next() // 出错时放行
+    })
   }
 }
 
@@ -194,4 +193,4 @@ module.exports = {
   tempIdIpLimiter,
   checkDailyLimit,
   dailyDeviceLimiter
-};
+}

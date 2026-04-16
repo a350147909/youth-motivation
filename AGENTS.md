@@ -77,6 +77,71 @@ attributes: [['created_at', 'createdAt']]     // 第一个参数是 DB 列名
 indexes: [{ fields: ['created_at'] }]         // 索引用 DB 列名
 ```
 
+## CODING STANDARDS (新增功能 / 重构标准)
+
+以下规范适用于所有新增代码和重构代码，涵盖 JavaScript（后端、前端）与 SQL。
+
+### JavaScript 通用规范
+- **缩进**：2 个空格，禁止使用 Tab
+- **引号**：字符串使用单引号 `'`；需要转义时使用模板字符串 `` ` ``
+- **分号**：语句末尾**不加分号**（ASI 风格），除非同一行有多条语句
+- **行宽**：单行不超过 120 个字符
+- **变量声明**：一律使用 `const` / `let`，禁止 `var`
+- **严格比较**：使用 `===` 和 `!==`，禁止 `==` / `!=`
+- **函数风格**：优先箭头函数；对象方法、类成员、生命周期钩子可用常规函数
+- **异步**：优先 `async/await`，避免深层 Promise 链；禁止裸奔的 `.then()` 未返回错误处理
+- **错误处理**：禁止空 `catch` 块；必须记录或转发错误
+- **调试输出**：禁止直接使用 `console.log` / `console.debug` / `console.error`
+  - 后端统一使用 `src/utils/logger.js`（`logger.info` / `logger.warn` / `logger.error`）
+  - 前端统一使用 `src/utils/logger.js`（`import { logger } from '@/utils/logger'`）
+  - `logger.js` 是唯一允许底层调用 `console` 的模块
+- **魔法值**：禁止裸数字/字符串，优先使用命名常量或配置项
+- **提交门禁**：所有代码提交前必须通过 `npm run lint`（即 ESLint 零错误），禁止在存在 lint error 的状态下提交代码
+
+### 后端 (Node.js / Express) 规范
+- **模块系统**：严格使用 CommonJS（`require` / `module.exports`）
+- **控制器结构**：每个路由处理器必须包裹在 `try-catch` 中，成功返回 `formatResponse()`，错误调用 `next(error)`
+- **路由命名**：URL path 使用 kebab-case，如 `/auth-codes`、`/data-retention`
+- **环境变量**：统一从 `src/config/index.js` 读取，禁止在业务代码中直接访问 `process.env`
+- **Sequelize 操作符**：使用 `Op.xxx` 对象（如 `Op.like`、`Op.between`），禁止使用遗留的 `$like` 字符串形式
+- **敏感信息**：密码、JWT Secret、密钥禁止硬编码，必须走配置或环境变量
+- **API 响应格式**：统一使用 `{ code: 0, message: '...', data: ... }`，`code === 0` 表示成功
+- **中间件顺序**：在 `app.js` 中保持合理的中间件加载顺序（日志 → CORS → 解析 → 限流 → 路由 → 错误处理）
+
+### 前端 (Vue3) 规范
+- **模块系统**：严格使用 ESM（`import` / `export`）
+- **组件命名**：PascalCase，如 `AssessmentCard.vue`
+- **脚本风格**：优先使用 `<script setup>` + Composition API
+- **API 调用**：统一走封装好的 axios 实例（如 `src/api/index.js`），禁止在组件中裸调 `axios`
+- **状态管理**：按业务模块拆分 Pinia store，store 命名使用 camelCase 并以 `useXxxStore` 结尾
+- **路由路径**：kebab-case，如 `/assessment-result`
+- **模板**：避免复杂内联表达式，优先使用 `computed` 或方法
+- **本地存储**：操作 `localStorage` 必须封装成工具函数，并加 `try-catch`
+
+### SQL / 数据库规范
+- **命名**：表名、列名统一使用 snake_case；表名使用复数形式
+  - ✅ `auth_codes`、`created_at`、`is_deleted`
+  - ❌ `AuthCode`、`createdAt`、`deleted`
+- **关键字**：SQL 关键字大写（`SELECT`、`INSERT`、`WHERE`、`CREATE TABLE`）
+- **时间戳字段**：统一使用 `created_at` 和 `updated_at`（DATETIME 或 TIMESTAMP）
+- **布尔字段**：以 `is_` 前缀命名，如 `is_deleted`、`is_active`
+- **外键字段**：以 `_id` 后缀命名，如 `visitor_id`、`assessment_id`
+- **索引命名**：
+  - 普通索引：`idx_表名_列名`
+  - 唯一索引：`uk_表名_列名`
+- **迁移脚本**：必须幂等，使用 `IF EXISTS` / `IF NOT EXISTS` 判断
+- **查询规范**：
+  - 禁止 `SELECT *`，必须显式列出列名
+  - 禁止在查询中使用裸魔法值，优先使用参数化查询或注释说明
+  - 复杂查询超过 3 个 JOIN 时添加注释说明表关系
+
+### 测试规范
+- **文件命名**：`*.test.js` 或 `*.spec.js`
+- **覆盖率**：backend 保持 95%+；frontend 保持 70%+
+- **描述语言**：`describe` / `it` 块可用中文，便于团队理解
+- **Mock 原则**：只 mock 外部依赖（数据库、HTTP、第三方服务），不 mock 被测单元内部逻辑
+- **断言风格**：使用框架原生断言（Jest `expect` / Vitest `expect`），避免引入额外断言库
+
 ## ANTI-PATTERNS (THIS PROJECT)
 - NO eslint/prettier — not configured anywhere
 - Backend Dockerfile: single-stage (frontends use multi-stage)

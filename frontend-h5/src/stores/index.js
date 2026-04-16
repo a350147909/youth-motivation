@@ -72,9 +72,6 @@ export const useAssessmentStore = defineStore('assessment', {
         this.questions = response.data.data.questions
         this.currentVersion = version
         return response.data.data
-      } catch (error) {
-        console.error('Failed to fetch questions:', error)
-        throw error
       } finally {
         this.loading = false
       }
@@ -89,45 +86,27 @@ export const useAssessmentStore = defineStore('assessment', {
         })
         this.assessmentResult = response.data.data
         return response.data.data
-      } catch (error) {
-        console.error('Failed to submit assessment:', error)
-        throw error
       } finally {
         this.loading = false
       }
     },
 
     async validateAuthCode(code, assessmentId) {
-      try {
-        const response = await api.post('/auth-codes/validate', {
-          code,
-          assessmentId
-        })
-        return response.data.data
-      } catch (error) {
-        console.error('Failed to validate auth code:', error)
-        throw error
-      }
+      const response = await api.post('/auth-codes/validate', {
+        code,
+        assessmentId
+      })
+      return response.data.data
     },
 
     async getSiblingAssessment(assessmentId) {
-      try {
-        const response = await api.get(`/assessments/${assessmentId}/sibling`)
-        return response.data.data
-      } catch (error) {
-        console.error('Failed to get sibling assessment:', error)
-        throw error
-      }
+      const response = await api.get(`/assessments/${assessmentId}/sibling`)
+      return response.data.data
     },
 
     async getComboReport(assessmentId) {
-      try {
-        const response = await api.get(`/assessments/${assessmentId}/combo-report`)
-        return response.data.data
-      } catch (error) {
-        console.error('Failed to get combo report:', error)
-        throw error
-      }
+      const response = await api.get(`/assessments/${assessmentId}/combo-report`)
+      return response.data.data
     },
 
     clearAssessmentResult() {
@@ -144,17 +123,12 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     async initDeviceAuth(visitorId) {
-      try {
-        const response = await api.post('/auth/device', { visitorId })
-        const { visitorToken } = response.data.data
-        this.visitorToken = visitorToken
-        this.isAuthenticated = true
-        localStorage.setItem('visitorToken', visitorToken)
-        return response.data.data
-      } catch (error) {
-        console.error('Device auth failed:', error)
-        throw error
-      }
+      const response = await api.post('/auth/device', { visitorId })
+      const { visitorToken } = response.data.data
+      this.visitorToken = visitorToken
+      this.isAuthenticated = true
+      localStorage.setItem('visitorToken', visitorToken)
+      return response.data.data
     }
   }
 })

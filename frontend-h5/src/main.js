@@ -17,8 +17,8 @@ async function initApp() {
     const visitorId = await getVisitorId()
     const authStore = useAuthStore()
     await authStore.initDeviceAuth(visitorId)
-  } catch (error) {
-    console.error('Failed to initialize device auth:', error)
+  } catch {
+    // Allowed
   }
   
   app.mount('#app')

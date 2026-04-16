@@ -4,12 +4,12 @@ const { User, Admin } = require('../models');
 
 jest.mock('../utils/helpers', () => ({
   verifyToken: jest.fn(),
-  verifyVisitorToken: jest.fn(),
+  verifyVisitorToken: jest.fn()
 }));
 
 jest.mock('../models', () => ({
   User: { findOne: jest.fn() },
-  Admin: { findByPk: jest.fn() },
+  Admin: { findByPk: jest.fn() }
 }));
 
 jest.mock('../config', () => ({}));
@@ -26,7 +26,7 @@ function createMocks(headers = {}) {
     json(data) {
       this.body = data;
       return this;
-    },
+    }
   };
   const next = jest.fn();
   return { req, res, next };

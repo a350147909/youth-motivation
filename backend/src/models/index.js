@@ -1,5 +1,5 @@
-const { Sequelize, DataTypes } = require('sequelize');
-const config = require('../config');
+const { Sequelize, DataTypes } = require('sequelize')
+const config = require('../config')
 
 const sequelize = new Sequelize(
   config.database.database,
@@ -9,7 +9,7 @@ const sequelize = new Sequelize(
     host: config.database.host,
     port: config.database.port,
     dialect: 'mysql',
-    logging: config.env === 'development' ? console.log : false,
+    logging: false,
     underscored: true,
     pool: {
       max: 10,
@@ -18,7 +18,7 @@ const sequelize = new Sequelize(
       idle: 10000
     }
   }
-);
+)
 
 const User = sequelize.define('User', {
   id: {
@@ -51,7 +51,7 @@ const User = sequelize.define('User', {
     { name: 'idx_created_at', fields: ['created_at'] },
     { name: 'idx_last_active', fields: ['last_active_at'] }
   ]
-});
+})
 
 const AuthCode = sequelize.define('AuthCode', {
   id: {
@@ -92,7 +92,7 @@ const AuthCode = sequelize.define('AuthCode', {
     { name: 'idx_status', fields: ['status'] },
     { name: 'idx_assessment', fields: ['assessment_id'] }
   ]
-});
+})
 
 const Assessment = sequelize.define('Assessment', {
   id: {
@@ -156,7 +156,7 @@ const Assessment = sequelize.define('Assessment', {
     { name: 'idx_combo_child', fields: ['combo_child_id'] },
     { name: 'idx_combo_parent', fields: ['combo_parent_id'] }
   ]
-});
+})
 
 const Question = sequelize.define('Question', {
   id: {
@@ -195,7 +195,7 @@ const Question = sequelize.define('Question', {
     { unique: true, fields: ['version', 'question_no'] },
     { name: 'idx_version', fields: ['version'] }
   ]
-});
+})
 
 const Admin = sequelize.define('Admin', {
   id: {
@@ -229,7 +229,7 @@ const Admin = sequelize.define('Admin', {
   indexes: [
     { name: 'idx_is_active', fields: ['is_active'] }
   ]
-});
+})
 
 const AuditLog = sequelize.define('AuditLog', {
   id: {
@@ -267,7 +267,7 @@ const AuditLog = sequelize.define('AuditLog', {
     { name: 'idx_action', fields: ['action'] },
     { name: 'idx_created_at', fields: ['created_at'] }
   ]
-});
+})
 
 const RateLimit = sequelize.define('RateLimit', {
   id: {
@@ -299,19 +299,19 @@ const RateLimit = sequelize.define('RateLimit', {
   indexes: [
     { name: 'idx_reset_at', fields: ['reset_at'] }
   ]
-});
+})
 
-User.hasMany(Assessment, { foreignKey: 'userId', as: 'assessments' });
-Assessment.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+User.hasMany(Assessment, { foreignKey: 'userId', as: 'assessments' })
+Assessment.belongsTo(User, { foreignKey: 'userId', as: 'user' })
 
-AuthCode.belongsTo(Assessment, { foreignKey: 'assessmentId', as: 'assessment' });
-Assessment.belongsTo(AuthCode, { foreignKey: 'authCodeId', as: 'authCode' });
+AuthCode.belongsTo(Assessment, { foreignKey: 'assessmentId', as: 'assessment' })
+Assessment.belongsTo(AuthCode, { foreignKey: 'authCodeId', as: 'authCode' })
 
-Admin.hasMany(AuditLog, { foreignKey: 'adminId', as: 'auditLogs' });
-AuditLog.belongsTo(Admin, { foreignKey: 'adminId', as: 'admin' });
+Admin.hasMany(AuditLog, { foreignKey: 'adminId', as: 'auditLogs' })
+AuditLog.belongsTo(Admin, { foreignKey: 'adminId', as: 'admin' })
 
-Assessment.belongsTo(Assessment, { foreignKey: 'comboChildId', as: 'comboChild' });
-Assessment.belongsTo(Assessment, { foreignKey: 'comboParentId', as: 'comboParent' });
+Assessment.belongsTo(Assessment, { foreignKey: 'comboChildId', as: 'comboChild' })
+Assessment.belongsTo(Assessment, { foreignKey: 'comboParentId', as: 'comboParent' })
 
 module.exports = {
   sequelize,
@@ -322,4 +322,4 @@ module.exports = {
   Admin,
   AuditLog,
   RateLimit
-};
+}

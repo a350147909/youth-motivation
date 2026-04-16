@@ -80,8 +80,12 @@
         <el-descriptions-item label="IP地址">{{ currentUser.ip }}</el-descriptions-item>
         <el-descriptions-item label="来源">{{ currentUser.source }}</el-descriptions-item>
         <el-descriptions-item label="测评次数">{{ currentUser.assessmentCount }}</el-descriptions-item>
-        <el-descriptions-item label="注册时间">{{ currentUser.createdAt ? formatDate(currentUser.createdAt) : '-' }}</el-descriptions-item>
-        <el-descriptions-item label="最后活跃">{{ currentUser.lastActiveAt ? formatDate(currentUser.lastActiveAt) : '-' }}</el-descriptions-item>
+        <el-descriptions-item label="注册时间">
+          {{ currentUser.createdAt ? formatDate(currentUser.createdAt) : '-' }}
+        </el-descriptions-item>
+        <el-descriptions-item label="最后活跃">
+          {{ currentUser.lastActiveAt ? formatDate(currentUser.lastActiveAt) : '-' }}
+        </el-descriptions-item>
       </el-descriptions>
       
       <div v-if="currentUser?.assessments?.length" class="assessments-section">

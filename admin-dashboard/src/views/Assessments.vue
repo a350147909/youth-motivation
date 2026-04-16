@@ -10,14 +10,26 @@
       <!-- 筛选区域 -->
       <el-form :inline="true" :model="filters" class="filter-form">
         <el-form-item label="版本">
-          <el-select v-model="filters.version" placeholder="选择版本" clearable style="width: 120px" @change="handleFilterChange">
+          <el-select
+            v-model="filters.version"
+            placeholder="选择版本"
+            clearable
+            style="width: 120px"
+            @change="handleFilterChange"
+          >
             <el-option label="儿童版" value="child" />
             <el-option label="青少年版" value="teen" />
             <el-option label="家长版" value="parent" />
           </el-select>
         </el-form-item>
         <el-form-item label="类型">
-          <el-select v-model="filters.type" placeholder="选择类型" clearable style="width: 160px" @change="handleFilterChange">
+          <el-select
+            v-model="filters.type"
+            placeholder="选择类型"
+            clearable
+            style="width: 160px"
+            @change="handleFilterChange"
+          >
             <el-option label="任务驱动型" value="task_driven" />
             <el-option label="兴趣驱动型" value="interest_driven" />
             <el-option label="价值驱动型" value="value_driven" />
@@ -101,7 +113,9 @@
         <el-descriptions-item label="类型编码">{{ currentAssessment.typeResult }}</el-descriptions-item>
         <el-descriptions-item label="得分">{{ currentAssessment.score }}</el-descriptions-item>
         <el-descriptions-item label="授权码">{{ currentAssessment.authCode || '未使用' }}</el-descriptions-item>
-        <el-descriptions-item label="测评时间">{{ currentAssessment.createdAt ? formatDate(currentAssessment.createdAt) : '-' }}</el-descriptions-item>
+        <el-descriptions-item label="测评时间">
+          {{ currentAssessment.createdAt ? formatDate(currentAssessment.createdAt) : '-' }}
+        </el-descriptions-item>
       </el-descriptions>
       
       <!-- 报告内容 -->
@@ -166,7 +180,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import api from '@/api'
 
 const loading = ref(false)

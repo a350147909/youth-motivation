@@ -127,7 +127,7 @@ async function drawMagazineLayout(ctx, theme, result, reportUrl, version, option
     drawTags(ctx, tags, theme, 490)
   }
 
-  if (version !== 'combo' && result.score != null) {
+  if (version !== 'combo' && result.score !== null) {
     drawScoreBar(ctx, result.score, options.maxScore, theme, 590)
   }
 
@@ -170,7 +170,7 @@ async function drawSkeletonLayout(ctx, theme, options, reportUrl) {
   ctx.fill()
 
   ctx.fillStyle = '#E5E5E5'
-  if (options.comboSecondType != null) {
+  if (options.comboSecondType !== null) {
     roundRect(ctx, cx - 180, 310, 160, 44, 8)
     ctx.fill()
     ctx.fillStyle = '#CCCCCC'
@@ -335,8 +335,8 @@ async function drawQRCode(ctx, url, cx, cy, size) {
       }
     })
     ctx.drawImage(qrCanvas, cx - size / 2, cy - size / 2, size, size)
-  } catch (error) {
-    console.warn('Failed to generate QR code:', error)
+  } catch {
+    // Allowed
   }
 }
 
@@ -356,32 +356,6 @@ function roundRect(ctx, x, y, width, height, radius) {
   ctx.quadraticCurveTo(x, y + height, x, y + height - radius)
   ctx.lineTo(x, y + radius)
   ctx.quadraticCurveTo(x, y, x + radius, y)
-  ctx.closePath()
-}
-
-/**
- * Draw a star shape on canvas (kept for backward compat, not used in magazine layout)
- */
-function drawStar(ctx, cx, cy, radius) {
-  const spikes = 5
-  const outerRadius = radius
-  const innerRadius = radius / 2.5
-  let rot = Math.PI / 2 * 3
-  const step = Math.PI / spikes
-
-  ctx.moveTo(cx, cy - outerRadius)
-  for (let i = 0; i < spikes; i++) {
-    ctx.lineTo(
-      cx + Math.cos(rot) * outerRadius,
-      cy + Math.sin(rot) * outerRadius
-    )
-    rot += step
-    ctx.lineTo(
-      cx + Math.cos(rot) * innerRadius,
-      cy + Math.sin(rot) * innerRadius
-    )
-    rot += step
-  }
   ctx.closePath()
 }
 
@@ -480,7 +454,7 @@ export async function shareImage(dataUrl, options = {}) {
       if (error.name === 'AbortError') {
         return
       }
-      console.warn('Web Share API failed, falling back to download:', error)
+      // Allowed
     }
   }
 

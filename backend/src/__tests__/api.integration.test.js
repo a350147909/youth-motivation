@@ -2,7 +2,7 @@
 
 const express = require('express');
 const request = require('supertest');
-const { body } = require('express-validator');
+
 
 // ─── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -124,8 +124,7 @@ function createTestApp() {
 
   app.use('/api/v1', require('../routes/assessment'));
 
-  app.use((err, req, res, next) => {
-    console.error('Error:', err);
+  app.use((err, req, res) => {
     res.status(500).json({ code: 500, message: '服务器内部错误' });
   });
 
@@ -481,7 +480,7 @@ describe('GET /api/v1/assessments/:id - 获取单个测评', () => {
   test('访问他人的测评返回404', async () => {
     Assessment.findOne.mockResolvedValue(null);
 
-    const res = await request(app)
+    await request(app)
       .get('/api/v1/assessments/999')
       .set('Authorization', `Bearer ${MOCK_TOKEN}`)
       .expect(404);

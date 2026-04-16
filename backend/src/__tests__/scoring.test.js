@@ -177,7 +177,7 @@ describe('计分逻辑测试', () => {
       expect(result.typeName).toBe('兴趣驱动型闯关者');
     });
 
-test('边界值: 23分应为兴趣驱动型 (上界)', () => {
+    test('边界值: 23分应为兴趣驱动型 (上界)', () => {
       // 3A+1B+6C = 3+2+18 = 23
       const answers = { 1: 'C', 2: 'C', 3: 'C', 4: 'C', 5: 'C', 6: 'C', 7: 'B', 8: 'A', 9: 'A', 10: 'A' };
       const result = calculateTeenResult(answers);
@@ -353,7 +353,7 @@ test('边界值: 23分应为兴趣驱动型 (上界)', () => {
 });
 
 describe('授权码生成测试', () => {
-test('生成E版授权码', () => {
+  test('生成E版授权码', () => {
     const code = generateAuthCode('E');
     expect(code).toMatch(/^E[A-Za-z0-9]{12}$/);
   });
@@ -508,23 +508,23 @@ describe('helpers - 分支覆盖补充', () => {
     expect(result.type).toBe('task_driven');
   });
 
-    test('calculateParentResult:Coach频次为5时强制为coach类型 (coach>=5 boundary)', () => {
-      // Q4=C(coach=1), Q6=C(coach=2), Q8=C(coach=3), Q9=C(coach=4), Q10=C(coach=5) → coach≥5
-      const answers = { 4: 'C', 6: 'C', 8: 'C', 9: 'C', 10: 'C', 5: 'A', 7: 'A', 11: 'A' };
-      const result = calculateParentResult(answers);
-      expect(result.scores.coach).toBe(5);
-      expect(result.type).toBe('coach');
-    });
+  test('calculateParentResult:Coach频次为5时强制为coach类型 (coach>=5 boundary)', () => {
+    // Q4=C(coach=1), Q6=C(coach=2), Q8=C(coach=3), Q9=C(coach=4), Q10=C(coach=5) → coach≥5
+    const answers = { 4: 'C', 6: 'C', 8: 'C', 9: 'C', 10: 'C', 5: 'A', 7: 'A', 11: 'A' };
+    const result = calculateParentResult(answers);
+    expect(result.scores.coach).toBe(5);
+    expect(result.type).toBe('coach');
+  });
 
-    test('calculateParentResult:laissez_faire与supervisor平局时supervisor优先', () => {
-      // Q6=A(laissez_faire=1), Q4=A(supervisor=1) → supervisor wins tie
-      // Q6=A→laissez_faire, Q4=A→supervisor
-      const answers = { 4: 'A', 6: 'A' };
-      const result = calculateParentResult(answers);
-      expect(result.scores.supervisor).toBe(1);
-      expect(result.scores.laissez_faire).toBe(1);
-      expect(result.type).toBe('supervisor');
-    });
+  test('calculateParentResult:laissez_faire与supervisor平局时supervisor优先', () => {
+    // Q6=A(laissez_faire=1), Q4=A(supervisor=1) → supervisor wins tie
+    // Q6=A→laissez_faire, Q4=A→supervisor
+    const answers = { 4: 'A', 6: 'A' };
+    const result = calculateParentResult(answers);
+    expect(result.scores.supervisor).toBe(1);
+    expect(result.scores.laissez_faire).toBe(1);
+    expect(result.type).toBe('supervisor');
+  });
 
   test('calculateParentResult:laissez_faire与supervisor平局时supervisor优先', () => {
     // Q4=A→supervisor, Q6=A→laissez_faire → supervisor=1, laissez_faire=1 → supervisor wins

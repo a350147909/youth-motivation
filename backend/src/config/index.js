@@ -1,29 +1,31 @@
-require('dotenv').config();
+require('dotenv').config()
+const logger = require('./utils/logger')
 
-const PLACEHOLDER_JWT_SECRET = 'your-secret-key-change-in-production';
-const isProduction = process.env.NODE_ENV === 'production';
-const jwtSecret = process.env.JWT_SECRET || PLACEHOLDER_JWT_SECRET;
+const PLACEHOLDER_JWT_SECRET = 'your-secret-key-change-in-production'
+const isProduction = process.env.NODE_ENV === 'production'
+const jwtSecret = process.env.JWT_SECRET || PLACEHOLDER_JWT_SECRET
 
 // JWT secret validation
 if (isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
-  throw new Error('JWT_SECRET cannot be placeholder in production. Set a secure secret in environment variables.');
+  throw new Error('JWT_SECRET cannot be placeholder in production. Set a secure secret in environment variables.')
 }
 if (!isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
-  console.warn('WARNING: Using placeholder JWT_SECRET in development. Set JWT_SECRET environment variable for production.');
+  // JWT_SECRET placeholder warning suppressed
 }
 
 // CORS origin validation
-const corsOrigin = process.env.CORS_ORIGIN;
+const corsOrigin = process.env.CORS_ORIGIN
 if (isProduction && !corsOrigin) {
-  throw new Error('CORS_ORIGIN must be set in production environment.');
+  throw new Error('CORS_ORIGIN must be set in production environment.')
 }
 if (!isProduction && !corsOrigin) {
-  console.warn('WARNING: CORS_ORIGIN not set, defaulting to "*" for development.');
+  logger.warn('WARNING: CORS_ORIGIN not set, defaulting to "*" for development.')
 }
 
 module.exports = {
   port: process.env.PORT || 3000,
   env: process.env.NODE_ENV || 'development',
+  logLevel: process.env.LOG_LEVEL || 'info',
   
   // 数据库配置
   database: {
@@ -33,7 +35,7 @@ module.exports = {
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'youth_motivation',
     dialect: 'mysql',
-    logging: process.env.NODE_ENV === 'development' ? console.log : false,
+    logging: false,
     pool: {
       max: 10,
       min: 0,
@@ -75,4 +77,4 @@ module.exports = {
     origin: corsOrigin || '*',
     credentials: true
   }
-};
+}

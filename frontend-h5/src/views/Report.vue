@@ -3,9 +3,25 @@
     <div class="report-container">
       <!-- Header (hidden in combo tab) -->
       <div v-if="!isComboMode || activeTab !== 'combo'" class="report-header">
-        <h1 class="report-title">{{ isComboMode ? (displayVersion === 'parent' ? '测评报告' : displayVersion === 'teen' ? '闯关报告' : '探险报告') : titleText }}</h1>
+        <h1 class="report-title">
+            {{
+              isComboMode
+                ? (displayVersion === 'parent' ? '测评报告'
+                  : displayVersion === 'teen' ? '闯关报告'
+                    : '探险报告')
+                : titleText
+            }}
+          </h1>
         <div class="type-badge" :class="isComboMode ? displayThemeClass : themeClass">
-          <span class="badge-icon">{{ isComboMode ? (displayVersion === 'parent' ? '📊' : displayVersion === 'teen' ? '🏆' : '🧭') : typeIcon }}</span>
+          <span class="badge-icon">
+              {{
+                isComboMode
+                  ? (displayVersion === 'parent' ? '📊'
+                    : displayVersion === 'teen' ? '🏆'
+                      : '🧭')
+                  : typeIcon
+              }}
+            </span>
           <span class="badge-text">{{ displayedData.typeName || '探索者' }}</span>
         </div>
       </div>
@@ -34,7 +50,14 @@
            </div>
          </div>
          <div class="portrait-section">
-           <p class="portrait">{{ displayedData.portrait || displayedData.reportContent?.portrait || displayedData.typeDescription || '暂无描述' }}</p>
+           <p class="portrait">
+              {{
+                displayedData.portrait
+                || displayedData.reportContent?.portrait
+                || displayedData.typeDescription
+                || '暂无描述'
+              }}
+            </p>
          </div>
         </div>
   
@@ -70,13 +93,25 @@
         </div>
         <div class="section-content" :class="{ blurred: !isAuthorized }">
           <ul v-if="isAuthorized && hasAdvantages">
-            <li v-for="(adv, index) in advantagesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
+            <li
+                  v-for="(adv, index) in advantagesList"
+                  :key="index"
+                  :class="{ 'fade-in': true }"
+                  :style="{ animationDelay: `${index * 0.1}s` }"
+                >
               <span class="list-marker">▸</span>
               <span>{{ adv }}</span>
             </li>
           </ul>
           <template v-else>
-            <li v-for="i in 3" :key="i" class="placeholder-item"><span class="list-marker">▸</span><span class="placeholder-line"></span></li>
+            <li
+              v-for="i in 3"
+              :key="i"
+              class="placeholder-item"
+            >
+              <span class="list-marker">▸</span>
+              <span class="placeholder-line"></span>
+            </li>
           </template>
         </div>
         <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
@@ -95,13 +130,25 @@
         </div>
         <div class="section-content" :class="{ blurred: !isAuthorized }">
           <ul v-if="isAuthorized && hasWeaknesses">
-            <li v-for="(weak, index) in weaknessesList" :key="index" :class="{ 'fade-in': true }" :style="{ animationDelay: `${index * 0.1}s` }">
+            <li
+                  v-for="(weak, index) in weaknessesList"
+                  :key="index"
+                  :class="{ 'fade-in': true }"
+                  :style="{ animationDelay: `${index * 0.1}s` }"
+                >
               <span class="list-marker">▸</span>
               <span>{{ weak }}</span>
             </li>
           </ul>
           <template v-else>
-            <li v-for="i in 3" :key="i" class="placeholder-item"><span class="list-marker">▸</span><span class="placeholder-line"></span></li>
+            <li
+              v-for="i in 3"
+              :key="i"
+              class="placeholder-item"
+            >
+              <span class="list-marker">▸</span>
+              <span class="placeholder-line"></span>
+            </li>
           </template>
         </div>
         <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
@@ -290,8 +337,12 @@
         </p>
         <div class="guidance-progress">
           <div class="progress-item completed">
-            <span class="progress-icon">{{ currentVersion === 'parent' ? '📊' : currentVersion === 'teen' ? '🏆' : '🧭' }}</span>
-            <span class="progress-label">{{ currentVersion === 'parent' ? '家长版' : currentVersion === 'teen' ? '青少年版' : '儿童版' }}</span>
+            <span class="progress-icon">
+              {{ currentVersion === 'parent' ? '📊' : currentVersion === 'teen' ? '🏆' : '🧭' }}
+            </span>
+            <span class="progress-label">
+              {{ currentVersion === 'parent' ? '家长版' : currentVersion === 'teen' ? '青少年版' : '儿童版' }}
+            </span>
             <span class="progress-status">已完成 ✓</span>
           </div>
           <div v-for="item in missingVersions" :key="item.version" class="progress-item pending">
@@ -558,14 +609,6 @@ const activeTabTheme = computed(() => {
   return themeClass.value
 })
 
-// Computed: Display result based on active tab
-const displayResult = computed(() => {
-  if (activeTab.value === 'sibling' && siblingResult.value) {
-    return siblingResult.value
-  }
-  return mergedResult.value
-})
-
 // Computed: Display version based on active tab
 const displayVersion = computed(() => {
   if (activeTab.value === 'sibling' && siblingResult.value) {
@@ -735,8 +778,8 @@ const fetchReport = async () => {
         await checkSiblingAssessment()
       }
     }
-  } catch (error) {
-    console.error('Failed to fetch report:', error)
+  } catch {
+    // Error fetching report - silently fail
   } finally {
     loading.value = false
   }
@@ -746,8 +789,7 @@ const checkSiblingAssessment = async () => {
   try {
     const siblingData = await assessmentStore.getSiblingAssessment(props.assessmentId)
     siblingAssessment.value = siblingData
-  } catch (error) {
-    console.error('Failed to get sibling assessment:', error)
+  } catch {
     siblingAssessment.value = null
   }
 }
@@ -854,8 +896,7 @@ const handleViewCombo = async () => {
       suggestions: comboReportData.comboReport?.childAdvice?.tips || [],
       actionTips: comboReportData.comboReport?.parentAdvice?.tips || []
     }
-  } catch (error) {
-    console.error('Failed to get combo report:', error)
+  } catch {
     // In C-code mode, build comboData from local data (mergedResult + siblingResult)
     if (isComboMode.value && siblingResult.value) {
       const currentType = mergedResult.value.typeName || '未知类型'
@@ -976,8 +1017,7 @@ const handleShare = async () => {
       }
     )
     showShareModal.value = true
-  } catch (error) {
-    console.error('Failed to generate share image:', error)
+  } catch {
     alert('生成分享图失败，请重试')
   } finally {
     generatingImage.value = false
@@ -1000,7 +1040,7 @@ const shareNative = async () => {
       })
     } catch (error) {
       if (error.name !== 'AbortError') {
-        console.error('Share failed:', error)
+        // Share failed - silently ignore
       }
     }
   }
@@ -1042,8 +1082,8 @@ const fetchSiblingReport = async () => {
     if (response.data && response.data.data) {
       siblingResult.value = response.data.data
     }
-  } catch (error) {
-    console.error('Failed to fetch sibling report:', error)
+  } catch {
+    // Error fetching sibling report - silently fail
   } finally {
     loadingSibling.value = false
   }

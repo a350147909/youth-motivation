@@ -57,7 +57,10 @@
                 <span class="badge-icon">✓</span>
                 <span class="badge-text">已解锁</span>
               </div>
-              <div v-else-if="item.isCombo && (item.childIsAuthorized || item.siblingIsAuthorized)" class="item-badge partial">
+              <div
+                v-else-if="item.isCombo && (item.childIsAuthorized || item.siblingIsAuthorized)"
+                class="item-badge partial"
+              >
                 <span class="badge-icon">◐</span>
                 <span class="badge-text">部分解锁</span>
               </div>
@@ -200,7 +203,7 @@ const processHistory = (assessments) => {
           childVersion: child.version,
           childScore: child.score,
           childTypeName: child.typeName,
-          childIsAuthorized: child.isAuthorized,
+          childIsAuthorized: child.isAuthorized
         })
       } else {
         items.forEach(i => {
@@ -227,8 +230,8 @@ const fetchHistory = async () => {
     if (response.data && response.data.data) {
       history.value = processHistory(response.data.data.assessments)
     }
-  } catch (error) {
-    console.error('Failed to fetch history:', error)
+  } catch {
+    // Error fetching history - silently fail
   } finally {
     loading.value = false
   }

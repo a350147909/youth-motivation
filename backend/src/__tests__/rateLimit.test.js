@@ -15,27 +15,27 @@ jest.mock('express-rate-limit', () => {
   const mockFn = jest.fn(() => jest.fn());
   return {
     rateLimit: mockFn,
-    ipKeyGenerator: jest.fn((req, ip) => ip),
+    ipKeyGenerator: jest.fn((req, ip) => ip)
   };
 });
 
 jest.mock('../models', () => ({
   RateLimit: {
     findOne: jest.fn(),
-    create: jest.fn(),
+    create: jest.fn()
   }
 }));
 
 jest.mock('../config', () => ({
   rateLimit: {
     windowMs: 60 * 1000,
-    max: 60,
+    max: 60
   },
   assessment: {
     dailyLimit: 100,
     tempIdLimit: 10,
     ipLimit: 50,
-    anonymousRetentionDays: 30,
+    anonymousRetentionDays: 30
   }
 }));
 
@@ -50,7 +50,7 @@ function createMockRes() {
     json(data) {
       this.body = data;
       return this;
-    },
+    }
   };
   return res;
 }
@@ -624,7 +624,7 @@ describe('tempIdIpLimiter config fallback', () => {
         const mockFn = jest.fn((opts) => opts);
         return {
           rateLimit: mockFn,
-          ipKeyGenerator: jest.fn((req, ip) => ip),
+          ipKeyGenerator: jest.fn((req, ip) => ip)
         };
       });
       jest.mock('../config', () => ({
@@ -634,7 +634,7 @@ describe('tempIdIpLimiter config fallback', () => {
       jest.mock('../models', () => ({}));
 
       const { rateLimit: isolatedRateLimit } = require('express-rate-limit');
-      const { tempIdIpLimiter: _limiter } = require('../middleware/rateLimit');
+      require('../middleware/rateLimit');
       const callArgs = isolatedRateLimit.mock.calls;
       const tempIdCall = callArgs.find(c => c[0].windowMs === 24 * 60 * 60 * 1000 && c[0].limit === 50);
       expect(tempIdCall).toBeDefined();
