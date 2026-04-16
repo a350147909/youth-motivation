@@ -15,11 +15,11 @@ class LoginPage {
     await this.page.fill('input[placeholder="密码"]', password);
     await this.page.click('.login-button');
     await this.page.waitForURL(`${ADMIN_BASE_URL}/**`, { timeout: 10000 });
-    await this.page.waitForSelector('.el-menu', { timeout: 10000 });
+    await this.page.waitForSelector('aside', { timeout: 10000 });
   }
 
   async isLoggedIn() {
-    return await this.page.locator('.el-menu').isVisible();
+    return await this.page.locator('aside').isVisible();
   }
 
   async getErrorMessage() {

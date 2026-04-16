@@ -9,7 +9,7 @@ async function adminLogin(page, credentials = { username: 'admin', password: 'ad
   await page.click('.login-button')
 
   await page.waitForURL(`${ADMIN_BASE_URL}/**`, { timeout: 10000 })
-  await page.waitForSelector('.el-menu', { timeout: 10000 })
+  await page.waitForSelector('aside', { timeout: 10000 })
 
   return page.context()
 }

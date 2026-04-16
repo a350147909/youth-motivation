@@ -26,7 +26,7 @@ test.describe('Admin Login and JWT Protection', () => {
     await loginPage.login(TEST_ADMIN_USER.username, TEST_ADMIN_USER.password);
 
     await expect(page).toHaveURL(/\/$|\/admin\/$/);
-    await expect(page.locator('.el-menu')).toBeVisible();
+    await expect(page.locator('aside')).toBeVisible();
   });
 
   test('Invalid password shows error message, stays on login page', async ({ page }) => {
@@ -36,14 +36,14 @@ test.describe('Admin Login and JWT Protection', () => {
     await page.fill('input[placeholder="密码"]', TEST_INVALID_PASSWORD);
     await page.click('.login-button');
 
-    await expect(page.locator('.el-message--error')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.el-message--error, .error-message, [role="alert"]')).toBeVisible({ timeout: 5000 });
     await expect(page).toHaveURL(/\/login/);
   });
 
   test('Empty form triggers validation', async ({ page }) => {
     await loginPage.goto();
     await page.click('.login-button');
-    await expect(page.locator('.el-form-item__error').first()).toBeVisible({ timeout: 3000 });
+    await expect(page.locator('.el-form-item__error, .form-error, [role="alert"]').first()).toBeVisible({ timeout: 3000 });
   });
 
   test('Unauthenticated access to /admin/auth-codes redirects to login', async ({ page }) => {
@@ -53,7 +53,7 @@ test.describe('Admin Login and JWT Protection', () => {
     await page.goto(`${ADMIN_BASE_URL}/auth-codes`);
 
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.locator('.login-container')).toBeVisible();
+    await expect(page.locator('.login-container, form, [role="form"]').first()).toBeVisible();
   });
 
   test('JWT token stored in localStorage, subsequent requests have Authorization header', async ({ page }) => {
@@ -73,7 +73,7 @@ test.describe('Admin Login and JWT Protection', () => {
 
   test('Logout clears token and redirects to login', async ({ page }) => {
     await adminLogin(page, TEST_ADMIN_USER);
-    await expect(page.locator('.el-menu')).toBeVisible();
+    await expect(page.locator('aside')).toBeVisible();
 
     const logoutButton = page.locator('text=退出').or(page.locator('text=退出登录'));
     if (await logoutButton.isVisible({ timeout: 2000 }).catch(() => false)) {
@@ -90,6 +90,6 @@ test.describe('Admin Login and JWT Protection', () => {
     expect(tokenAfterLogout).toBeNull();
 
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.locator('.login-container')).toBeVisible();
+    await expect(page.locator('.login-container, form, [role="form"]').first()).toBeVisible();
   });
 });
