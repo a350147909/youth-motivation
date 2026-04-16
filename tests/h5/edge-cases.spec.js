@@ -1,0 +1,415 @@
+const { test, expect } = require('@playwright/test');
+const { HomePage } = require('../pages/h5/HomePage');
+const { AssessmentPage } = require('../pages/h5/AssessmentPage');
+const { ReportPage } = require('../pages/h5/ReportPage');
+const { AuthCodesPage } = require('../pages/admin/AuthCodesPage');
+const { AssessmentsPage } = require('../pages/admin/AssessmentsPage');
+const { adminLogin } = require('../helpers/admin-login');
+const { setupH5Device, clearH5Device } = require('../helpers/h5-device');
+const { cleanupTestData } = require('../helpers/cleanup');
+const { generateTestAuthCode, isTestCode } = require('../helpers/test-data');
+
+const H5_BASE_URL = 'http://localhost:3001';
+const ADMIN_BASE_URL = 'http://localhost:3002';
+
+async function completeAssessment(page, version = 'child') {
+  const homePage = new HomePage(page);
+  const assessmentPage = new AssessmentPage(page);
+
+  await homePage.goto();
+  await homePage.selectVersion(version);
+
+  const questionCount = version === 'child' ? 15 : version === 'teen' ? 10 : 11;
+
+  for (let i = 0; i < questionCount; i++) {
+    await page.click('.option:first-child');
+    await page.waitForTimeout(500);
+  }
+
+  await assessmentPage.submit();
+
+  const url = page.url();
+  const match = url.match(/\/report\/(\d+)/);
+  return match ? match[1] : null;
+}
+
+async function generateAuthCode(adminPage, version = 'E') {
+  const authCodesPage = new AuthCodesPage(adminPage);
+  await authCodesPage.goto();
+  const codes = await authCodesPage.generateAuthCode(version, 1);
+  return codes[0];
+}
+
+test.describe('Edge Cases and Data Cleanup Tests', () => {
+  test.beforeEach(async ({ page }) => {
+    await setupH5Device(page);
+  });
+
+  test.afterEach(async ({ page }, testInfo) => {
+    if (testInfo.status !== 'passed') {
+      await page.screenshot({
+        path: `.sisyphus/evidence/${testInfo.title.replace(/\s+/g, '_')}_failure.png`,
+        fullPage: true
+      });
+    }
+    await clearH5Device(page);
+  });
+
+  test('rapid submit button clicking should only create one assessment record', async ({ page }) => {
+    const homePage = new HomePage(page);
+    const assessmentPage = new AssessmentPage(page);
+
+    await test.step('Navigate to child assessment', async () => {
+      await homePage.goto();
+      await homePage.selectVersion('child');
+      await page.waitForSelector('.question h2', { timeout: 10000 });
+    });
+
+    await test.step('Answer all questions', async () => {
+      for (let i = 0; i < 15; i++) {
+        await page.click('.option:first-child');
+        await page.waitForTimeout(500);
+      }
+    });
+
+    await test.step('Verify last question', async () => {
+      const progressText = await assessmentPage.getProgress();
+      expect(progressText).toMatch(/15\/15/);
+    });
+
+    await test.step('Rapidly click submit button', async () => {
+      const submitButton = page.locator('.btn-next');
+      const clickPromises = [];
+      for (let i = 0; i < 5; i++) {
+        clickPromises.push(submitButton.click().catch(() => {}));
+      }
+      await Promise.all(clickPromises);
+      await page.waitForURL('**/report/**', { timeout: 30000 });
+    });
+
+    await test.step('Verify single assessment created', async () => {
+      const url = page.url();
+      const match = url.match(/\/report\/(\d+)/);
+      const assessmentId = match ? match[1] : null;
+      expect(assessmentId).toBeTruthy();
+
+      await page.waitForSelector('.report-container', { timeout: 10000 });
+      
+      await page.screenshot({
+        path: '.sisyphus/evidence/rapid_submit_single_report.png',
+        fullPage: true
+      });
+
+      await expect(page.locator('.report-container')).toBeVisible();
+      await expect(page.locator('.score-circle')).toBeVisible();
+    });
+
+    await test.step('Verify via Admin UI', async ({ browser }) => {
+      const adminContext = await browser.newContext();
+      const adminPage = await adminContext.newPage();
+      
+      await adminLogin(adminPage);
+      
+      const assessmentsPage = new AssessmentsPage(adminPage);
+      await assessmentsPage.goto();
+      
+      const visitorId = await page.evaluate(() => localStorage.getItem('visitorId'));
+      await assessmentsPage.search(visitorId);
+      
+      const rows = await assessmentsPage.getAssessmentList();
+      
+      await adminPage.screenshot({
+        path: '.sisyphus/evidence/rapid_submit_admin_verification.png',
+        fullPage: true
+      });
+      
+      expect(rows.length).toBe(1);
+      
+      await adminContext.close();
+    });
+  });
+
+  test('page refresh mid-assessment should restore progress from localStorage', async ({ page }) => {
+    const homePage = new HomePage(page);
+    const assessmentPage = new AssessmentPage(page);
+
+    await test.step('Navigate to teen assessment', async () => {
+      await homePage.goto();
+      await homePage.selectVersion('teen');
+      await page.waitForSelector('.question h2', { timeout: 10000 });
+    });
+
+    await test.step('Answer 5 questions', async () => {
+      for (let i = 0; i < 5; i++) {
+        const progressText = await assessmentPage.getProgress();
+        expect(progressText).toMatch(new RegExp(`${i + 1}/10`));
+        await page.click('.option:has(.option-label:has-text("B"))');
+        await page.waitForTimeout(600);
+      }
+    });
+
+    await test.step('Verify progress at question 6', async () => {
+      const progressText = await assessmentPage.getProgress();
+      expect(progressText).toMatch(/6\/10/);
+      
+      await page.screenshot({
+        path: '.sisyphus/evidence/progress_before_refresh.png'
+      });
+    });
+
+    await test.step('Refresh page', async () => {
+      await page.reload();
+      await page.waitForSelector('.assessment-page', { timeout: 10000 });
+      await page.waitForTimeout(1000);
+    });
+
+    await test.step('Verify progress restored after refresh', async () => {
+      await page.waitForSelector('.question h2', { timeout: 10000 });
+      
+      const progressText = await assessmentPage.getProgress();
+      expect(progressText).toMatch(/6\/10/);
+      
+      const questionText = await assessmentPage.getQuestionText();
+      expect(questionText).toBeTruthy();
+      expect(questionText.length).toBeGreaterThan(0);
+      
+      await page.screenshot({
+        path: '.sisyphus/evidence/progress_after_refresh.png'
+      });
+    });
+
+    await test.step('Complete remaining questions', async () => {
+      for (let i = 5; i < 10; i++) {
+        await page.click('.option:has(.option-label:has-text("B"))');
+        await page.waitForTimeout(600);
+      }
+      
+      await page.click('.btn-next');
+      await page.waitForURL('**/report/**', { timeout: 30000 });
+      
+      await expect(page.locator('.report-container')).toBeVisible();
+      
+      await page.screenshot({
+        path: '.sisyphus/evidence/progress_restored_complete.png',
+        fullPage: true
+      });
+    });
+  });
+
+  test('binding used E-code to another assessment should show error', async ({ page, browser }) => {
+    let firstAssessmentId;
+    let secondAssessmentId;
+    let authCode;
+
+    await test.step('Complete first assessment', async () => {
+      const homePage = new HomePage(page);
+      const assessmentPage = new AssessmentPage(page);
+
+      await homePage.goto();
+      await homePage.selectVersion('child');
+      await page.waitForSelector('.question h2', { timeout: 10000 });
+
+      for (let i = 0; i < 15; i++) {
+        await page.click('.option:first-child');
+        await page.waitForTimeout(500);
+      }
+
+      await assessmentPage.submit();
+
+      const url = page.url();
+      const match = url.match(/\/report\/(\d+)/);
+      firstAssessmentId = match ? match[1] : null;
+      expect(firstAssessmentId).toBeTruthy();
+    });
+
+    await test.step('Generate auth code', async () => {
+      const adminContext = await browser.newContext();
+      const adminPage = await adminContext.newPage();
+      
+      await adminLogin(adminPage);
+      authCode = await generateAuthCode(adminPage, 'E');
+      
+      await adminContext.close();
+    });
+
+    await test.step('Unlock first report', async () => {
+      const reportPage = new ReportPage(page);
+      await reportPage.goto(firstAssessmentId);
+
+      const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
+      if (authCollapsed) {
+        await page.click('.auth-collapsed');
+        await page.waitForTimeout(500);
+      }
+
+      await page.fill('input[placeholder="请输入授权码"]', authCode);
+      await page.click('button:has-text("解锁报告")');
+      await page.waitForTimeout(3000);
+
+      const blurOverlays = await page.locator('.blur-overlay').all();
+      expect(blurOverlays.length).toBe(0);
+
+      await page.screenshot({
+        path: '.sisyphus/evidence/used_code_first_unlock.png',
+        fullPage: true
+      });
+    });
+
+    await test.step('Complete second assessment', async () => {
+      await clearH5Device(page);
+      await setupH5Device(page);
+
+      const homePage = new HomePage(page);
+      const assessmentPage = new AssessmentPage(page);
+
+      await homePage.goto();
+      await homePage.selectVersion('child');
+      await page.waitForSelector('.question h2', { timeout: 10000 });
+
+      for (let i = 0; i < 15; i++) {
+        await page.click('.option:has(.option-label:has-text("B"))');
+        await page.waitForTimeout(500);
+      }
+
+      await assessmentPage.submit();
+
+      const url = page.url();
+      const match = url.match(/\/report\/(\d+)/);
+      secondAssessmentId = match ? match[1] : null;
+      expect(secondAssessmentId).toBeTruthy();
+      expect(secondAssessmentId).not.toBe(firstAssessmentId);
+    });
+
+    await test.step('Attempt to use used auth code', async () => {
+      const reportPage = new ReportPage(page);
+      await reportPage.goto(secondAssessmentId);
+
+      const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
+      if (authCollapsed) {
+        await page.click('.auth-collapsed');
+        await page.waitForTimeout(500);
+      }
+
+      await page.fill('input[placeholder="请输入授权码"]', authCode);
+      await page.click('button:has-text("解锁报告")');
+      await page.waitForTimeout(2000);
+
+      await page.screenshot({
+        path: '.sisyphus/evidence/used_code_error.png',
+        fullPage: true
+      });
+
+      const errorVisible = await page.locator('.error-message').isVisible().catch(() => false);
+      const inputHasError = await page.locator('input.error').isVisible().catch(() => false);
+      const stillLocked = await page.locator('.blur-overlay').first().isVisible().catch(() => false);
+
+      expect(errorVisible || inputHasError || stillLocked).toBeTruthy();
+    });
+  });
+
+  test('cleanup.js should remove all TEST_ prefixed auth codes and test assessments', async ({ page, browser }) => {
+    await test.step('Create test data', async () => {
+      const adminContext = await browser.newContext();
+      const adminPage = await adminContext.newPage();
+      
+      await adminLogin(adminPage);
+      
+      const authCodesPage = new AuthCodesPage(adminPage);
+      const assessmentsPage = new AssessmentsPage(adminPage);
+
+      await authCodesPage.goto();
+      for (let i = 0; i < 3; i++) {
+        await authCodesPage.generateAuthCode('E', 1);
+      }
+
+      await adminContext.close();
+
+      const homePage = new HomePage(page);
+      const assessmentPage = new AssessmentPage(page);
+
+      await homePage.goto();
+      await homePage.selectVersion('child');
+      await page.waitForSelector('.question h2', { timeout: 10000 });
+
+      for (let i = 0; i < 15; i++) {
+        await page.click('.option:first-child');
+        await page.waitForTimeout(500);
+      }
+
+      await assessmentPage.submit();
+      await page.waitForURL('**/report/**', { timeout: 30000 });
+
+      await page.screenshot({
+        path: '.sisyphus/evidence/before_cleanup.png',
+        fullPage: true
+      });
+    });
+
+    await test.step('Run cleanup via Admin UI', async () => {
+      const adminContext = await browser.newContext();
+      const adminPage = await adminContext.newPage();
+      
+      await adminLogin(adminPage);
+      await cleanupTestData(adminPage);
+
+      await adminPage.screenshot({
+        path: '.sisyphus/evidence/after_cleanup.png',
+        fullPage: true
+      });
+
+      await adminContext.close();
+    });
+
+    await test.step('Verify auth codes cleaned', async () => {
+      const adminContext = await browser.newContext();
+      const adminPage = await adminContext.newPage();
+      
+      await adminLogin(adminPage);
+
+      const authCodesPage = new AuthCodesPage(adminPage);
+      await authCodesPage.goto();
+      await authCodesPage.search('TEST_');
+
+      const rows = await authCodesPage.getAuthCodeList();
+      
+      let testCodeCount = 0;
+      for (const row of rows) {
+        const codeText = await row.locator('td').first().textContent();
+        if (isTestCode(codeText)) {
+          testCodeCount++;
+        }
+      }
+
+      await adminPage.screenshot({
+        path: '.sisyphus/evidence/auth_codes_after_cleanup.png',
+        fullPage: true
+      });
+
+      expect(testCodeCount).toBe(0);
+
+      await adminContext.close();
+    });
+
+    await test.step('Verify assessments cleaned', async () => {
+      const adminContext = await browser.newContext();
+      const adminPage = await adminContext.newPage();
+      
+      await adminLogin(adminPage);
+
+      const assessmentsPage = new AssessmentsPage(adminPage);
+      await assessmentsPage.goto();
+      await assessmentsPage.search('TEST_');
+
+      const rows = await assessmentsPage.getAssessmentList();
+
+      await adminPage.screenshot({
+        path: '.sisyphus/evidence/assessments_after_cleanup.png',
+        fullPage: true
+      });
+
+      expect(rows.length).toBe(0);
+
+      await adminContext.close();
+    });
+  });
+});
