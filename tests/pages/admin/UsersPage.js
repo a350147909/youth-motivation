@@ -23,8 +23,39 @@ class UsersPage {
   }
 
   async search(keyword) {
-    await this.page.fill('input[placeholder="搜索用户ID或访客ID"]', keyword);
+    await this.page.fill('input[placeholder="搜索访客ID或用户ID"]', keyword);
     await this.page.click('button:has-text("搜索")');
+    await this.page.waitForTimeout(1000);
+  }
+
+  async selectDateRange(startDate, endDate) {
+    // Fill start date
+    const startInput = this.page.locator('input[placeholder="开始日期"]').first();
+    await startInput.click();
+    await startInput.fill(startDate);
+    await this.page.keyboard.press('Escape');
+    
+    // Fill end date
+    const endInput = this.page.locator('input[placeholder="结束日期"]').first();
+    await endInput.click();
+    await endInput.fill(endDate);
+    await this.page.keyboard.press('Escape');
+    
+    await this.page.waitForTimeout(500);
+  }
+
+  async resetFilters() {
+    await this.page.click('button:has-text("重置")');
+    await this.page.waitForTimeout(1000);
+  }
+
+  async getPaginationInfo() {
+    const paginationText = await this.page.locator('.el-pagination__total').textContent();
+    return paginationText;
+  }
+
+  async goToPage(pageNum) {
+    await this.page.click(`.el-pager li:has-text("${pageNum}")`);
     await this.page.waitForTimeout(1000);
   }
 

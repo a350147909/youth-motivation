@@ -6,8 +6,8 @@ class DashboardPage {
   }
 
   async goto() {
-    await this.page.goto(`${ADMIN_BASE_URL}/admin/dashboard`);
-    await this.page.waitForSelector('.dashboard-container');
+    await this.page.goto(`${ADMIN_BASE_URL}/admin/`);
+    await this.page.waitForSelector('.dashboard');
   }
 
   async getStatsCards() {

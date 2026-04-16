@@ -1,0 +1,253 @@
+const { test, expect } = require('@playwright/test');
+const { LoginPage } = require('../pages/admin/LoginPage');
+const { AssessmentsPage } = require('../pages/admin/AssessmentsPage');
+
+test.describe('测评记录管理测试', () => {
+  let loginPage;
+  let assessmentsPage;
+
+  test.beforeEach(async ({ page }) => {
+    loginPage = new LoginPage(page);
+    assessmentsPage = new AssessmentsPage(page);
+  });
+
+  test('测评记录列表加载并显示版本和类型筛选', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const assessmentRows = await assessmentsPage.getAssessmentList();
+    expect(assessmentRows.length).toBeGreaterThanOrEqual(0);
+
+    const paginationInfo = await assessmentsPage.getPaginationInfo();
+    expect(paginationInfo).toContain('共');
+
+    const headers = await page.locator('.el-table__header th').allTextContents();
+    expect(headers).toContain('测评ID');
+    expect(headers).toContain('用户ID');
+    expect(headers).toContain('访客ID');
+    expect(headers).toContain('版本');
+    expect(headers).toContain('类型');
+    expect(headers).toContain('得分');
+    expect(headers).toContain('授权码');
+    expect(headers).toContain('测评时间');
+    expect(headers).toContain('操作');
+
+    const filterForm = await page.locator('.filter-form').textContent();
+    expect(filterForm).toContain('版本');
+    expect(filterForm).toContain('类型');
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-list-loaded.png' });
+  });
+
+  test('版本筛选功能正常工作', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const initialRows = await assessmentsPage.getAssessmentList();
+
+    await assessmentsPage.filterByVersion('child');
+
+    const filteredRows = await assessmentsPage.getAssessmentList();
+
+    for (const row of filteredRows) {
+      const versionCell = await row.locator('td').nth(3).textContent();
+      expect(versionCell).toContain('儿童版');
+    }
+
+    await assessmentsPage.resetFilters();
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-version-filter.png' });
+  });
+
+  test('类型筛选功能正常工作', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    await assessmentsPage.filterByType('task_driven');
+
+    const filteredRows = await assessmentsPage.getAssessmentList();
+
+    for (const row of filteredRows) {
+      const typeCell = await row.locator('td').nth(4).textContent();
+      expect(typeCell).toContain('任务驱动型');
+    }
+
+    await assessmentsPage.resetFilters();
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-type-filter.png' });
+  });
+
+  test('查看测评详情弹窗显示报告内容和原始答案', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const assessmentRows = await assessmentsPage.getAssessmentList();
+
+    if (assessmentRows.length === 0) {
+      await page.screenshot({ path: '.sisyphus/evidence/assessments-no-data.png' });
+      return;
+    }
+
+    const firstRowAssessmentId = await assessmentRows[0].locator('td').first().textContent();
+    const firstRowVersion = await assessmentRows[0].locator('td').nth(3).textContent();
+
+    await assessmentsPage.viewAssessmentDetail(0);
+
+    await page.waitForSelector('.el-dialog', { timeout: 10000 });
+
+    const dialogTitle = await page.locator('.el-dialog__title').textContent();
+    expect(dialogTitle).toBe('测评详情');
+
+    const dialogContent = await page.locator('.el-dialog').textContent();
+    expect(dialogContent).toContain('测评ID');
+    expect(dialogContent).toContain('用户ID');
+    expect(dialogContent).toContain('访客ID');
+    expect(dialogContent).toContain('版本');
+    expect(dialogContent).toContain('类型');
+    expect(dialogContent).toContain('类型编码');
+    expect(dialogContent).toContain('得分');
+    expect(dialogContent).toContain('授权码');
+    expect(dialogContent).toContain('测评时间');
+
+    expect(dialogContent).toContain(firstRowAssessmentId);
+    expect(dialogContent).toContain(firstRowVersion);
+
+    const hasReportSection = await page.locator('.report-section').count() > 0;
+    if (hasReportSection) {
+      const reportContent = await page.locator('.report-section').textContent();
+      expect(reportContent).toContain('测评报告');
+    }
+
+    const hasAnswersSection = await page.locator('.answers-section').count() > 0;
+    if (hasAnswersSection) {
+      const answersContent = await page.locator('.answers-section').textContent();
+      expect(answersContent).toContain('答题详情');
+    }
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-detail-popup.png' });
+
+    await assessmentsPage.closeAssessmentDetail();
+
+    const dialogVisible = await page.locator('.el-dialog').isVisible().catch(() => false);
+    expect(dialogVisible).toBe(false);
+  });
+
+  test('删除测评需要管理员密码确认', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const assessmentRows = await assessmentsPage.getAssessmentList();
+
+    if (assessmentRows.length === 0) {
+      await page.screenshot({ path: '.sisyphus/evidence/assessments-no-data-delete.png' });
+      return;
+    }
+
+    const firstRowDeleteButton = assessmentRows[0].locator('button:has-text("删除")');
+    await firstRowDeleteButton.click();
+
+    await page.waitForSelector('.el-dialog', { timeout: 10000 });
+
+    const dialogTitle = await page.locator('.el-dialog__title').textContent();
+    expect(dialogTitle).toBe('删除确认');
+
+    const dialogContent = await page.locator('.el-dialog').textContent();
+    expect(dialogContent).toContain('管理员密码');
+    expect(dialogContent).toContain('删除原因');
+
+    await page.click('button:has-text("取消")');
+
+    await page.waitForTimeout(500);
+    const dialogClosed = await page.locator('.el-dialog:has-text("删除确认")').isVisible().catch(() => false);
+    expect(dialogClosed).toBe(false);
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-delete-dialog.png' });
+  });
+
+  test('导出测评记录到Excel', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 10000 }),
+      assessmentsPage.exportExcel()
+    ]);
+
+    const downloadPath = await download.path();
+    expect(downloadPath).toBeTruthy();
+
+    const fileName = download.suggestedFilename();
+    expect(fileName).toContain('测评记录');
+    expect(fileName).toMatch(/\.xlsx$/);
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-export.png' });
+  });
+
+  test('日期范围筛选功能正常工作', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const initialRows = await assessmentsPage.getAssessmentList();
+
+    await assessmentsPage.selectDateRange('2024-01-01', '2024-01-31');
+    await page.click('button:has-text("搜索")');
+    await page.waitForTimeout(1500);
+
+    const startDateInput = page.locator('input[placeholder="开始日期"]').first();
+    await expect(startDateInput).toHaveValue('2024-01-01');
+
+    const endDateInput = page.locator('input[placeholder="结束日期"]').first();
+    await expect(endDateInput).toHaveValue('2024-01-31');
+
+    const filteredRows = await assessmentsPage.getAssessmentList();
+    expect(filteredRows.length).toBeGreaterThanOrEqual(0);
+
+    await assessmentsPage.resetFilters();
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-date-filter.png' });
+  });
+
+  test('关键词搜索功能正常工作', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const initialRows = await assessmentsPage.getAssessmentList();
+
+    await assessmentsPage.search('TEST_NONEXISTENT_ASSESSMENT_12345');
+
+    const filteredRows = await assessmentsPage.getAssessmentList();
+    expect(filteredRows.length).toBe(0);
+
+    await assessmentsPage.resetFilters();
+
+    const resetRows = await assessmentsPage.getAssessmentList();
+    expect(resetRows.length).toBeGreaterThanOrEqual(0);
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-keyword-search.png' });
+  });
+});

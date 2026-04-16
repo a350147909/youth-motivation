@@ -1,0 +1,170 @@
+const { test, expect } = require('@playwright/test');
+const { LoginPage } = require('../pages/admin/LoginPage');
+const { UsersPage } = require('../pages/admin/UsersPage');
+
+test.describe('用户管理与测评记录测试', () => {
+  let loginPage;
+  let usersPage;
+
+  test.beforeEach(async ({ page }) => {
+    loginPage = new LoginPage(page);
+    usersPage = new UsersPage(page);
+  });
+
+  test('用户列表加载并显示分页', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const userRows = await usersPage.getUserList();
+    expect(userRows.length).toBeGreaterThanOrEqual(0);
+
+    const paginationInfo = await usersPage.getPaginationInfo();
+    expect(paginationInfo).toContain('共');
+
+    const headers = await page.locator('.el-table__header th').allTextContents();
+    expect(headers).toContain('用户ID');
+    expect(headers).toContain('访客ID');
+    expect(headers).toContain('IP地址');
+    expect(headers).toContain('来源');
+    expect(headers).toContain('测评次数');
+    expect(headers).toContain('注册时间');
+    expect(headers).toContain('最后活跃');
+    expect(headers).toContain('操作');
+
+    await page.screenshot({ path: '.sisyphus/evidence/users-list-loaded.png' });
+  });
+
+  test('关键词筛选功能正常工作', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const initialRows = await usersPage.getUserList();
+    const initialCount = initialRows.length;
+
+    await usersPage.search('TEST_NONEXISTENT_USER_12345');
+
+    const filteredRows = await usersPage.getUserList();
+    expect(filteredRows.length).toBe(0);
+
+    await usersPage.resetFilters();
+
+    const resetRows = await usersPage.getUserList();
+    expect(resetRows.length).toBeGreaterThanOrEqual(0);
+
+    await page.screenshot({ path: '.sisyphus/evidence/users-keyword-filter.png' });
+  });
+
+  test('日期范围筛选功能正常工作', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const initialRows = await usersPage.getUserList();
+
+    await usersPage.selectDateRange('2024-01-01', '2024-01-31');
+    await page.click('button:has-text("搜索")');
+    await page.waitForTimeout(1500);
+
+    const startDateInput = page.locator('input[placeholder="开始日期"]').first();
+    await expect(startDateInput).toHaveValue('2024-01-01');
+
+    const endDateInput = page.locator('input[placeholder="结束日期"]').first();
+    await expect(endDateInput).toHaveValue('2024-01-31');
+
+    const filteredRows = await usersPage.getUserList();
+    expect(filteredRows.length).toBeGreaterThanOrEqual(0);
+
+    await usersPage.resetFilters();
+
+    await page.screenshot({ path: '.sisyphus/evidence/users-date-filter.png' });
+  });
+
+  test('点击用户查看详情弹窗显示用户信息和测评历史', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const userRows = await usersPage.getUserList();
+
+    if (userRows.length === 0) {
+      await page.screenshot({ path: '.sisyphus/evidence/users-no-data.png' });
+      return;
+    }
+
+    const firstRowUserId = await userRows[0].locator('td').first().textContent();
+    const firstRowVisitorId = await userRows[0].locator('td').nth(1).textContent();
+
+    await usersPage.viewUserDetail(0);
+
+    await page.waitForSelector('.el-dialog', { timeout: 10000 });
+
+    const dialogTitle = await page.locator('.el-dialog__title').textContent();
+    expect(dialogTitle).toBe('用户详情');
+
+    const dialogContent = await page.locator('.el-dialog').textContent();
+    expect(dialogContent).toContain('用户ID');
+    expect(dialogContent).toContain('访客ID');
+    expect(dialogContent).toContain('IP地址');
+    expect(dialogContent).toContain('来源');
+    expect(dialogContent).toContain('测评次数');
+    expect(dialogContent).toContain('注册时间');
+    expect(dialogContent).toContain('最后活跃');
+
+    expect(dialogContent).toContain(firstRowUserId);
+    expect(dialogContent).toContain(firstRowVisitorId);
+
+    const hasAssessments = await page.locator('.assessments-section').count() > 0;
+    if (hasAssessments) {
+      const assessmentsSection = await page.locator('.assessments-section').textContent();
+      expect(assessmentsSection).toContain('测评记录');
+    }
+
+    await page.screenshot({ path: '.sisyphus/evidence/users-detail-popup.png' });
+
+    await usersPage.closeUserDetail();
+
+    const dialogVisible = await page.locator('.el-dialog').isVisible().catch(() => false);
+    expect(dialogVisible).toBe(false);
+  });
+
+  test('分页功能正常工作', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const paginationInfo = await usersPage.getPaginationInfo();
+    const totalMatch = paginationInfo.match(/共\s*(\d+)/);
+    const totalUsers = totalMatch ? parseInt(totalMatch[1]) : 0;
+
+    if (totalUsers <= 10) {
+      return;
+    }
+
+    const firstPageRows = await usersPage.getUserList();
+    const firstPageCount = firstPageRows.length;
+
+    const nextButton = page.locator('.btn-next:not(.is-disabled)');
+    if (await nextButton.count() > 0) {
+      await nextButton.click();
+      await page.waitForTimeout(1500);
+
+      const secondPageRows = await usersPage.getUserList();
+      expect(secondPageRows.length).toBeGreaterThanOrEqual(0);
+
+      await page.screenshot({ path: '.sisyphus/evidence/users-pagination.png' });
+    }
+  });
+});

@@ -48,6 +48,44 @@ class AssessmentsPage {
     await this.page.click('button:has-text("搜索")');
     await this.page.waitForTimeout(1000);
   }
+
+  async selectDateRange(startDate, endDate) {
+    const startInput = this.page.locator('input[placeholder="开始日期"]').first();
+    await startInput.click();
+    await startInput.fill(startDate);
+    await this.page.keyboard.press('Escape');
+    
+    const endInput = this.page.locator('input[placeholder="结束日期"]').first();
+    await endInput.click();
+    await endInput.fill(endDate);
+    await this.page.keyboard.press('Escape');
+    
+    await this.page.waitForTimeout(500);
+  }
+
+  async resetFilters() {
+    await this.page.click('button:has-text("重置")');
+    await this.page.waitForTimeout(1000);
+  }
+
+  async exportExcel() {
+    await this.page.click('button:has-text("导出Excel")');
+    await this.page.waitForTimeout(2000);
+  }
+
+  async getAssessmentDetailInfo() {
+    return await this.page.locator('.el-dialog .el-descriptions').textContent();
+  }
+
+  async closeAssessmentDetail() {
+    await this.page.click('.el-dialog__headerbtn');
+    await this.page.waitForTimeout(500);
+  }
+
+  async getPaginationInfo() {
+    const paginationText = await this.page.locator('.el-pagination__total').textContent();
+    return paginationText;
+  }
 }
 
 module.exports = { AssessmentsPage };
