@@ -23,5 +23,10 @@ cd frontend-h5 && npm run test
 cd ..
 
 echo ""
+echo "🧪 Running admin-dashboard unit tests..."
+cd admin-dashboard && npm run test
+cd ..
+
+echo ""
 echo -e "${GREEN}✅ All pre-push checks passed!${NC}"
 echo ""

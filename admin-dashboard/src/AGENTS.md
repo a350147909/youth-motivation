@@ -62,4 +62,42 @@ VITE_API_BASE=/api/v1 npm run build
 ```
 
 ## TESTING
-**NONE** — No test framework, no test files, no test config.
+| Type | Framework | Runner | Files | Notes |
+|------|-----------|--------|-------|-------|
+| Unit | Vitest + Vue Test Utils | `npm run test` / `npx vitest run` | 10 files (~1900 lines) | `__tests__/*.test.js`, `stores/*.test.js`, `utils/*.test.js`, `router/*.test.js` |
+| E2E | Playwright | `cd tests && npx playwright test` | 17 spec files | See root `/tests/` directory |
+
+### Test Structure
+```
+src/
+├── __tests__/           # Component tests
+│   ├── Login.test.js
+│   ├── Dashboard.test.js
+│   ├── AuthCodes.test.js
+│   ├── Users.test.js        # NEW
+│   ├── Assessments.test.js  # NEW
+│   ├── Admins.test.js       # NEW
+│   └── Layout.test.js       # NEW
+├── stores/
+│   └── admin.test.js        # NEW
+├── utils/
+│   ├── storage.test.js      # NEW
+│   └── formatters.test.js   # NEW
+└── router/
+    └── index.test.js        # NEW
+```
+
+### Running Tests
+```bash
+npm run test              # Run all tests once
+npx vitest run            # Same as above
+npx vitest run --reporter=verbose  # Detailed output
+npx vitest run src/__tests__/Users.test.js  # Single file
+```
+
+### Test Patterns
+- Vitest with `globals: true` (no need to import describe/it/expect)
+- `vi.mock()` for API, router, stores, Element Plus
+- Element Plus components stubbed in `mount()` global stubs
+- `flushPromises()` for async operations
+- `createPinia()` + `setActivePinia()` in beforeEach for store-dependent components

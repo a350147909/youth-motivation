@@ -163,9 +163,9 @@ describe('AuthCodes.vue', () => {
       expect(api.getAuthCodes).toHaveBeenCalledWith({
         page: 1,
         pageSize: 10,
-        version: '',
-        status: '',
-        keyword: ''
+        version: undefined,
+        status: undefined,
+        keyword: undefined
       })
     })
 

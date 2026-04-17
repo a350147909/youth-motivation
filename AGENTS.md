@@ -79,7 +79,7 @@ youth-motivation/
 |-----|-----------|--------|-------|----------|
 | backend | Jest + Supertest | `npm test` | 8 files (~1700 lines) | 95% threshold |
 | frontend-h5 | Vitest + Vue Test Utils | `npm run test` | 6 files (~600 lines) | None |
-| admin-dashboard | **NONE** | — | 0 | — |
+| admin-dashboard | Vitest + Vue Test Utils | `npm run test` | 10 files (~1900 lines) | 171 tests |
 | E2E (Playwright) | Playwright | `cd tests && npx playwright test` | 17 spec files (~200 tests) | — |
 
 - Auth codes: E(child), T(teen), P(parent), C(combo)
@@ -100,6 +100,7 @@ cd admin-dashboard && npm run dev # Admin on :3002
 # Unit Tests
 cd backend && npm test           # Jest
 cd frontend-h5 && npm run test   # Vitest run
+cd admin-dashboard && npm run test  # Vitest run
 
 # E2E Tests (Playwright) — MUST run from tests/ directory
 cd tests && npx playwright test                    # Run all E2E tests

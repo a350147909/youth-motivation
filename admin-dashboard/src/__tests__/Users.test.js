@@ -1,0 +1,440 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { ElMessage } from 'element-plus'
+import Users from '../views/Users.vue'
+
+vi.mock('@/api', () => ({
+  default: {
+    getUsers: vi.fn(),
+    getUser: vi.fn(),
+    exportUserData: vi.fn()
+  }
+}))
+
+vi.mock('@/utils/formatters', () => ({
+  formatDateOrDefault: vi.fn((dateStr) => dateStr || '-')
+}))
+
+vi.mock('element-plus', () => ({
+  ElMessage: {
+    success: vi.fn(),
+    error: vi.fn()
+  }
+}))
+
+import api from '@/api'
+
+describe('Users.vue', () => {
+  let wrapper
+
+  const mockUsers = [
+    {
+      id: 1, visitorId: 'VIS001', ip: '192.168.1.1',
+      source: 'wechat', assessmentCount: 3,
+      createdAt: '2024-01-15 10:30:00',
+      lastActiveAt: '2024-01-20 14:20:00'
+    },
+    {
+      id: 2, visitorId: 'VIS002', ip: '192.168.1.2',
+      source: 'direct', assessmentCount: 0,
+      createdAt: '2024-01-14 09:00:00',
+      lastActiveAt: null
+    }
+  ]
+
+  const mockUserDetail = {
+    id: 1, visitorId: 'VIS001', ip: '192.168.1.1',
+    source: 'wechat', assessmentCount: 3,
+    createdAt: '2024-01-15 10:30:00',
+    lastActiveAt: '2024-01-20 14:20:00',
+    assessments: [
+      { id: 101, version: 'E', score: 85, typeResult: 'task_driven', createdAt: '2024-01-15 10:35:00' }
+    ]
+  }
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    api.getUsers.mockResolvedValue({
+      code: 0,
+      data: {
+        users: mockUsers,
+        total: 2
+      }
+    })
+  })
+
+  const createWrapper = async () => {
+    const wrapper = mount(Users, {
+      global: {
+        stubs: {
+          'el-card': {
+            template: '<div class="el-card"><slot /><slot name="header"/></div>'
+          },
+          'el-form': {
+            template: '<form class="el-form"><slot /></form>'
+          },
+          'el-form-item': {
+            template: '<div class="el-form-item" :label="label"><slot /></div>',
+            props: ['label']
+          },
+          'el-input': {
+            template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" @keyup.enter="$emit(\'keyup\', $event); $emit(\'keyup.enter\', $event)" @clear="$emit(\'clear\')" />',
+            props: ['modelValue', 'placeholder', 'clearable'],
+            emits: ['update:modelValue', 'keyup', 'clear']
+          },
+          'el-date-picker': {
+            template: '<div class="el-date-picker"><slot /></div>',
+            props: ['modelValue', 'type', 'rangeSeparator', 'startPlaceholder', 'endPlaceholder'],
+            emits: ['update:modelValue', 'change']
+          },
+          'el-button': {
+            template: '<button :type="type" :loading="loading" :size="size" @click="$emit(\'click\')"><slot /></button>',
+            props: ['type', 'size', 'loading'],
+            emits: ['click']
+          },
+          'el-table': {
+            template: '<div class="el-table" :data="data"><slot /></div>',
+            props: ['data', 'vLoading'],
+            provide() {
+              return { tableData: this.data }
+            }
+          },
+          'el-table-column': {
+            template: '<div class="el-table-column"><slot v-for="row in tableData" :row="row" :key="row.id" /></div>',
+            props: ['prop', 'label', 'width'],
+            inject: ['tableData']
+          },
+          'el-pagination': {
+            template: '<div class="el-pagination"><slot /></div>',
+            props: ['current-page', 'page-size', 'total', 'page-sizes', 'layout'],
+            emits: ['update:current-page', 'update:page-size', 'size-change', 'current-change']
+          },
+          'el-dialog': {
+            template: '<div v-if="modelValue" class="el-dialog"><slot /><slot name="footer"/></div>',
+            props: ['modelValue', 'title', 'width'],
+            emits: ['update:modelValue']
+          },
+          'el-descriptions': {
+            template: '<div class="el-descriptions"><slot /></div>',
+            props: ['column', 'border']
+          },
+          'el-descriptions-item': {
+            template: '<div class="el-descriptions-item" :label="label"><slot /></div>',
+            props: ['label']
+          }
+        }
+      }
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  describe('Rendering', () => {
+    it('should render the users page with correct structure', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.find('.users').exists()).toBe(true)
+      expect(wrapper.find('.el-card').exists()).toBe(true)
+    })
+
+    it('should render filter form with keyword input, date picker, and buttons', async () => {
+      wrapper = await createWrapper()
+      const inputs = wrapper.findAll('input')
+      const datePicker = wrapper.find('.el-date-picker')
+      const buttons = wrapper.findAll('button')
+
+      expect(inputs.length).toBeGreaterThanOrEqual(1)
+      expect(datePicker.exists()).toBe(true)
+      expect(buttons.some(b => b.text().includes('搜索'))).toBe(true)
+      expect(buttons.some(b => b.text().includes('重置'))).toBe(true)
+    })
+
+    it('should render table with data', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.vm.users).toHaveLength(2)
+      expect(wrapper.find('.el-table').exists()).toBe(true)
+    })
+
+    it('should render pagination', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.find('.el-pagination').exists()).toBe(true)
+      expect(wrapper.vm.pagination.total).toBe(2)
+    })
+
+    it('should handle empty data', async () => {
+      api.getUsers.mockResolvedValue({
+        code: 0,
+        data: { users: [], total: 0 }
+      })
+      wrapper = await createWrapper()
+      expect(wrapper.vm.users).toHaveLength(0)
+      expect(wrapper.vm.pagination.total).toBe(0)
+    })
+  })
+
+  describe('API Integration', () => {
+    it('should fetch users on mount with correct params', async () => {
+      wrapper = await createWrapper()
+      expect(api.getUsers).toHaveBeenCalledTimes(1)
+      expect(api.getUsers).toHaveBeenCalledWith({
+        page: 1,
+        pageSize: 10,
+        keyword: undefined
+      })
+    })
+
+    it('should apply keyword filter', async () => {
+      wrapper = await createWrapper()
+      api.getUsers.mockClear()
+
+      wrapper.vm.filters.keyword = 'VIS001'
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+
+      expect(api.getUsers).toHaveBeenCalledWith(expect.objectContaining({
+        keyword: 'VIS001',
+        page: 1
+      }))
+    })
+
+    it('should apply date range filter with ISO string conversion', async () => {
+      wrapper = await createWrapper()
+      api.getUsers.mockClear()
+
+      const startDate = new Date('2024-01-01')
+      const endDate = new Date('2024-01-31')
+      wrapper.vm.filters.dateRange = [startDate, endDate]
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+
+      expect(api.getUsers).toHaveBeenCalledWith(expect.objectContaining({
+        startDate: startDate.toISOString(),
+        endDate: endDate.toISOString(),
+        page: 1
+      }))
+    })
+
+    it('should handle page change', async () => {
+      wrapper = await createWrapper()
+      api.getUsers.mockClear()
+
+      wrapper.vm.pagination.page = 2
+      await wrapper.vm.fetchUsers()
+      await flushPromises()
+
+      expect(api.getUsers).toHaveBeenCalledWith(expect.objectContaining({
+        page: 2
+      }))
+    })
+
+    it('should handle page size change', async () => {
+      wrapper = await createWrapper()
+      api.getUsers.mockClear()
+
+      wrapper.vm.pagination.pageSize = 20
+      await wrapper.vm.fetchUsers()
+      await flushPromises()
+
+      expect(api.getUsers).toHaveBeenCalledWith(expect.objectContaining({
+        pageSize: 20
+      }))
+    })
+  })
+
+  describe('Filtering', () => {
+    it('should reset to page 1 when filter changes', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.pagination.page = 5
+
+      wrapper.vm.handleFilterChange()
+
+      expect(wrapper.vm.pagination.page).toBe(1)
+    })
+
+    it('should reset all filters when reset button clicked', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.filters.keyword = 'test'
+      wrapper.vm.filters.dateRange = [new Date(), new Date()]
+      wrapper.vm.pagination.page = 3
+
+      wrapper.vm.handleResetFilters()
+      await flushPromises()
+
+      expect(wrapper.vm.filters.keyword).toBe('')
+      expect(wrapper.vm.filters.dateRange).toBeNull()
+      expect(wrapper.vm.pagination.page).toBe(1)
+    })
+
+    it('should trigger filter on enter key', async () => {
+      wrapper = await createWrapper()
+      api.getUsers.mockClear()
+
+      wrapper.vm.filters.keyword = 'test'
+      const input = wrapper.find('input')
+      await input.setValue('test')
+      await input.trigger('keyup.enter')
+      await flushPromises()
+
+      expect(api.getUsers).toHaveBeenCalled()
+    })
+
+    it('should trigger filter on clear input', async () => {
+      wrapper = await createWrapper()
+      api.getUsers.mockClear()
+
+      wrapper.vm.filters.keyword = ''
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+
+      // When keyword is empty, it becomes undefined in the API call
+      expect(api.getUsers).toHaveBeenCalledWith(expect.objectContaining({
+        page: 1
+      }))
+    })
+  })
+
+  describe('View User Detail', () => {
+    it('should open dialog with API data when view clicked', async () => {
+      api.getUser.mockResolvedValue({
+        code: 0,
+        data: mockUserDetail
+      })
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleView(mockUsers[0])
+      await flushPromises()
+
+      expect(api.getUser).toHaveBeenCalledWith(1)
+      expect(wrapper.vm.dialogVisible).toBe(true)
+      expect(wrapper.vm.currentUser).toEqual(mockUserDetail)
+    })
+
+    it('should display user info in dialog', async () => {
+      api.getUser.mockResolvedValue({
+        code: 0,
+        data: mockUserDetail
+      })
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleView(mockUsers[0])
+      await flushPromises()
+
+      expect(wrapper.vm.currentUser.id).toBe(1)
+      expect(wrapper.vm.currentUser.visitorId).toBe('VIS001')
+      expect(wrapper.vm.currentUser.ip).toBe('192.168.1.1')
+      expect(wrapper.vm.currentUser.source).toBe('wechat')
+      expect(wrapper.vm.currentUser.assessmentCount).toBe(3)
+    })
+
+    it('should display assessment records in dialog', async () => {
+      api.getUser.mockResolvedValue({
+        code: 0,
+        data: mockUserDetail
+      })
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleView(mockUsers[0])
+      await flushPromises()
+
+      expect(wrapper.vm.currentUser.assessments).toHaveLength(1)
+      expect(wrapper.vm.currentUser.assessments[0].version).toBe('E')
+      expect(wrapper.vm.currentUser.assessments[0].score).toBe(85)
+    })
+
+    it('should hide assessments section when no assessments', async () => {
+      const userWithoutAssessments = { ...mockUserDetail, assessments: [] }
+      api.getUser.mockResolvedValue({
+        code: 0,
+        data: userWithoutAssessments
+      })
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleView(mockUsers[0])
+      await flushPromises()
+
+      expect(wrapper.vm.currentUser.assessments).toHaveLength(0)
+    })
+
+    it('should not set currentUser when API fails', async () => {
+      api.getUser.mockRejectedValue(new Error('API Error'))
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleView(mockUsers[0])
+      await flushPromises()
+
+      expect(wrapper.vm.currentUser).toBeNull()
+      expect(wrapper.vm.dialogVisible).toBe(false)
+    })
+  })
+
+  describe('Export', () => {
+    it('should export user data successfully', async () => {
+      const mockBlob = new Blob(['test'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+      api.exportUserData.mockResolvedValue(mockBlob)
+
+      // Mock URL.createObjectURL and related methods
+      const mockUrl = 'blob:mock-url'
+      window.URL.createObjectURL = vi.fn(() => mockUrl)
+      window.URL.revokeObjectURL = vi.fn()
+
+      // Mock document methods
+      const mockLink = {
+        href: '',
+        download: '',
+        click: vi.fn()
+      }
+      const originalCreateElement = document.createElement
+      document.createElement = vi.fn((tag) => {
+        if (tag === 'a') return mockLink
+        return originalCreateElement.call(document, tag)
+      })
+      document.body.appendChild = vi.fn()
+      document.body.removeChild = vi.fn()
+
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleExport(mockUsers[0])
+      await flushPromises()
+
+      expect(api.exportUserData).toHaveBeenCalledWith(1)
+      expect(ElMessage.success).toHaveBeenCalledWith('导出成功')
+
+      // Restore mocks
+      document.createElement = originalCreateElement
+    })
+
+    it('should handle export failure', async () => {
+      api.exportUserData.mockRejectedValue(new Error('Export failed'))
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleExport(mockUsers[0])
+      await flushPromises()
+
+      expect(api.exportUserData).toHaveBeenCalledWith(1)
+      expect(ElMessage.success).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('Loading State', () => {
+    it('should show loading while fetching', async () => {
+      api.getUsers.mockImplementation(() => new Promise(() => {}))
+      wrapper = await createWrapper()
+
+      expect(wrapper.vm.loading).toBe(true)
+    })
+
+    it('should hide loading after fetch completes', async () => {
+      wrapper = await createWrapper()
+
+      expect(wrapper.vm.loading).toBe(false)
+    })
+
+    it('should hide loading after error', async () => {
+      api.getUsers.mockRejectedValue(new Error('API Error'))
+      wrapper = await createWrapper()
+
+      expect(wrapper.vm.loading).toBe(false)
+    })
+  })
+})

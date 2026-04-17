@@ -73,8 +73,7 @@ fi
 
 if [ "$ADMIN_DASHBOARD_CHANGED" = true ]; then
   run_lint "admin-dashboard" "cd admin-dashboard && npm run lint"
-  # admin-dashboard has no tests currently
-  echo -e "${YELLOW}⚠️  admin-dashboard has no tests configured${NC}"
+  run_unit_tests "admin-dashboard" "cd admin-dashboard && npm run test"
 fi
 
 # If only docs/tests/config files changed, skip heavy checks

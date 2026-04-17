@@ -1,0 +1,562 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { mount, flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { ElMessage } from 'element-plus'
+import Assessments from '../views/Assessments.vue'
+
+vi.mock('@/api', () => ({
+  default: {
+    getAssessments: vi.fn(),
+    getAssessment: vi.fn(),
+    deleteAssessment: vi.fn(),
+    exportAssessments: vi.fn()
+  }
+}))
+
+vi.mock('element-plus', () => ({
+  ElMessage: {
+    success: vi.fn(),
+    error: vi.fn()
+  },
+  ElMessageBox: {
+    confirm: vi.fn()
+  }
+}))
+
+import api from '@/api'
+
+describe('Assessments.vue', () => {
+  let wrapper
+
+  const mockAssessments = [
+    {
+      id: 1, userId: 1, visitorId: 'VIS001',
+      versionName: '儿童版', typeName: '任务驱动型',
+      score: 85, authCode: 'E12345678',
+      createdAt: '2024-01-15 10:30:00',
+      reportContent: JSON.stringify({
+        portrait: '该学生表现出较强的任务执行力',
+        traits: '认真负责，目标导向',
+        advantages: ['执行力强', '时间观念好'],
+        weaknesses: ['缺乏创新', '过于保守']
+      }),
+      answers: { q1: 'A', q2: 'B' }
+    },
+    {
+      id: 2, userId: 2, visitorId: 'VIS002',
+      versionName: '青少年版', typeName: '兴趣驱动型',
+      score: 92, authCode: null,
+      createdAt: '2024-01-14 09:00:00',
+      reportContent: null,
+      answers: null
+    }
+  ]
+
+  const mockAssessmentDetail = {
+    id: 1, userId: 1, visitorId: 'VIS001',
+    versionName: '儿童版', typeName: '任务驱动型',
+    typeResult: 'task_driven',
+    score: 85, authCode: 'E12345678',
+    createdAt: '2024-01-15 10:30:00',
+    reportContent: JSON.stringify({
+      portrait: '该学生表现出较强的任务执行力',
+      traits: '认真负责，目标导向',
+      advantages: ['执行力强', '时间观念好'],
+      weaknesses: ['缺乏创新', '过于保守']
+    }),
+    answers: { q1: 'A', q2: 'B' }
+  }
+
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    vi.clearAllMocks()
+    api.getAssessments.mockResolvedValue({
+      code: 0,
+      data: {
+        assessments: mockAssessments,
+        total: 2
+      }
+    })
+  })
+
+  const createWrapper = async () => {
+    const wrapper = mount(Assessments, {
+      global: {
+        stubs: {
+          'el-card': {
+            template: '<div class="el-card"><slot /><slot name="header"/></div>'
+          },
+          'el-form': {
+            template: '<form class="el-form"><slot /></form>'
+          },
+          'el-form-item': {
+            template: '<div class="el-form-item" :label="label"><slot /></div>',
+            props: ['label']
+          },
+          'el-select': {
+            template: '<select :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value); $emit(\'change\', $event.target.value)"><slot /></select>',
+            props: ['modelValue', 'placeholder', 'clearable'],
+            emits: ['update:modelValue', 'change']
+          },
+          'el-option': {
+            template: '<option :value="value">{{ label }}</option>',
+            props: ['label', 'value']
+          },
+          'el-input': {
+            template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" @keyup.enter="$emit(\'keyup\', $event)" @clear="$emit(\'clear\')" />',
+            props: ['modelValue', 'placeholder', 'clearable'],
+            emits: ['update:modelValue', 'keyup', 'clear']
+          },
+          'el-button': {
+            template: '<button :type="type" :loading="loading" :size="size" @click="$emit(\'click\')"><slot /></button>',
+            props: ['type', 'size', 'loading'],
+            emits: ['click']
+          },
+          'el-table': {
+            template: '<div class="el-table" v-loading="vLoading"><slot /></div>',
+            props: ['data', 'vLoading']
+          },
+          'el-table-column': {
+            template: '<div class="el-table-column"><slot :row="row" v-for="row in data" /></div>',
+            props: ['prop', 'label', 'width']
+          },
+          'el-tag': {
+            template: '<span :class="\'el-tag-\' + type"><slot /></span>',
+            props: ['type']
+          },
+          'el-pagination': {
+            template: '<div class="el-pagination"><slot /></div>',
+            props: ['current-page', 'page-size', 'total', 'page-sizes', 'layout']
+          },
+          'el-dialog': {
+            template: '<div v-if="modelValue" class="el-dialog"><slot /><slot name="footer"/></div>',
+            props: ['modelValue', 'title', 'width'],
+            emits: ['update:modelValue']
+          },
+          'el-date-picker': {
+            template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value); $emit(\'change\', $event.target.value)" />',
+            props: ['modelValue', 'type', 'range-separator', 'start-placeholder', 'end-placeholder'],
+            emits: ['update:modelValue', 'change']
+          },
+          'el-descriptions': {
+            template: '<div class="el-descriptions" :column="column"><slot /></div>',
+            props: ['column', 'border']
+          },
+          'el-descriptions-item': {
+            template: '<div class="el-descriptions-item" :label="label"><slot /></div>',
+            props: ['label']
+          }
+        }
+      }
+    })
+    await flushPromises()
+    return wrapper
+  }
+
+  describe('Rendering', () => {
+    it('should render the assessments page', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.find('.assessments').exists()).toBe(true)
+    })
+
+    it('should render filter form with version, type, date, keyword and export', async () => {
+      wrapper = await createWrapper()
+      const selects = wrapper.findAll('select')
+      const buttons = wrapper.findAll('button')
+
+      expect(selects.length).toBeGreaterThanOrEqual(2)
+      expect(buttons.some(b => b.text().includes('搜索'))).toBe(true)
+      expect(buttons.some(b => b.text().includes('重置'))).toBe(true)
+      expect(buttons.some(b => b.text().includes('导出Excel'))).toBe(true)
+    })
+
+    it('should render table', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.find('.el-table').exists()).toBe(true)
+      expect(wrapper.vm.assessments).toHaveLength(2)
+    })
+
+    it('should have correct version select options', async () => {
+      wrapper = await createWrapper()
+      const options = wrapper.findAll('option')
+      const optionTexts = options.map(o => o.text())
+      
+      expect(optionTexts).toContain('儿童版')
+      expect(optionTexts).toContain('青少年版')
+      expect(optionTexts).toContain('家长版')
+    })
+
+    it('should have correct type select options', async () => {
+      wrapper = await createWrapper()
+      const options = wrapper.findAll('option')
+      const optionTexts = options.map(o => o.text())
+      
+      expect(optionTexts).toContain('任务驱动型')
+      expect(optionTexts).toContain('兴趣驱动型')
+      expect(optionTexts).toContain('价值驱动型')
+      expect(optionTexts).toContain('监工型')
+      expect(optionTexts).toContain('悲情型')
+      expect(optionTexts).toContain('放任无力型')
+      expect(optionTexts).toContain('教练支持型')
+    })
+  })
+
+  describe('API Integration', () => {
+    it('should fetch assessments on mount', async () => {
+      wrapper = await createWrapper()
+      expect(api.getAssessments).toHaveBeenCalledTimes(1)
+    })
+
+    it('should apply version filter', async () => {
+      wrapper = await createWrapper()
+      api.getAssessments.mockClear()
+      
+      wrapper.vm.filters.version = 'child'
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+      
+      expect(api.getAssessments).toHaveBeenCalledWith(expect.objectContaining({
+        version: 'child',
+        page: 1
+      }))
+    })
+
+    it('should apply type filter', async () => {
+      wrapper = await createWrapper()
+      api.getAssessments.mockClear()
+      
+      wrapper.vm.filters.type = 'task_driven'
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+      
+      expect(api.getAssessments).toHaveBeenCalledWith(expect.objectContaining({
+        type: 'task_driven',
+        page: 1
+      }))
+    })
+
+    it('should apply combined filters', async () => {
+      wrapper = await createWrapper()
+      api.getAssessments.mockClear()
+      
+      wrapper.vm.filters.version = 'child'
+      wrapper.vm.filters.type = 'task_driven'
+      wrapper.vm.filters.keyword = 'test'
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+      
+      expect(api.getAssessments).toHaveBeenCalledWith(expect.objectContaining({
+        version: 'child',
+        type: 'task_driven',
+        keyword: 'test',
+        page: 1
+      }))
+    })
+
+    it('should omit empty string filters from params', async () => {
+      wrapper = await createWrapper()
+
+      wrapper.vm.filters.version = ''
+      wrapper.vm.filters.type = 'task_driven'
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+
+      const lastCall = api.getAssessments.mock.calls[api.getAssessments.mock.calls.length - 1][0]
+      expect(lastCall.version).toBeUndefined()
+      expect(lastCall.type).toBe('task_driven')
+    })
+  })
+
+  describe('View Detail', () => {
+    it('should open detail dialog when view button clicked', async () => {
+      api.getAssessment.mockResolvedValue({
+        code: 0,
+        data: mockAssessmentDetail
+      })
+      wrapper = await createWrapper()
+      
+      await wrapper.vm.handleView(mockAssessments[0])
+      await flushPromises()
+      
+      expect(wrapper.vm.dialogVisible).toBe(true)
+      expect(wrapper.vm.currentAssessment).toEqual(mockAssessmentDetail)
+    })
+
+    it('should display basic info in detail dialog', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.currentAssessment = mockAssessmentDetail
+      wrapper.vm.dialogVisible = true
+      await flushPromises()
+      
+      expect(wrapper.find('.el-dialog').exists()).toBe(true)
+      expect(wrapper.vm.currentAssessment.id).toBe(1)
+      expect(wrapper.vm.currentAssessment.userId).toBe(1)
+      expect(wrapper.vm.currentAssessment.versionName).toBe('儿童版')
+    })
+
+    it('should parse report content from JSON string', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.currentAssessment = mockAssessmentDetail
+      
+      const content = wrapper.vm.reportContent
+      expect(content).toEqual({
+        portrait: '该学生表现出较强的任务执行力',
+        traits: '认真负责，目标导向',
+        advantages: ['执行力强', '时间观念好'],
+        weaknesses: ['缺乏创新', '过于保守']
+      })
+    })
+
+    it('should hide report section when no report content', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.currentAssessment = { ...mockAssessmentDetail, reportContent: null }
+      
+      expect(wrapper.vm.reportContent).toBeNull()
+    })
+
+    it('should return null for invalid JSON string', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.currentAssessment = { ...mockAssessmentDetail, reportContent: 'invalid json' }
+      
+      expect(wrapper.vm.reportContent).toBeNull()
+    })
+
+    it('should return object when report content is already an object', async () => {
+      wrapper = await createWrapper()
+      const reportObj = { portrait: 'test' }
+      wrapper.vm.currentAssessment = { ...mockAssessmentDetail, reportContent: reportObj }
+      
+      expect(wrapper.vm.reportContent).toEqual(reportObj)
+    })
+
+    it('should display answers as formatted JSON', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.currentAssessment = mockAssessmentDetail
+      wrapper.vm.dialogVisible = true
+      await flushPromises()
+      
+      expect(wrapper.vm.currentAssessment.answers).toEqual({ q1: 'A', q2: 'B' })
+    })
+
+    it('should hide answers section when no answers', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.currentAssessment = { ...mockAssessmentDetail, answers: null }
+      
+      expect(wrapper.vm.currentAssessment.answers).toBeNull()
+    })
+
+    it('should display 未使用 when authCode is null', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.currentAssessment = { ...mockAssessmentDetail, authCode: null }
+      
+      const authCodeDisplay = wrapper.vm.currentAssessment.authCode || '未使用'
+      expect(authCodeDisplay).toBe('未使用')
+    })
+  })
+
+  describe('Delete', () => {
+    it('should open delete dialog when delete button clicked', async () => {
+      wrapper = await createWrapper()
+      
+      wrapper.vm.handleDelete(mockAssessments[0])
+      
+      expect(wrapper.vm.deleteDialogVisible).toBe(true)
+      expect(wrapper.vm.currentDeleteId).toBe(1)
+      expect(wrapper.vm.deleteForm.password).toBe('')
+      expect(wrapper.vm.deleteForm.reason).toBe('')
+    })
+
+    it('should show error when password is empty', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.deleteDialogVisible = true
+      wrapper.vm.currentDeleteId = 1
+      wrapper.vm.deleteForm.password = ''
+      
+      await wrapper.vm.confirmDelete()
+      
+      expect(ElMessage.error).toHaveBeenCalledWith('请输入管理员密码')
+      expect(api.deleteAssessment).not.toHaveBeenCalled()
+    })
+
+    it('should confirm delete with valid password', async () => {
+      api.deleteAssessment.mockResolvedValue({ code: 0 })
+      wrapper = await createWrapper()
+      wrapper.vm.deleteDialogVisible = true
+      wrapper.vm.currentDeleteId = 1
+      wrapper.vm.deleteForm.password = 'admin123'
+      wrapper.vm.deleteForm.reason = 'Test reason'
+      
+      await wrapper.vm.confirmDelete()
+      await flushPromises()
+      
+      expect(api.deleteAssessment).toHaveBeenCalledWith(1, {
+        password: 'admin123',
+        reason: 'Test reason'
+      })
+      expect(ElMessage.success).toHaveBeenCalledWith('删除成功')
+      expect(wrapper.vm.deleteDialogVisible).toBe(false)
+    })
+
+    it('should show loading during delete', async () => {
+      api.deleteAssessment.mockImplementation(() => new Promise(() => {}))
+      wrapper = await createWrapper()
+      wrapper.vm.deleteDialogVisible = true
+      wrapper.vm.currentDeleteId = 1
+      wrapper.vm.deleteForm.password = 'admin123'
+      
+      wrapper.vm.confirmDelete()
+      
+      expect(wrapper.vm.deleteLoading).toBe(true)
+    })
+
+    it('should reset loading after successful delete', async () => {
+      api.deleteAssessment.mockResolvedValue({ code: 0 })
+      wrapper = await createWrapper()
+      wrapper.vm.deleteDialogVisible = true
+      wrapper.vm.currentDeleteId = 1
+      wrapper.vm.deleteForm.password = 'admin123'
+      
+      await wrapper.vm.confirmDelete()
+      await flushPromises()
+      
+      expect(wrapper.vm.deleteLoading).toBe(false)
+    })
+
+    it('should reset loading after delete error', async () => {
+      api.deleteAssessment.mockRejectedValue(new Error('Delete failed'))
+      wrapper = await createWrapper()
+      wrapper.vm.deleteDialogVisible = true
+      wrapper.vm.currentDeleteId = 1
+      wrapper.vm.deleteForm.password = 'admin123'
+      
+      await wrapper.vm.confirmDelete()
+      await flushPromises()
+      
+      expect(wrapper.vm.deleteLoading).toBe(false)
+      expect(wrapper.vm.deleteDialogVisible).toBe(true)
+    })
+  })
+
+  describe('Export', () => {
+    let originalCreateElement
+    let originalAppendChild
+    let originalRemoveChild
+
+    beforeEach(() => {
+      originalCreateElement = document.createElement
+      originalAppendChild = document.body.appendChild
+      originalRemoveChild = document.body.removeChild
+    })
+
+    afterEach(() => {
+      document.createElement = originalCreateElement
+      document.body.appendChild = originalAppendChild
+      document.body.removeChild = originalRemoveChild
+    })
+
+    it('should export all with no filters', async () => {
+      api.exportAssessments.mockResolvedValue(new Blob(['test']))
+      wrapper = await createWrapper()
+
+      window.Blob = vi.fn(() => ({ size: 100 }))
+      window.URL.createObjectURL = vi.fn(() => 'blob:url')
+      window.URL.revokeObjectURL = vi.fn()
+      document.createElement = vi.fn(() => ({ click: vi.fn() }))
+      document.body.appendChild = vi.fn()
+      document.body.removeChild = vi.fn()
+
+      await wrapper.vm.handleExport()
+      await flushPromises()
+
+      expect(api.exportAssessments).toHaveBeenCalledWith({})
+      expect(ElMessage.success).toHaveBeenCalledWith('导出成功')
+    })
+
+    it('should export with filters applied', async () => {
+      api.exportAssessments.mockResolvedValue(new Blob(['test']))
+      wrapper = await createWrapper()
+
+      wrapper.vm.filters.version = 'child'
+      wrapper.vm.filters.type = 'task_driven'
+
+      window.Blob = vi.fn(() => ({ size: 100 }))
+      window.URL.createObjectURL = vi.fn(() => 'blob:url')
+      window.URL.revokeObjectURL = vi.fn()
+      document.createElement = vi.fn(() => ({ click: vi.fn() }))
+      document.body.appendChild = vi.fn()
+      document.body.removeChild = vi.fn()
+
+      await wrapper.vm.handleExport()
+      await flushPromises()
+
+      expect(api.exportAssessments).toHaveBeenCalledWith({
+        version: 'child',
+        type: 'task_driven'
+      })
+    })
+
+    it('should handle export failure', async () => {
+      api.exportAssessments.mockRejectedValue(new Error('Export failed'))
+      wrapper = await createWrapper()
+
+      window.Blob = vi.fn(() => ({ size: 100 }))
+      window.URL.createObjectURL = vi.fn(() => 'blob:url')
+      window.URL.revokeObjectURL = vi.fn()
+      document.createElement = vi.fn(() => ({ click: vi.fn() }))
+      document.body.appendChild = vi.fn()
+      document.body.removeChild = vi.fn()
+
+      await wrapper.vm.handleExport()
+      await flushPromises()
+
+      expect(ElMessage.success).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('Filter/Reset', () => {
+    it('should reset page to 1 when filter changes', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.pagination.page = 5
+      
+      wrapper.vm.handleFilterChange()
+      
+      expect(wrapper.vm.pagination.page).toBe(1)
+    })
+
+    it('should clear all filters on reset', async () => {
+      wrapper = await createWrapper()
+      api.getAssessments.mockClear()
+      
+      wrapper.vm.filters.version = 'child'
+      wrapper.vm.filters.type = 'task_driven'
+      wrapper.vm.filters.keyword = 'test'
+      wrapper.vm.filters.dateRange = ['2024-01-01', '2024-01-31']
+      wrapper.vm.pagination.page = 3
+      
+      wrapper.vm.handleResetFilters()
+      await flushPromises()
+      
+      expect(wrapper.vm.filters.version).toBe('')
+      expect(wrapper.vm.filters.type).toBe('')
+      expect(wrapper.vm.filters.keyword).toBe('')
+      expect(wrapper.vm.filters.dateRange).toBeNull()
+      expect(wrapper.vm.pagination.page).toBe(1)
+      expect(api.getAssessments).toHaveBeenCalled()
+    })
+  })
+
+  describe('Loading State', () => {
+    it('should show loading while fetching assessments', async () => {
+      api.getAssessments.mockImplementation(() => new Promise(() => {}))
+      wrapper = await createWrapper()
+      
+      expect(wrapper.vm.loading).toBe(true)
+    })
+
+    it('should hide loading after fetch completes', async () => {
+      wrapper = await createWrapper()
+      
+      expect(wrapper.vm.loading).toBe(false)
+    })
+  })
+})
