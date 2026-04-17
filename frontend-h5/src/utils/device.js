@@ -1,11 +1,12 @@
 import FingerprintJS from '@fingerprintjs/fingerprintjs'
+import { storageGet, storageSet, storageRemove } from './storage'
 
 let cachedVisitorId = null
 
 export async function getVisitorId() {
   if (cachedVisitorId) return cachedVisitorId
   
-  const stored = localStorage.getItem('visitorId')
+  const stored = storageGet('visitorId')
   if (stored) {
     cachedVisitorId = stored
     return cachedVisitorId
@@ -15,18 +16,18 @@ export async function getVisitorId() {
     const fp = await FingerprintJS.load()
     const result = await fp.get()
     cachedVisitorId = result.visitorId
-    localStorage.setItem('visitorId', cachedVisitorId)
+    storageSet('visitorId', cachedVisitorId)
     return cachedVisitorId
   } catch (error) {
     cachedVisitorId = `temp_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
-    localStorage.setItem('visitorId', cachedVisitorId)
+    storageSet('visitorId', cachedVisitorId)
     return cachedVisitorId
   }
 }
 
 export function clearVisitorId() {
   cachedVisitorId = null
-  localStorage.removeItem('visitorId')
+  storageRemove('visitorId')
 }
 
 export function getDeviceInfo() {

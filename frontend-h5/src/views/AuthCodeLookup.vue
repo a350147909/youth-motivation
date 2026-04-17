@@ -52,6 +52,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { assessmentService } from '../services/api.service'
+import { sessionStorageSet } from '../utils/storage'
 
 const router = useRouter()
 
@@ -81,9 +82,9 @@ const handleLookup = async () => {
       const assessmentId = data.id
 
       if (data.isComboCode) {
-        sessionStorage.setItem(`report-${assessmentId}`, JSON.stringify(data))
+        sessionStorageSet(`report-${assessmentId}`, JSON.stringify(data))
         if (data.siblingReport) {
-          sessionStorage.setItem(`report-${data.siblingAssessmentId}`, JSON.stringify(data.siblingReport))
+          sessionStorageSet(`report-${data.siblingAssessmentId}`, JSON.stringify(data.siblingReport))
         }
         const query = { combo: 'true' }
         if (data.siblingAssessmentId) {
@@ -93,7 +94,7 @@ const handleLookup = async () => {
         router.push({ path: `/report/${assessmentId}`, query })
       } else {
         // Store report data for E/T/P codes too
-        sessionStorage.setItem(`report-${assessmentId}`, JSON.stringify(data))
+        sessionStorageSet(`report-${assessmentId}`, JSON.stringify(data))
         router.push(`/report/${assessmentId}`)
       }
     }

@@ -417,6 +417,7 @@ import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
 import ReportTabs from '../components/base/ReportTabs.vue'
 import { generateShareImage, downloadImage, shareImage, canShare } from '../utils/share-canvas.js'
+import { sessionStorageGet, sessionStorageRemove } from '../utils/storage'
 
 const props = defineProps({
   assessmentId: {
@@ -746,13 +747,13 @@ const fetchReport = async () => {
   loading.value = true
   try {
     // Check sessionStorage first (data from auth code lookup flow)
-    const cached = sessionStorage.getItem(`report-${props.assessmentId}`)
+    const cached = sessionStorageGet(`report-${props.assessmentId}`)
     if (cached) {
       const data = JSON.parse(cached)
       localResult.value = data
       isAuthorized.value = data.isAuthorized || false
       canViewCombo.value = data.canViewCombo || false
-      sessionStorage.removeItem(`report-${props.assessmentId}`)
+      sessionStorageRemove(`report-${props.assessmentId}`)
       
       if (isComboMode.value && route.query?.siblingId) {
         await fetchSiblingReport()
@@ -1084,10 +1085,10 @@ const fetchSiblingReport = async () => {
   if (!sibId) return
   loadingSibling.value = true
   try {
-    const cached = sessionStorage.getItem(`report-${sibId}`)
+    const cached = sessionStorageGet(`report-${sibId}`)
     if (cached) {
       siblingResult.value = JSON.parse(cached)
-      sessionStorage.removeItem(`report-${sibId}`)
+      sessionStorageRemove(`report-${sibId}`)
       return
     }
     const response = await assessmentService.getAssessment(sibId)

@@ -71,3 +71,27 @@ export function storageRemove(key) {
     /* empty */
   }
 }
+
+export function sessionStorageGet(key) {
+  try {
+    return sessionStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+export function sessionStorageSet(key, value) {
+  try {
+    sessionStorage.setItem(key, value)
+  } catch {
+    /* empty */
+  }
+}
+
+export function sessionStorageRemove(key) {
+  try {
+    sessionStorage.removeItem(key)
+  } catch {
+    /* empty */
+  }
+}
