@@ -216,7 +216,7 @@ exports.validateAuthCode = async (req, res) => {
     const { code, assessmentId } = req.body
     const user = req.user
 
-    if (!code || code.length < 8 || code.length > 16) {
+    if (!code || !/^[ETPC][a-zA-Z0-9]{7,15}$/.test(code)) {
       if (t) await t.rollback()
       return res.status(400).json(formatResponse(400, '授权码格式不正确', { error: 'AUTH_CODE_INVALID' }))
     }
@@ -237,6 +237,11 @@ exports.validateAuthCode = async (req, res) => {
     if (!assessment) {
       if (t) await t.rollback()
       return res.status(404).json(formatResponse(404, '测评记录不存在'))
+    }
+
+    if (!assessment.score || !assessment.typeResult) {
+      if (t) await t.rollback()
+      return res.status(400).json(formatResponse(400, '测评尚未完成，无法绑定授权码', { error: 'ASSESSMENT_INCOMPLETE' }))
     }
 
     const versionMap = { child: 'E', teen: 'T', parent: 'P' }
@@ -709,7 +714,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
     const { code } = req.params
     const user = req.user
 
-    if (!code || code.length < 8 || code.length > 16) {
+    if (!code || !/^[ETPC][a-zA-Z0-9]{7,15}$/.test(code)) {
       return res.status(400).json(formatResponse(400, '授权码格式不正确'))
     }
 

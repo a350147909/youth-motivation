@@ -460,7 +460,7 @@ describe('GET /api/v1/assessments/:id - 获取单个测评', () => {
 
   test('有效token获取自己的测评', async () => {
     const mockAssessment = {
-      id: 1, userId: 1, version: 'child', typeResult: 'explorer'
+      id: 1, userId: 1, version: 'child', score: 20, typeResult: 'explorer'
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
@@ -510,25 +510,25 @@ describe('GET /api/v1/assessments/by-auth-code/:code - 通过授权码查询', (
 
   test('有效token+授权码返回测评', async () => {
     const mockAuthCode = {
-      id: 1, code: 'E-ABC123', assessmentId: 10, userId: MOCK_USER.id,
+      id: 1, code: 'EABC12345', assessmentId: 10, userId: MOCK_USER.id,
       status: 'used'
     };
     const mockAssessment = {
-      id: 10, userId: 1, version: 'child', typeResult: 'explorer'
+      id: 10, userId: 1, version: 'child', score: 20, typeResult: 'explorer'
     };
     AuthCode.findOne.mockResolvedValue(mockAuthCode);
     // Controller uses Assessment.findOne with include, not Assessment.findByPk
     Assessment.findOne.mockResolvedValue(mockAssessment);
 
     const res = await request(app)
-      .get('/api/v1/assessments/by-auth-code/E-ABC123')
+      .get('/api/v1/assessments/by-auth-code/EABC12345')
       .set('Authorization', `Bearer ${MOCK_TOKEN}`)
       .expect(200);
 
     expect(res.body.code).toBe(0);
     expect(AuthCode.findOne).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({ code: 'E-ABC123' })
+        where: expect.objectContaining({ code: 'EABC12345' })
       })
     );
   });
@@ -556,7 +556,7 @@ describe('POST /api/v1/auth-codes/validate - 验证授权码', () => {
   test('缺少auth header返回401', async () => {
     const res = await request(app)
       .post('/api/v1/auth-codes/validate')
-      .send({ code: 'E-ABC123', assessmentId: 1 })
+      .send({ code: 'EABC12345', assessmentId: 1 })
       .expect(401);
 
     expect(res.body.code).toBe(401);
@@ -576,16 +576,16 @@ describe('POST /api/v1/auth-codes/validate - 验证授权码', () => {
     const res = await request(app)
       .post('/api/v1/auth-codes/validate')
       .set('Authorization', `Bearer ${MOCK_TOKEN}`)
-      .send({ code: 'E-ABC123' })
+      .send({ code: 'EABC12345' })
       .expect(400);
 
     expect(res.body.code).toBe(400);
   });
 
   test('有效授权码验证成功', async () => {
-    const mockAssessment = { id: 10, userId: MOCK_USER.id, version: 'child' };
+    const mockAssessment = { id: 10, userId: MOCK_USER.id, version: 'child', score: 20, typeResult: 'explorer' };
     const mockAuthCode = {
-      id: 1, code: 'E-ABC123', assessmentId: 10, userId: MOCK_USER.id,
+      id: 1, code: 'EABC12345', assessmentId: 10, userId: MOCK_USER.id,
       version: 'E', status: 'used',
       update: jest.fn()
     };
@@ -595,7 +595,7 @@ describe('POST /api/v1/auth-codes/validate - 验证授权码', () => {
     const res = await request(app)
       .post('/api/v1/auth-codes/validate')
       .set('Authorization', `Bearer ${MOCK_TOKEN}`)
-      .send({ code: 'E-ABC123', assessmentId: 10 })
+      .send({ code: 'EABC12345', assessmentId: 10 })
       .expect(200);
 
     expect(res.body.code).toBe(0);
@@ -619,10 +619,10 @@ describe('GET /api/v1/assessments/:id/sibling - 查询同设备另一版本', ()
 
   test('有效token查询sibling', async () => {
     const mockAssessment = {
-      id: 1, userId: MOCK_USER.id, version: 'child'
+      id: 1, userId: MOCK_USER.id, version: 'child', score: 20, typeResult: 'explorer'
     };
     const mockSibling = {
-      id: 2, userId: MOCK_USER.id, version: 'parent'
+      id: 2, userId: MOCK_USER.id, version: 'parent', score: 5, typeResult: 'supporter'
     };
     // User.findAll returns siblings by visitorId (controller queries siblings by visitorId)
     User.findAll.mockResolvedValue([MOCK_USER]);
@@ -661,10 +661,10 @@ describe('GET /api/v1/assessments/:id/can-unlock-combo - 检查组合报告', ()
 
   test('检查解锁状态', async () => {
     const mockAssessment = {
-      id: 1, userId: MOCK_USER.id, version: 'child'
+      id: 1, userId: MOCK_USER.id, version: 'child', score: 20, typeResult: 'explorer'
     };
     Assessment.findOne.mockResolvedValueOnce(mockAssessment);
-    Assessment.findOne.mockResolvedValueOnce({ id: 2, version: 'parent' });
+    Assessment.findOne.mockResolvedValueOnce({ id: 2, version: 'parent', score: 5, typeResult: 'supporter' });
 
     const res = await request(app)
       .get('/api/v1/assessments/1/can-unlock-combo')
@@ -734,7 +734,7 @@ describe('POST /api/v1/assessments/:id/share-image - 生成分享图', () => {
 
   test('有效token生成分享图', async () => {
     const mockAssessment = {
-      id: 1, userId: MOCK_USER.id, version: 'child', typeResult: 'explorer',
+      id: 1, userId: MOCK_USER.id, version: 'child', score: 20, typeResult: 'explorer',
       scores: JSON.stringify({ total: 42 }),
       user: MOCK_USER
     };
@@ -761,7 +761,7 @@ describe('POST /api/v1/assessments/:id/share-image - 生成分享图', () => {
   test('访问其他用户评估返回403', async () => {
     const otherUser = { id: 99, visitorId: 'other-visitor-999' };
     const mockAssessment = {
-      id: 2, userId: otherUser.id, version: 'child', typeResult: 'explorer',
+      id: 2, userId: otherUser.id, version: 'child', score: 20, typeResult: 'explorer',
       scores: JSON.stringify({ total: 42 }),
       user: otherUser
     };

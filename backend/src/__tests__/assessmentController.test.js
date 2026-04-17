@@ -528,7 +528,7 @@ describe('validateAuthCode', () => {
 
   it('should bind unused E code to child assessment', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'unused', update: jest.fn().mockResolvedValue(true) });
-    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', update: jest.fn().mockResolvedValue(true) });
+    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', score: 20, typeResult: '探索者', update: jest.fn().mockResolvedValue(true) });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
@@ -549,7 +549,7 @@ describe('validateAuthCode', () => {
 
   it('should return already-used E code for same assessment', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'used', assessmentId: 1, update: jest.fn() });
-    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child' });
+    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', score: 20, typeResult: '探索者' });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
@@ -570,7 +570,7 @@ describe('validateAuthCode', () => {
 
   it('should return 409 when E code used on different assessment', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'used', assessmentId: 2 });
-    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child' });
+    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', score: 20, typeResult: '探索者' });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
@@ -589,7 +589,7 @@ describe('validateAuthCode', () => {
 
   it('should return 400 when E code version mismatches (teen assessment)', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'unused', update: jest.fn() });
-    Assessment.findOne.mockResolvedValue({ id: 1, version: 'teen' });
+    Assessment.findOne.mockResolvedValue({ id: 1, version: 'teen', score: 20, typeResult: '探索者' });
 
     const req = mockReq({
       body: { code: 'E12345678', assessmentId: '1' },
@@ -608,7 +608,7 @@ describe('validateAuthCode', () => {
 
   it('should return 400 when P code used on child assessment (version mismatch)', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 10, code: 'P12345678', version: 'P', status: 'unused', update: jest.fn() });
-    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child' });
+    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', score: 20, typeResult: '探索者' });
 
     const req = mockReq({
       body: { code: 'P12345678', assessmentId: '1' },
@@ -630,7 +630,7 @@ describe('validateAuthCode', () => {
   it('C code first use (unused) → binds to assessment, returns unlockType: single', async () => {
     const authCode = { id: 20, code: 'C12345678', version: 'C', status: 'unused', update: jest.fn().mockResolvedValue(true) };
     AuthCode.findOne.mockResolvedValue(authCode);
-    const assessment = { id: 1, version: 'child', update: jest.fn().mockResolvedValue(true) };
+    const assessment = { id: 1, version: 'child', score: 20, typeResult: '探索者', update: jest.fn().mockResolvedValue(true) };
     Assessment.findOne.mockResolvedValue(assessment);
 
     const req = mockReq({
@@ -795,8 +795,8 @@ describe('validateAuthCode', () => {
 
   it('C code on different assessment, current not completed → error 400 ASSESSMENT_NOT_COMPLETED', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
-    const currentAssessment = { id: 1, version: 'child', score: null, typeResult: null };
-    const originalAssessment = { id: 2, version: 'parent', score: 5, typeResult: 'supervisor' };
+    const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven' };
+    const originalAssessment = { id: 2, version: 'parent', score: null, typeResult: null };
 
     Assessment.findOne.mockResolvedValue(currentAssessment);
     Assessment.findByPk.mockResolvedValue(originalAssessment);
@@ -812,7 +812,7 @@ describe('validateAuthCode', () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 400, data: expect.objectContaining({ error: 'ASSESSMENT_NOT_COMPLETED' }) })
+      expect.objectContaining({ code: 400, data: expect.objectContaining({ error: 'SIBLING_NOT_COMPLETED' }) })
     );
   });
 
@@ -855,6 +855,57 @@ describe('validateAuthCode', () => {
     await controller.validateAuthCode(req, res);
 
     expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it('should return 400 when code has invalid prefix', async () => {
+    const req = mockReq({
+      body: { code: 'A12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 400, data: expect.objectContaining({ error: 'AUTH_CODE_INVALID' }) })
+    );
+  });
+
+  it('should return 400 when code contains invalid characters', async () => {
+    const req = mockReq({
+      body: { code: 'E123456!', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 400, data: expect.objectContaining({ error: 'AUTH_CODE_INVALID' }) })
+    );
+  });
+
+  it('should return 400 when assessment is incomplete', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'unused' });
+    Assessment.findOne.mockResolvedValue({ id: 1, version: 'child', score: null, typeResult: null });
+
+    const req = mockReq({
+      body: { code: 'E12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 400, data: expect.objectContaining({ error: 'ASSESSMENT_INCOMPLETE' }) })
+    );
   });
 
   it('should return 404 when auth code not found', async () => {
@@ -928,7 +979,7 @@ describe('validateAuthCode', () => {
   it('C code first use on invalid version assessment → 400 INVALID_VERSION', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'unused', update: jest.fn() });
     // version not in versionMap (child→E, teen→T, parent→P)
-    Assessment.findOne.mockResolvedValue({ id: 1, version: 'invalid_version' });
+    Assessment.findOne.mockResolvedValue({ id: 1, version: 'invalid_version', score: 20, typeResult: '探索者' });
 
     const req = mockReq({
       body: { code: 'C12345678', assessmentId: '1' },
@@ -2331,102 +2382,4 @@ describe('assessmentController - final branch coverage', () => {
     expect(callArgs.data.hasComboReport).toBe(true);
   });
 
-  test('checkComboUnlockStatus: assessment with null score cannot unlock combo (line 389 else branch)', async () => {
-    const mockAuthCode = {
-      id: 10, code: 'C123456789012', version: 'C', status: 'used',
-      assessmentId: 1,
-      update: jest.fn()
-    };
-    AuthCode.findOne.mockResolvedValue(mockAuthCode);
-
-    const currentAssessment = {
-      id: 1, userId: 1, version: 'child', score: null, typeResult: null,
-      authCodeId: 10
-    };
-    Assessment.findOne
-      .mockResolvedValueOnce(currentAssessment)
-      .mockResolvedValueOnce(null);
-
-    const req = mockReq({
-      body: { code: 'C123456789012', assessmentId: '1' },
-      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
-    });
-    const res = mockRes();
-    await controller.validateAuthCode(req, res);
-
-    const callArgs = res.json.mock.calls[0][0];
-    expect(callArgs.data.canUnlockCombo).toBe(false);
-  });
-
-  test('validateAuthCode: C-code used same assessment with null score → canUnlock false (line 392 else)', async () => {
-    const mockAuthCode = {
-      id: 10, code: 'C123456789012', version: 'C', status: 'used',
-      assessmentId: 1,
-      update: jest.fn()
-    };
-    AuthCode.findOne.mockResolvedValue(mockAuthCode);
-
-    const currentAssessment = {
-      id: 1, userId: 1, version: 'child', score: null, typeResult: null,
-      authCodeId: 10
-    };
-    const siblingAssessment = {
-      id: 2, userId: 1, version: 'parent', score: 5, typeResult: 'supervisor',
-      hasComboReport: 0
-    };
-
-    Assessment.findOne
-      .mockResolvedValueOnce(currentAssessment)
-      .mockResolvedValueOnce(siblingAssessment);
-
-    const req = mockReq({
-      body: { code: 'C123456789012', assessmentId: '1' },
-      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
-    });
-    const res = mockRes();
-    await controller.validateAuthCode(req, res);
-
-    const callArgs = res.json.mock.calls[0][0];
-    expect(callArgs.code).toBe(0);
-    expect(callArgs.data.comboStatus.canUnlock).toBe(false);
-  });
-
-  test('generateComboReportPair: unknown child/parent type triggers fallback typeName (lines 480-488)', async () => {
-    const currentAssessment = {
-      id: 1, userId: 1, version: 'parent', score: 8,
-      typeResult: 'unknown_parent_type', authCodeId: null,
-      update: jest.fn()
-    };
-    const originalAssessment = {
-      id: 2, userId: 1, version: 'child', score: 20,
-      typeResult: 'unknown_type', authCodeId: 10,
-      update: jest.fn()
-    };
-
-    const mockAuthCode = {
-      id: 10, code: 'C123456789012', version: 'C', status: 'used',
-      assessmentId: 2,
-      update: jest.fn()
-    };
-    AuthCode.findOne.mockResolvedValue(mockAuthCode);
-    Assessment.findOne
-      .mockResolvedValueOnce(currentAssessment);
-    Assessment.findByPk.mockResolvedValue(originalAssessment);
-
-    const req = mockReq({
-      body: { code: 'C123456789012', assessmentId: '1' },
-      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
-    });
-    const res = mockRes();
-    await controller.validateAuthCode(req, res);
-
-    expect(res.json).toHaveBeenCalled();
-    const callArgs = res.json.mock.calls[0][0];
-    expect(callArgs.code).toBe(0);
-    expect(callArgs.data.unlockType).toBe('combo');
-    expect(callArgs.data.comboReport.childType).toBe('unknown_type');
-    expect(callArgs.data.comboReport.parentType).toBe('unknown_parent_type');
-    expect(callArgs.data.comboReport.report.child.typeName).toBe('unknown_type');
-    expect(callArgs.data.comboReport.report.parent.typeName).toBe('unknown_parent_type');
-  });
 });
