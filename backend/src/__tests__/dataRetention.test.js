@@ -221,20 +221,26 @@ describe('runRetentionCleanup', () => {
 });
 
 describe('dataRetention config fallback', () => {
-  it('uses default 30 when config.assessment.anonymousRetentionDays is undefined', () => {
-    jest.isolateModules(() => {
-      jest.mock('../models', () => ({
-        Assessment: { update: jest.fn(), destroy: jest.fn(), findAll: jest.fn() },
-        User: { destroy: jest.fn() },
-        AuditLog: { destroy: jest.fn() }
-      }));
-      jest.mock('sequelize', () => ({ Op: { lt: Symbol('lt'), gte: Symbol('gte'), notIn: Symbol('notIn') } }));
-      jest.mock('../config', () => ({
-        assessment: { dailyLimit: 100 }
-      }));
+  test('uses default 30 when config.assessment.anonymousRetentionDays is undefined', async () => {
+    jest.resetModules();
+    jest.doMock('../models', () => ({
+      Assessment: { update: jest.fn().mockResolvedValue([3]), destroy: jest.fn(), findAll: jest.fn() },
+      User: { destroy: jest.fn() },
+      AuditLog: { destroy: jest.fn() }
+    }));
+    jest.doMock('sequelize', () => ({
+      Op: { lt: Symbol('lt'), gte: Symbol('gte'), notIn: Symbol('notIn') }
+    }));
+    jest.doMock('../config', () => ({
+      assessment: { dailyLimit: 100 }
+    }));
 
-      const { logicalDeleteExpired } = require('../services/dataRetention');
-      expect(logicalDeleteExpired).toBeDefined();
-    });
+    const { logicalDeleteExpired } = require('../services/dataRetention');
+    const result = await logicalDeleteExpired();
+    expect(result).toEqual({ logicalDeleted: 3, cutoff: expect.any(Date) });
+
+    jest.dontMock('../models');
+    jest.dontMock('sequelize');
+    jest.dontMock('../config');
   });
 });

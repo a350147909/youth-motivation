@@ -133,6 +133,34 @@ describe('rateLimit exports', () => {
     expect(call.limit).toBe(config.assessment.ipLimit);
   });
 
+  test('tempIdIpLimiter falls back to config.rateLimit.tempIdIp.max when ipLimit undefined', () => {
+    jest.resetModules();
+    jest.doMock('../config', () => ({
+      rateLimit: {
+        windowMs: 60 * 1000,
+        max: 60,
+        authCode: { windowMs: 60 * 1000, max: 30 },
+        submitAssessment: { windowMs: 24 * 60 * 60 * 1000, max: 100 },
+        adminLogin: { windowMs: 5 * 60 * 1000, max: 5 },
+        tempIdIp: { windowMs: 24 * 60 * 60 * 1000, max: 50 }
+      },
+      assessment: { dailyLimit: 100, tempIdLimit: 10 }
+    }));
+    jest.doMock('express-rate-limit', () => {
+      const mockFn = jest.fn(() => jest.fn());
+      return { rateLimit: mockFn, ipKeyGenerator: jest.fn((req, ip) => ip) };
+    });
+
+    const { rateLimit: mockedRateLimit } = require('express-rate-limit');
+    require('../middleware/rateLimit');
+    const call = mockedRateLimit.mock.calls.find(c => c[0].keyGenerator);
+    const tempIdIpCall = mockedRateLimit.mock.calls[4] || call;
+    expect(tempIdIpCall[0].limit).toBe(50);
+
+    jest.dontMock('../config');
+    jest.dontMock('express-rate-limit');
+  });
+
   test('generalLimiter keyGenerator uses req.ip', () => {
     const call = rateLimit.mock.calls[0][0];
     const req = { ip: '1.2.3.4' };

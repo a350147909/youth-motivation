@@ -1,4 +1,4 @@
-const { validateVisitorToken, validateAdminToken } = require('../middleware/auth');
+const { validateVisitorToken, validateAdminToken, requireSuperAdmin } = require('../middleware/auth');
 const { verifyToken, verifyVisitorToken } = require('../utils/helpers');
 const { User, Admin } = require('../models');
 
@@ -184,6 +184,63 @@ describe('validateAdminToken', () => {
 
     await validateAdminToken(req, res, next);
 
+    expect(res.statusCode).toBe(500);
+    expect(res.body).toEqual({ code: 500, message: '服务器内部错误' });
+    expect(next).not.toHaveBeenCalled();
+  });
+});
+
+describe('requireSuperAdmin', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('管理员是超级管理员 → 调用next', async () => {
+    const req = { admin: { adminId: 1 } };
+    const { res, next } = createMocks();
+    Admin.findByPk.mockResolvedValue({ id: 1, isSuperAdmin: true });
+
+    await requireSuperAdmin(req, res, next);
+
+    expect(Admin.findByPk).toHaveBeenCalledWith(1);
+    expect(next).toHaveBeenCalled();
+    expect(res.statusCode).toBe(200);
+  });
+
+  test('管理员不存在 → 403 权限不足', async () => {
+    const req = { admin: { adminId: 99 } };
+    const { res, next } = createMocks();
+    Admin.findByPk.mockResolvedValue(null);
+
+    await requireSuperAdmin(req, res, next);
+
+    expect(Admin.findByPk).toHaveBeenCalledWith(99);
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({ code: 403, message: '权限不足，仅超级管理员可执行此操作' });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test('管理员不是超级管理员 → 403 权限不足', async () => {
+    const req = { admin: { adminId: 2 } };
+    const { res, next } = createMocks();
+    Admin.findByPk.mockResolvedValue({ id: 2, isSuperAdmin: false });
+
+    await requireSuperAdmin(req, res, next);
+
+    expect(Admin.findByPk).toHaveBeenCalledWith(2);
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toEqual({ code: 403, message: '权限不足，仅超级管理员可执行此操作' });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test('数据库异常 → 500 服务器内部错误', async () => {
+    const req = { admin: { adminId: 1 } };
+    const { res, next } = createMocks();
+    Admin.findByPk.mockRejectedValue(new Error('DB connection lost'));
+
+    await requireSuperAdmin(req, res, next);
+
+    expect(Admin.findByPk).toHaveBeenCalledWith(1);
     expect(res.statusCode).toBe(500);
     expect(res.body).toEqual({ code: 500, message: '服务器内部错误' });
     expect(next).not.toHaveBeenCalled();

@@ -1,4 +1,4 @@
-const { generateTokens, verifyToken, formatResponse, generateUUID } = require('../utils/helpers');
+const { generateTokens, verifyToken, formatResponse, generateUUID, signVisitorToken, verifyVisitorToken } = require('../utils/helpers');
 
 describe('JWT Token测试', () => {
   test('应能生成token', () => {
@@ -61,5 +61,72 @@ describe('UUID生成测试', () => {
       uuids.add(generateUUID());
     }
     expect(uuids.size).toBe(1000);
+  });
+});
+
+describe('访客Token测试', () => {
+  test('应能生成访客token', () => {
+    const visitorId = 'test-visitor-123';
+    const token = signVisitorToken(visitorId);
+    expect(token).toBeDefined();
+    expect(typeof token).toBe('string');
+  });
+
+  test('应能验证有效的访客token并返回visitorId', () => {
+    const visitorId = 'test-visitor-123';
+    const token = signVisitorToken(visitorId);
+    const result = verifyVisitorToken(token);
+    expect(result).toBe(visitorId);
+  });
+
+  test('无效token应返回null', () => {
+    const result = verifyVisitorToken('invalid-token');
+    expect(result).toBeNull();
+  });
+
+  test('过期token应返回null', () => {
+    const expiredToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ2aXNpdG9ySWQiOiJ0ZXN0IiwiaWF0IjoxNjAwMDAwMDAwLCJleHAiOjE2MDAwMDAxMDB9.invalid';
+    const result = verifyVisitorToken(expiredToken);
+    expect(result).toBeNull();
+  });
+
+  test('有效token但无visitorId时应返回null', () => {
+    const { verifyVisitorToken: _verify } = require('../utils/helpers');
+    const { generateTokens } = require('../utils/helpers');
+    const tokens = generateTokens({ adminId: 1 });
+    const result = _verify(tokens.accessToken);
+    expect(result).toBeNull();
+  });
+});
+
+describe('formatResponse边界测试', () => {
+  test('data为undefined时不应包含data字段', () => {
+    const response = formatResponse(0, 'success', undefined);
+    expect(response).not.toHaveProperty('data');
+  });
+
+  test('data为null时不应包含data字段', () => {
+    const response = formatResponse(0, 'success', null);
+    expect(response).not.toHaveProperty('data');
+  });
+
+  test('data为0时应包含data字段', () => {
+    const response = formatResponse(0, 'success', 0);
+    expect(response.data).toBe(0);
+  });
+
+  test('data为空字符串时应包含data字段', () => {
+    const response = formatResponse(0, 'success', '');
+    expect(response.data).toBe('');
+  });
+
+  test('data为false时应包含data字段', () => {
+    const response = formatResponse(0, 'success', false);
+    expect(response.data).toBe(false);
+  });
+
+  test('只传两个参数时不应包含data字段', () => {
+    const response = formatResponse(200, 'ok');
+    expect(response).not.toHaveProperty('data');
   });
 });

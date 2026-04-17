@@ -27,6 +27,9 @@ jest.mock('../models', () => ({
   },
   Question: {
     findAll: jest.fn()
+  },
+  sequelize: {
+    transaction: jest.fn()
   }
 }));
 
@@ -77,6 +80,8 @@ const mockReq = (overrides = {}) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  const models = require('../models');
+  models.sequelize.transaction.mockReset();
 });
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -2382,4 +2387,627 @@ describe('assessmentController - final branch coverage', () => {
     expect(callArgs.data.hasComboReport).toBe(true);
   });
 
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Branch coverage: getAssessment combo logic (lines 155-175)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('getAssessment combo logic (lines 155-175)', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    generateReport.mockReturnValue({ typeName: 'test', score: 20 });
+  });
+
+  it('should skip combo check when isAuthorized is false (no authCodeId)', async () => {
+    const assessment = {
+      id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+      authCodeId: null, createdAt: '2024-01-01', authCode: null
+    };
+    Assessment.findOne.mockResolvedValue(assessment);
+
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessment(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.isAuthorized).toBe(false);
+    expect(responseData.canViewCombo).toBe(false);
+  });
+
+  it('should skip combo check when authCode.version is not C', async () => {
+    const assessment = {
+      id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+      authCodeId: 10, createdAt: '2024-01-01', authCode: { id: 10, version: 'E' }
+    };
+    Assessment.findOne.mockResolvedValue(assessment);
+
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessment(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.canViewCombo).toBe(false);
+  });
+
+  it('should set canViewCombo=false when current assessment not completed', async () => {
+    const assessment = {
+      id: 1, version: 'child', score: null, typeResult: null,
+      authCodeId: 20, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+    };
+    Assessment.findOne.mockResolvedValue(assessment);
+
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessment(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.canViewCombo).toBe(false);
+  });
+
+  it('should set canViewCombo=false when siblingAssessment not found', async () => {
+    const assessment = {
+      id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+      authCodeId: 20, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+    };
+    Assessment.findOne
+      .mockResolvedValueOnce(assessment)
+      .mockResolvedValueOnce(null);
+
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessment(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.canViewCombo).toBe(false);
+  });
+
+  it('should set canViewCombo=true when siblingAssessment found', async () => {
+    const assessment = {
+      id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+      authCodeId: 20, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+    };
+    const sibling = {
+      id: 2, version: 'parent', score: 5, typeResult: 'supervisor'
+    };
+    Assessment.findOne
+      .mockResolvedValueOnce(assessment)
+      .mockResolvedValueOnce(sibling);
+
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessment(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.canViewCombo).toBe(true);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Branch coverage: handleCCodeValidation parentUsedAt (line 314)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('handleCCodeValidation parent version', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  it('C-code first use on parent assessment → sets parentUsedAt', async () => {
+    const authCode = { id: 20, code: 'C12345678', version: 'C', status: 'unused', update: jest.fn().mockResolvedValue(true) };
+    AuthCode.findOne.mockResolvedValue(authCode);
+    const assessment = { id: 1, version: 'parent', score: 5, typeResult: 'supervisor', update: jest.fn().mockResolvedValue(true) };
+    Assessment.findOne.mockResolvedValue(assessment);
+
+    const req = mockReq({
+      body: { code: 'C12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(authCode.update).toHaveBeenCalledWith(expect.objectContaining({
+      status: 'used',
+      assessmentId: 1,
+      parentUsedAt: expect.any(Date)
+    }));
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 0,
+        data: expect.objectContaining({ unlockType: 'single' })
+      })
+    );
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Branch coverage: C-code already used path ASSESSMENT_NOT_COMPLETED (line 374)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('C-code already used path ASSESSMENT_NOT_COMPLETED', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  it('C code on different assessment, current not completed → ASSESSMENT_INCOMPLETE', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2 });
+    const currentAssessment = { id: 1, version: 'parent', score: null, typeResult: null };
+    const originalAssessment = { id: 2, version: 'child', score: 20, typeResult: 'task_driven' };
+
+    Assessment.findOne.mockResolvedValue(currentAssessment);
+    Assessment.findByPk.mockResolvedValue(originalAssessment);
+
+    const req = mockReq({
+      body: { code: 'C12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 400, data: expect.objectContaining({ error: 'ASSESSMENT_INCOMPLETE' }) })
+    );
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Branch coverage: getAssessmentByAuthCode (lines 712-835)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('getAssessmentByAuthCode', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    generateReport.mockReturnValue({ typeName: 'test', score: 20 });
+  });
+
+  it('should return 404 when authCode not found', async () => {
+    AuthCode.findOne.mockResolvedValue(null);
+
+    const req = mockReq({ params: { code: 'E12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 404, message: '授权码不存在' })
+    );
+  });
+
+  it('should return 400 when code param is missing', async () => {
+    const req = mockReq({ params: {}, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 400, message: '授权码格式不正确' })
+    );
+  });
+
+  it('should return 400 when authCode unused', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'unused' });
+
+    const req = mockReq({ params: { code: 'E12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 400, message: '该授权码尚未使用' })
+    );
+  });
+
+  it('should return 404 when assessment not found', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'used', assessmentId: 1 });
+    Assessment.findOne.mockResolvedValue(null);
+
+    const req = mockReq({ params: { code: 'E12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 404, message: '绑定的测评记录不存在' })
+    );
+  });
+
+  it('should set isComboCode=false for non-C code', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 10, code: 'E12345678', version: 'E', status: 'used', assessmentId: 1 });
+    Assessment.findOne.mockResolvedValue({
+      id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+      userId: 1, createdAt: '2024-01-01', authCode: { id: 10, version: 'E' }
+    });
+
+    const req = mockReq({ params: { code: 'E12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.isComboCode).toBe(false);
+  });
+
+  it('C-code with no sibling → canViewCombo=false', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
+    Assessment.findOne
+      .mockResolvedValueOnce({
+        id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+        userId: 1, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+      })
+      .mockResolvedValueOnce(null);
+
+    const req = mockReq({ params: { code: 'C12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.isComboCode).toBe(true);
+    expect(responseData.canViewCombo).toBe(false);
+  });
+
+  it('C-code with sibling but current not completed → canViewCombo=false', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
+    Assessment.findOne
+      .mockResolvedValueOnce({
+        id: 1, version: 'child', score: null, typeResult: null,
+        userId: 1, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+      })
+      .mockResolvedValueOnce({
+        id: 2, version: 'parent', score: 5, typeResult: 'supervisor'
+      });
+
+    const req = mockReq({ params: { code: 'C12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.canViewCombo).toBe(false);
+  });
+
+  it('C-code with sibling and completed → canViewCombo=true with siblingReport', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
+    Assessment.findOne
+      .mockResolvedValueOnce({
+        id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+        userId: 1, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+      })
+      .mockResolvedValueOnce({
+        id: 2, version: 'parent', score: 5, typeResult: 'supervisor',
+        authCodeId: 30, authCode: { id: 30 }
+      });
+
+    const req = mockReq({ params: { code: 'C12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.canViewCombo).toBe(true);
+    expect(responseData.siblingReport).toBeDefined();
+    expect(responseData.siblingReport.isAuthorized).toBe(true);
+  });
+
+  it('C-code sibling authorized and not reclaimed → reportContent included', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
+    Assessment.findOne
+      .mockResolvedValueOnce({
+        id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+        userId: 1, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+      })
+      .mockResolvedValueOnce({
+        id: 2, version: 'parent', score: 5, typeResult: 'supervisor',
+        authCodeId: 30, authCode: { id: 30 }
+      });
+
+    const req = mockReq({ params: { code: 'C12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.siblingReport.reportContent).toBeDefined();
+  });
+
+  it('C-code sibling not authorized → reportContent excluded', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
+    Assessment.findOne
+      .mockResolvedValueOnce({
+        id: 1, version: 'child', score: 20, typeResult: 'task_driven',
+        userId: 1, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+      })
+      .mockResolvedValueOnce({
+        id: 2, version: 'parent', score: 5, typeResult: 'supervisor',
+        authCodeId: null, authCode: null
+      });
+
+    const req = mockReq({ params: { code: 'C12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.siblingReport.reportContent).toBeUndefined();
+  });
+
+  it('should return 500 on database error in getAssessmentByAuthCode', async () => {
+    AuthCode.findOne.mockRejectedValue(new Error('DB error'));
+
+    const req = mockReq({ params: { code: 'E12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Branch coverage: validateAuthCode catch block during C-code path
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('validateAuthCode catch blocks', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  it('should return 500 when database error in C-code validation', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
+    Assessment.findOne.mockRejectedValue(new Error('DB error'));
+
+    const req = mockReq({
+      body: { code: 'C12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Branch coverage: getComboReport ASSESSMENT_NOT_COMPLETED (line 860-861)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('getComboReport branch coverage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should return 400 when current assessment is incomplete in getComboReport', async () => {
+    const assessment = {
+      id: 1, version: 'child', authCodeId: 20,
+      score: null, typeResult: null,
+      authCode: { id: 20, version: 'C' }
+    };
+    Assessment.findOne.mockResolvedValue(assessment);
+
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getComboReport(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({ code: 400, data: expect.objectContaining({ error: 'ASSESSMENT_NOT_COMPLETED' }) })
+    );
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Branch coverage: generateShareImage !assessment.user (line 966)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+describe('generateShareImage branch coverage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('should return 403 when assessment.user is null', async () => {
+    const assessment = {
+      id: 1, version: 'child', typeResult: 'task_driven', score: 20,
+      createdAt: '2024-01-01',
+      user: null,
+      authCode: { id: 10, code: 'E12345678', version: 'E' }
+    };
+    Assessment.findByPk.mockResolvedValue(assessment);
+
+    const req = mockReq({
+      params: { id: '1' },
+      query: { type: 'single' },
+      visitorId: 'v1',
+      protocol: 'https',
+      get: jest.fn().mockReturnValue('example.com')
+    });
+    const res = mockRes();
+    await controller.generateShareImage(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(403);
+  });
+});
+
+describe('Transaction branch coverage', () => {
+  const mockTx = () => ({
+    rollback: jest.fn().mockResolvedValue(undefined),
+    commit: jest.fn().mockResolvedValue(undefined)
+  });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  it('E-code binding with transaction → commits on success', async () => {
+    const tx = mockTx();
+    const models = require('../models');
+    models.sequelize.transaction.mockResolvedValue(tx);
+
+    const authCode = { id: 10, code: 'E12345678', version: 'E', status: 'unused', update: jest.fn().mockResolvedValue(true) };
+    AuthCode.findOne.mockResolvedValue(authCode);
+    const assessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven', update: jest.fn().mockResolvedValue(true) };
+    Assessment.findOne.mockResolvedValue(assessment);
+
+    const req = mockReq({
+      body: { code: 'E12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(models.sequelize.transaction).toHaveBeenCalled();
+    expect(tx.commit).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: 0 }));
+  });
+
+  it('validation error with transaction → rolls back', async () => {
+    const tx = mockTx();
+    const models = require('../models');
+    models.sequelize.transaction.mockResolvedValue(tx);
+    validationResult.mockReturnValue({ isEmpty: () => false, array: () => [{ msg: 'error' }] });
+
+    const req = mockReq({
+      body: { code: 'E12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(tx.rollback).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  it('auth code not found with transaction → rolls back', async () => {
+    const tx = mockTx();
+    const models = require('../models');
+    models.sequelize.transaction.mockResolvedValue(tx);
+    AuthCode.findOne.mockResolvedValue(null);
+
+    const req = mockReq({
+      body: { code: 'E12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(tx.rollback).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(404);
+  });
+
+  it('C-code first use with transaction → commits', async () => {
+    const tx = mockTx();
+    const models = require('../models');
+    models.sequelize.transaction.mockResolvedValue(tx);
+
+    const authCode = { id: 20, code: 'C12345678', version: 'C', status: 'unused', update: jest.fn().mockResolvedValue(true) };
+    AuthCode.findOne.mockResolvedValue(authCode);
+    const assessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven', update: jest.fn().mockResolvedValue(true) };
+    Assessment.findOne.mockResolvedValue(assessment);
+
+    const req = mockReq({
+      body: { code: 'C12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(tx.commit).toHaveBeenCalled();
+  });
+
+  it('C-code combo with transaction → commits with combo report', async () => {
+    const tx = mockTx();
+    const models = require('../models');
+    models.sequelize.transaction.mockResolvedValue(tx);
+
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2, update: jest.fn().mockResolvedValue(true) });
+    const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'task_driven', update: jest.fn().mockResolvedValue(true) };
+    const originalAssessment = { id: 2, version: 'parent', score: 5, typeResult: 'supervisor', update: jest.fn().mockResolvedValue(true) };
+
+    Assessment.findOne.mockResolvedValue(currentAssessment);
+    Assessment.findByPk.mockResolvedValue(originalAssessment);
+
+    const req = mockReq({
+      body: { code: 'C12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(tx.commit).toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: 0, data: expect.objectContaining({ unlockType: 'combo' }) }));
+  });
+});
+
+describe('Remaining branch coverage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    generateReport.mockReturnValue({ typeName: 'test', score: 20 });
+  });
+
+  it('getAssessment: parent with C-code → targets child/teen sibling', async () => {
+    const assessment = {
+      id: 1, version: 'parent', score: 5, typeResult: 'supervisor',
+      authCodeId: 20, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+    };
+    const sibling = {
+      id: 2, version: 'child', score: 20, typeResult: 'task_driven'
+    };
+    Assessment.findOne
+      .mockResolvedValueOnce(assessment)
+      .mockResolvedValueOnce(sibling);
+
+    const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessment(req, res);
+
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      code: 0,
+      data: expect.objectContaining({ canViewCombo: true })
+    }));
+  });
+
+  it('getAssessmentByAuthCode: parent current → child/teen sibling with reportContent', async () => {
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
+    Assessment.findOne
+      .mockResolvedValueOnce({
+        id: 1, version: 'parent', score: 5, typeResult: 'supervisor',
+        userId: 1, createdAt: '2024-01-01', authCode: { id: 20, version: 'C' }
+      })
+      .mockResolvedValueOnce({
+        id: 2, version: 'teen', score: 18, typeResult: 'interest_driven',
+        authCodeId: 30, authCode: { id: 30 }
+      });
+
+    const req = mockReq({ params: { code: 'C12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
+    const res = mockRes();
+    await controller.getAssessmentByAuthCode(req, res);
+
+    const responseData = res.json.mock.calls[0][0].data;
+    expect(responseData.canViewCombo).toBe(true);
+    expect(responseData.siblingVersion).toBe('teen');
+    expect(responseData.siblingReport.typeName).toBe('兴趣驱动型闯关者');
+    expect(responseData.siblingReport.reportContent).toBeDefined();
+  });
+
+  it('C-code combo with unknown types → fallback typeNames and portrait', async () => {
+    const tx = { rollback: jest.fn(), commit: jest.fn() };
+    const models = require('../models');
+    models.sequelize.transaction.mockResolvedValue(tx);
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+
+    AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 2, update: jest.fn().mockResolvedValue(true) });
+    const currentAssessment = { id: 1, version: 'child', score: 20, typeResult: 'unknown_child', update: jest.fn().mockResolvedValue(true) };
+    const originalAssessment = { id: 2, version: 'parent', score: 5, typeResult: 'unknown_parent', update: jest.fn().mockResolvedValue(true) };
+
+    Assessment.findOne.mockResolvedValue(currentAssessment);
+    Assessment.findByPk.mockResolvedValue(originalAssessment);
+
+    const req = mockReq({
+      body: { code: 'C12345678', assessmentId: '1' },
+      user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
+    });
+    const res = mockRes();
+    await controller.validateAuthCode(req, res);
+
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+      code: 0,
+      data: expect.objectContaining({ unlockType: 'combo' })
+    }));
+  });
 });

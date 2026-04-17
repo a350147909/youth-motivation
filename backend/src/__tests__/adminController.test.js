@@ -427,6 +427,20 @@ describe('adminController.getAuthCodes', () => {
     );
   });
 
+  test('带日期范围过滤获取授权码列表', async () => {
+    AuthCode.findAndCountAll.mockResolvedValue({ count: 0, rows: [] });
+
+    const req = createMockReq({
+      query: { startDate: '2024-01-01', endDate: '2024-12-31' }
+    });
+    const res = createMockRes();
+
+    await adminController.getAuthCodes(req, res);
+
+    expect(res.json).toHaveBeenCalled();
+    expect(res.json.mock.calls[0][0].code).toBe(0);
+  });
+
   test('服务器内部错误 - 返回500', async () => {
     AuthCode.findAndCountAll.mockRejectedValue(new Error('DB error'));
 
@@ -1017,6 +1031,34 @@ describe('adminController.exportAuthCodes', () => {
         filters: { version: undefined, status: undefined, startDate: undefined, endDate: undefined }
       }
     });
+  });
+
+  test('导出C码覆盖childUsedAt和parentUsedAt分支', async () => {
+    const mockAuthCodes = [
+      {
+        code: 'C-ABC123',
+        version: 'C',
+        status: 'used',
+        createdAt: new Date('2024-01-15T10:00:00'),
+        usedAt: new Date('2024-01-15T12:00:00'),
+        childUsedAt: new Date('2024-01-15T12:00:00'),
+        parentUsedAt: null,
+        assessment: { id: 1 }
+      }
+    ];
+    AuthCode.findAll.mockResolvedValue(mockAuthCodes);
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({
+      query: {},
+      admin: { adminId: 1 }
+    });
+    const res = createMockRes();
+
+    await adminController.exportAuthCodes(req, res);
+
+    expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    expect(res.send).toHaveBeenCalledWith(expect.any(Buffer));
   });
 
   test('带过滤条件导出授权码', async () => {
@@ -2314,5 +2356,116 @@ describe('adminController.changeAdminPassword', () => {
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+describe('adminController.deleteAssessment - password branch coverage', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  test('删除测评记录时不提供password - 覆盖!password分支', async () => {
+    const req = createMockReq({
+      params: { id: '1' },
+      body: {}
+    });
+    const res = createMockRes();
+
+    await adminController.deleteAssessment(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(400, '请输入管理员密码'));
+  });
+});
+
+describe('adminController.getAssessments - keyword filter', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  test('带keyword参数查询测评记录 - 覆盖keyword分支', async () => {
+    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
+
+    const mockRows = [
+      {
+        id: 5, userId: 'uuid-5', version: 'child', score: 25,
+        typeResult: 'interest_driven', isDeleted: false, createdAt: new Date(),
+        user: { visitorId: 'visitor-5' },
+        authCode: { code: 'E-TESTKEY555' }
+      }
+    ];
+    Assessment.findAndCountAll.mockResolvedValue({ count: 1, rows: mockRows });
+
+    const req = createMockReq({
+      query: { keyword: 'E-TESTKEY555' }
+    });
+    const res = createMockRes();
+
+    await adminController.getAssessments(req, res);
+
+    expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          [Op.or]: expect.arrayContaining([
+            { userId: { [Op.like]: '%E-TESTKEY555%' } },
+            { id: { [Op.like]: '%E-TESTKEY555%' } },
+            { '$user.visitor_id$': { [Op.like]: '%E-TESTKEY555%' } },
+            { '$authCode.code$': { [Op.like]: '%E-TESTKEY555%' } }
+          ])
+        })
+      })
+    );
+    expect(res.json).toHaveBeenCalled();
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.code).toBe(0);
+  });
+});
+
+// ============================================================
+// getAssessments - keyword filter branch coverage
+// ============================================================
+describe('adminController.getAssessments - keyword filter', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  test('带keyword参数查询测评记录 - 覆盖keyword分支', async () => {
+    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
+
+    const mockRows = [
+      {
+        id: 5, userId: 'uuid-5', version: 'child', score: 25,
+        typeResult: 'interest_driven', isDeleted: false, createdAt: new Date(),
+        user: { visitorId: 'visitor-5' },
+        authCode: { code: 'E-TESTKEY555' }
+      }
+    ];
+    Assessment.findAndCountAll.mockResolvedValue({ count: 1, rows: mockRows });
+
+    const req = createMockReq({
+      query: { keyword: 'E-TESTKEY555' }
+    });
+    const res = createMockRes();
+
+    await adminController.getAssessments(req, res);
+
+    expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          [Op.or]: expect.arrayContaining([
+            { userId: { [Op.like]: '%E-TESTKEY555%' } },
+            { id: { [Op.like]: '%E-TESTKEY555%' } },
+            { '$user.visitor_id$': { [Op.like]: '%E-TESTKEY555%' } },
+            { '$authCode.code$': { [Op.like]: '%E-TESTKEY555%' } }
+          ])
+        })
+      })
+    );
+    expect(res.json).toHaveBeenCalled();
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.code).toBe(0);
   });
 });

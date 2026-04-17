@@ -234,6 +234,7 @@ describe('Report Generation', () => {
       const report = getComboReport('supervisor', 'unknown');
       expect(report).toBeNull();
     });
+
   });
 
   describe('getComboReport - Field Completeness', () => {
@@ -306,6 +307,26 @@ describe('Report Generation', () => {
         expect(Object.keys(comboReports[parentType])).toContain('interest_driven');
         expect(Object.keys(comboReports[parentType])).toContain('value_driven');
       });
+    });
+  });
+
+  describe('getReport - versionNames branch coverage', () => {
+    test('known version uses versionNames lookup', () => {
+      const childReport = getReport('child', 'task_driven', 20);
+      expect(childReport.version).toBe('儿童版');
+      expect(childReport.version).not.toBe('child');
+    });
+
+    test('teen version uses versionNames lookup', () => {
+      const teenReport = getReport('teen', 'interest_driven', 20);
+      expect(teenReport.version).toBe('青少年版');
+      expect(teenReport.version).not.toBe('teen');
+    });
+
+    test('parent version uses versionNames lookup', () => {
+      const parentReport = getReport('parent', 'supervisor', 5);
+      expect(parentReport.version).toBe('家长版');
+      expect(parentReport.version).not.toBe('parent');
     });
   });
 });
