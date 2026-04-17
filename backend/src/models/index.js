@@ -87,6 +87,7 @@ const AuthCode = sequelize.define('AuthCode', {
   tableName: 'auth_codes',
   timestamps: true,
   underscored: true,
+  updatedAt: false,
   indexes: [
     { name: 'idx_version', fields: ['version'] },
     { name: 'idx_status', fields: ['status'] },
