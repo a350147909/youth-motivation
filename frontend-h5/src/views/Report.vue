@@ -953,33 +953,47 @@ const generateFallbackComboData = () => {
 const handleShare = async () => {
   generatingImage.value = true
   try {
+    const shouldShareCombo = isComboMode.value || (showComboModal.value && comboData.value)
+
+    // Compute combo display types following design spec: parent type × child type
+    let resultTypeName = mergedResult.value.typeName || '探索者'
+    let comboSecondType = undefined
+    if (shouldShareCombo) {
+      if (comboData.value) {
+        resultTypeName = comboData.value.parentType || mergedResult.value.typeName || '探索者'
+        comboSecondType = comboData.value.childType || siblingResult.value?.typeName
+      } else {
+        const isParentView = currentVersion.value === 'parent'
+        resultTypeName = isParentView ? mergedResult.value.typeName : siblingResult.value?.typeName
+        comboSecondType = isParentView ? siblingResult.value?.typeName : mergedResult.value.typeName
+      }
+    }
+
     const result = {
-      typeName: mergedResult.value.typeName || '探索者',
+      typeName: resultTypeName,
       score: mergedResult.value.score || 0,
       portrait: mergedResult.value.portrait || mergedResult.value.typeDescription || '通过测评了解你的学习动力类型'
     }
 
     // Generate QR code locally pointing to this report page
     const queryParams = new URLSearchParams()
-    if (isComboMode.value) queryParams.set('combo', 'true')
+    if (shouldShareCombo) queryParams.set('combo', 'true')
     if (route.query?.siblingId) queryParams.set('siblingId', route.query.siblingId)
+    if (route.query?.siblingVersion) queryParams.set('siblingVersion', route.query.siblingVersion)
     const queryString = queryParams.toString()
     const reportUrl = `${window.location.origin}/report/${props.assessmentId}${queryString ? '?' + queryString : ''}`
 
     // Compute version code and name
     const versionCodeMap = { child: 'E', teen: 'T', parent: 'P' }
     const versionNameMap = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-    const versionCode = isComboMode.value ? 'C' : (versionCodeMap[currentVersion.value] || 'E')
-    const versionName = isComboMode.value ? '组合版' : (versionNameMap[currentVersion.value] || '儿童版')
+    const versionCode = shouldShareCombo ? 'C' : (versionCodeMap[currentVersion.value] || 'E')
+    const versionName = shouldShareCombo ? '组合版' : (versionNameMap[currentVersion.value] || '儿童版')
 
     // Compute lock state and message
     const isLocked = !isAuthorized.value
-    const lockMessage = missingVersions.value?.length > 0
+    const lockMessage = shouldShareCombo && missingVersions.value?.length > 0
       ? `邀请${missingVersions.value.map(v => v.label).join('和')}完成测评，解锁组合报告`
       : undefined
-
-    // Compute combo second type (for combo mode, sibling's type)
-    const comboSecondType = isComboMode.value ? siblingResult.value?.typeName : undefined
 
     // Compute tags from traits (extract first 3 keywords)
     let tags = []
@@ -1001,7 +1015,7 @@ const handleShare = async () => {
     }
 
     shareImageUrl.value = await generateShareImage(
-      isComboMode.value ? 'combo' : currentVersion.value,
+      shouldShareCombo ? 'combo' : currentVersion.value,
       result,
       reportUrl,
       {

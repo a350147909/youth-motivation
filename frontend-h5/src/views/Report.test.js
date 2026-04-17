@@ -23,6 +23,7 @@ vi.mock('../utils/share-canvas.js', () => ({
 
 import { assessmentService } from '../services/api.service'
 import { generateShareImage } from '../utils/share-canvas.js'
+import { useRoute } from 'vue-router'
 
 describe('Report.vue', () => {
   let wrapper
@@ -241,6 +242,141 @@ describe('Report.vue', () => {
       wrapper = await createWrapper({ result: nestedResult })
       expect(wrapper.find('.portrait').text()).toBe('你是一个高效学习者')
       expect(wrapper.find('.traits p').text()).toBe('专注力强，效率高')
+    })
+  })
+
+  describe('Share functionality', () => {
+    beforeEach(() => {
+      Object.defineProperty(window, 'location', {
+        value: { origin: 'http://localhost' },
+        writable: true
+      })
+      useRoute.mockReturnValue({ params: { id: 'test-assessment-id' }, query: {} })
+    })
+
+    it('should generate single version share image with correct URL', async () => {
+      generateShareImage.mockResolvedValue('data:image/png;base64,test')
+      wrapper = await createWrapper({ result: mockResult, version: 'child' })
+      const shareButton = wrapper.find('.report-actions .base-button')
+      await shareButton.trigger('click')
+      await flushPromises()
+
+      expect(generateShareImage).toHaveBeenCalledWith(
+        'child',
+        expect.objectContaining({ typeName: mockResult.typeName }),
+        'http://localhost/report/test-assessment-id',
+        expect.objectContaining({ versionCode: 'E', versionName: '儿童版' })
+      )
+    })
+
+    it('should generate combo share image in combo mode with sibling params', async () => {
+      useRoute.mockReturnValue({
+        params: { id: 'test-assessment-id' },
+        query: { combo: 'true', siblingId: 'sib-123', siblingVersion: 'parent' }
+      })
+      generateShareImage.mockResolvedValue('data:image/png;base64,test')
+
+      const comboResult = {
+        ...mockResult,
+        version: 'child',
+        typeName: '兴趣驱动型探索家'
+      }
+      wrapper = await createWrapper({ result: comboResult, version: 'child' })
+      wrapper.vm.siblingResult = { version: 'parent', typeName: '教练支持型', isAuthorized: true }
+      await wrapper.vm.$nextTick()
+
+      const shareButton = wrapper.find('.report-actions .base-button')
+      await shareButton.trigger('click')
+      await flushPromises()
+
+      expect(generateShareImage).toHaveBeenCalledWith(
+        'combo',
+        expect.any(Object),
+        'http://localhost/report/test-assessment-id?combo=true&siblingId=sib-123&siblingVersion=parent',
+        expect.objectContaining({ versionCode: 'C', versionName: '组合版' })
+      )
+    })
+
+    it('should generate combo share image when combo modal is open', async () => {
+      generateShareImage.mockResolvedValue('data:image/png;base64,test')
+      wrapper = await createWrapper({ result: mockResult, version: 'child' })
+      wrapper.vm.showComboModal = true
+      wrapper.vm.comboData = {
+        childType: '任务驱动型探险家',
+        parentType: '教练支持型',
+        analysis: '匹配分析',
+        suggestions: ['建议1'],
+        actionTips: ['行动1']
+      }
+      await wrapper.vm.$nextTick()
+
+      const shareButton = wrapper.find('.report-actions .base-button')
+      await shareButton.trigger('click')
+      await flushPromises()
+
+      expect(generateShareImage).toHaveBeenCalledWith(
+        'combo',
+        expect.objectContaining({ typeName: '教练支持型', portrait: expect.any(String) }),
+        'http://localhost/report/test-assessment-id?combo=true',
+        expect.objectContaining({ comboSecondType: '任务驱动型探险家', versionCode: 'C' })
+      )
+    })
+
+    it('should put parent type first in combo share image', async () => {
+      generateShareImage.mockResolvedValue('data:image/png;base64,test')
+      wrapper = await createWrapper({
+        result: { ...mockResult, version: 'child', typeName: '兴趣驱动型探索家' },
+        version: 'child'
+      })
+      wrapper.vm.showComboModal = true
+      wrapper.vm.comboData = {
+        childType: '任务驱动型探险家',
+        parentType: '教练支持型'
+      }
+      await wrapper.vm.$nextTick()
+
+      const shareButton = wrapper.find('.report-actions .base-button')
+      await shareButton.trigger('click')
+      await flushPromises()
+
+      const [, resultArg] = generateShareImage.mock.calls[0]
+      expect(resultArg.typeName).toBe('教练支持型')
+      const [, , , optionsArg] = generateShareImage.mock.calls[0]
+      expect(optionsArg.comboSecondType).toBe('任务驱动型探险家')
+    })
+
+    it('should include lock message for incomplete combo', async () => {
+      useRoute.mockReturnValue({
+        params: { id: 'test-assessment-id' },
+        query: { combo: 'true' }
+      })
+      generateShareImage.mockResolvedValue('data:image/png;base64,test')
+
+      wrapper = await createWrapper({ result: { ...mockResult, version: 'child' }, version: 'child' })
+      wrapper.vm.isAuthorized = true
+      await wrapper.vm.$nextTick()
+
+      const shareButton = wrapper.find('.report-actions .base-button')
+      await shareButton.trigger('click')
+      await flushPromises()
+
+      const [, , , optionsArg] = generateShareImage.mock.calls[0]
+      expect(optionsArg.lockMessage).toContain('邀请家长版完成测评，解锁组合报告')
+    })
+
+    it('should extract tags from traits string', async () => {
+      generateShareImage.mockResolvedValue('data:image/png;base64,test')
+      const resultWithTraits = {
+        ...mockResult,
+        traits: '好奇心强，善于观察；独立思考'
+      }
+      wrapper = await createWrapper({ result: resultWithTraits })
+      const shareButton = wrapper.find('.report-actions .base-button')
+      await shareButton.trigger('click')
+      await flushPromises()
+
+      const [, , , optionsArg] = generateShareImage.mock.calls[0]
+      expect(optionsArg.tags).toEqual(['好奇心强', '善于观察', '独立思考'])
     })
   })
 })

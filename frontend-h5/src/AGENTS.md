@@ -45,6 +45,7 @@ frontend-h5/src/
 - `@` alias → `src/`
 - Pinia store per feature (assessment, auth)
 - Test files co-located: `*.test.js` in same dir
+- **提交前必须通过 ESLint 检查（`npx eslint src/`）**
 
 ## THEMES
 - Child: 活力橙 `#FF8C42` (adventure theme)
@@ -62,3 +63,9 @@ frontend-h5/src/
 - Base URL: `/api/v1`
 - Token in Authorization header (device auth)
 - Auto token refresh on 401
+
+## SHARE IMAGE BEHAVIOR (Report.vue)
+- QR code URL must always include `siblingVersion` when `siblingId` is present
+- Combo share image is generated when `isComboMode === true` OR when combo modal is open (`showComboModal && comboData`)
+- Combo title order is strictly **parent type × child type** (design spec 6.1)
+- `share-canvas.js` uses `frontend-h5/src/utils/logger.js` for QR code generation failures

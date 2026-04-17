@@ -58,6 +58,7 @@ youth-motivation/
 - 调试输出：后端用 `src/utils/logger.js`，前端用 `src/utils/logger.js`（`@/utils/logger`），禁止直接 `console.log`
 - 测试要求：功能/接口变更必须同步新增单元测试 + Playwright 用例
 - 测试门禁：提交前通过全部测试；仅文档/配置变更可豁免
+- **代码规范门禁：提交前必须通过 ESLint 检查（`npm run lint` 或 `npx eslint`）**
 - 重大变更提醒：核心逻辑/DB/接口/权限变更时，提醒全量回归 Playwright 套件
 - 后端控制器：`try-catch` 包裹，成功 `formatResponse()`，错误 `next(error)`
 - 后端环境变量：统一从 `src/config/index.js` 读取，禁止业务代码直接 `process.env`
@@ -65,7 +66,7 @@ youth-motivation/
 - 前端本地存储：封装工具函数 + `try-catch`
 
 ## ANTI-PATTERNS
-- NO eslint/prettier — not configured anywhere
+- frontend-h5 NO eslint/prettier — not configured anywhere (admin-dashboard has `eslint.config.js`)
 - No CI/CD — manual deployment only (`docker-compose up -d --build`)
 - JWT_SECRET defaults to placeholder `'your-secret-key-change-in-production'`
 - Admin default creds: admin/admin123

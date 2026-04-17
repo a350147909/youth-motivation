@@ -7,6 +7,7 @@
  */
 
 import QRCode from 'qrcode'
+import { logger } from './logger.js'
 
 const CANVAS_WIDTH = 750
 const CANVAS_HEIGHT = 1334
@@ -335,8 +336,8 @@ async function drawQRCode(ctx, url, cx, cy, size) {
       }
     })
     ctx.drawImage(qrCanvas, cx - size / 2, cy - size / 2, size, size)
-  } catch {
-    // Allowed
+  } catch (error) {
+    logger.warn('QRCode generation failed', { url, error: error?.message || error })
   }
 }
 

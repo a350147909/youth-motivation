@@ -168,6 +168,16 @@ generateShareImage(version, result, reportUrl, {
 })
 ```
 
+### 7.3 组合版分享触发条件
+- **C 码模式（combo=true）**：始终生成组合版融合图
+- **单版本 Modal 模式**：当用户通过单版本报告页打开「亲子组合报告」弹窗（`showComboModal` 且 `comboData` 已加载）时，点击「生成分享图」同样生成组合版融合图
+- **主次排序**：严格遵循 `家长类型 × 孩子类型`，主类型（`typeName`）为家长类型，次类型（`comboSecondType`）为孩子类型
+
+### 7.4 二维码 URL 规则
+- 基础路径：`/report/:assessmentId`
+- Combo 状态需携带 `combo=true`
+- 若存在 sibling，需同时携带 `siblingId` 与 `siblingVersion`
+
 ### 7.3 主题色配置
 ```javascript
 const themeConfig = {

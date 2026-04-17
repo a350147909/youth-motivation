@@ -107,24 +107,48 @@ function drawSkeletonLayout(ctx, theme, options) {
 
 ```javascript
 const handleShare = async () => {
+  const shouldShareCombo = isComboMode.value || (showComboModal.value && comboData.value)
+
+  // Compute combo display types following design spec: parent type × child type
+  let resultTypeName = mergedResult.value.typeName || '探索者'
+  let comboSecondType = undefined
+  if (shouldShareCombo) {
+    if (comboData.value) {
+      resultTypeName = comboData.value.parentType || mergedResult.value.typeName || '探索者'
+      comboSecondType = comboData.value.childType || siblingResult.value?.typeName
+    } else {
+      const isParentView = currentVersion.value === 'parent'
+      resultTypeName = isParentView ? mergedResult.value.typeName : siblingResult.value?.typeName
+      comboSecondType = isParentView ? siblingResult.value?.typeName : mergedResult.value.typeName
+    }
+  }
+
   const shareOptions = {
     isLocked: !isAuthorized.value,
-    lockMessage: comboGuideMessage.value,  // 引导文案
-    comboSecondType: siblingResult?.typeName,  // 组合版第二类型
+    lockMessage: missingVersions.value?.length > 0
+      ? `邀请${missingVersions.value.map(v => v.label).join('和')}完成测评，解锁组合报告`
+      : undefined,
+    comboSecondType,  // 组合版第二类型
     tags: result.tags,  // 特质标签数组
-    versionCode: currentVersion.value === 'child' ? 'E' :
+    versionCode: shouldShareCombo ? 'C' :
+                 currentVersion.value === 'child' ? 'E' :
                  currentVersion.value === 'teen' ? 'T' :
                  currentVersion.value === 'parent' ? 'P' : 'C',
-    versionName: versionDisplayName.value
+    versionName: shouldShareCombo ? '组合版' : versionDisplayName.value
   }
   shareImageUrl.value = await generateShareImage(
-    currentVersion.value,
+    shouldShareCombo ? 'combo' : currentVersion.value,
     result,
     reportUrl,
     shareOptions
   )
 }
 ```
+
+**关键约束**:
+- 二维码 URL 必须携带 `siblingVersion`（与 `siblingId` 同时存在时）
+- 组合版主次排序严格为 **家长类型 × 孩子类型**
+- `share-canvas.js` 中 QRCode 生成失败需通过 `logger.js` 记录
 
 ### 2.5 验证
 

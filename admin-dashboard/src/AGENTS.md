@@ -47,6 +47,7 @@ admin-dashboard/src/
 - Pinia for state management
 - JWT stored in localStorage
 - All routes except `/login` require authentication
+- **提交前必须通过 ESLint 检查（`npm run lint` 或 `npx eslint src/`）**
 
 ## API INTEGRATION
 - Base URL: `/api/v1/admin`
