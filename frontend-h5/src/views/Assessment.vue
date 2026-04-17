@@ -174,9 +174,9 @@ const goBack = () => {
   }
 
   &.teen {
-    .progress-fill { background: #4A90D9; }
-    .option.selected { border-color: #4A90D9; background: #E3F2FD; }
-    .btn-next { background: #4A90D9; }
+    .progress-fill { background: #3B82F6; }
+    .option.selected { border-color: #3B82F6; background: #EFF6FF; }
+    .btn-next { background: #3B82F6; }
   }
 
   &.parent {

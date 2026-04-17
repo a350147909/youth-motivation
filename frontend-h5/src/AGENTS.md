@@ -48,9 +48,9 @@ frontend-h5/src/
 - **提交前必须通过 ESLint 检查（`npx eslint src/`）**
 
 ## THEMES
-- Child: 活力橙 `#FF8C42` (adventure theme)
-- Teen: 电光蓝 `#4A90D9` (challenge theme)
-- Parent: 深海蓝 `#2C3E50` (professional theme)
+- Child: 活力橙 `#FF6B35` (adventure theme)
+- Teen: 电光蓝 `#3B82F6` (challenge theme)
+- Parent: 深海蓝 `#1E3A5F` (professional theme)
 
 ## TESTING
 - Framework: Vitest + Vue Test Utils + axios-mock-adapter

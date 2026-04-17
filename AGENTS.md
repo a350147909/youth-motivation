@@ -67,7 +67,7 @@ youth-motivation/
 - 前端本地存储：封装工具函数 + `try-catch`
 
 ## ANTI-PATTERNS
-- frontend-h5 NO eslint/prettier — not configured anywhere (admin-dashboard has `eslint.config.js`)
+- frontend-h5 has `eslint.config.js` (flat config with @eslint/js + eslint-plugin-vue)
 - No CI/CD — manual deployment only (`docker-compose up -d --build`)
 - JWT_SECRET defaults to placeholder `'your-secret-key-change-in-production'`
 - Admin default creds: admin/admin123
