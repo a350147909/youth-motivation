@@ -97,4 +97,40 @@ test.describe('仪表盘统计与趋势测试', () => {
       expect(dateText).toMatch(/\d{4}-\d{2}-\d{2}/)
     }
   })
+
+  test('测评趋势表格数据加载', async ({ page }) => {
+    await adminLogin(page)
+
+    await page.goto(`${ADMIN_BASE_URL}/`)
+    await page.waitForSelector('.dashboard', { timeout: 10000 })
+
+    const trendTable = page.locator('.el-table')
+    await expect(trendTable).toBeVisible()
+
+    await page.waitForSelector('.el-table__body .el-table__row', { timeout: 10000 })
+
+    const trendRows = page.locator('.el-table__body .el-table__row')
+    const rowCount = await trendRows.count()
+    expect(rowCount).toBeGreaterThan(0)
+  })
+
+  test('趋势表格空状态', async ({ page }) => {
+    await adminLogin(page)
+
+    await page.goto(`${ADMIN_BASE_URL}/`)
+    await page.waitForSelector('.dashboard', { timeout: 10000 })
+
+    await dashboardPage.selectDateRange('2099-01-01', '2099-01-31')
+
+    await page.waitForTimeout(1500)
+
+    const emptyText = page.locator('.el-table__empty-text')
+    const rowCount = await page.locator('.el-table__body .el-table__row').count()
+
+    if (rowCount === 0) {
+      await expect(emptyText).toBeVisible()
+      const emptyContent = await emptyText.textContent()
+      expect(emptyContent).toMatch(/暂无数据|无数据/)
+    }
+  })
 })

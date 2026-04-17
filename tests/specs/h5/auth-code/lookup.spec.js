@@ -246,4 +246,42 @@ test.describe('授权码查询测试', () => {
     // Loading should have completed
     await expect(page.locator('.report-container')).toBeVisible();
   });
+
+  test('查询结果导航流程', async ({ page, browser }) => {
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const adminPage = await adminContext.newPage();
+    await adminLogin(adminPage);
+    const { authCode } = await generateAndBindAuthCode(adminPage, page, 'E');
+    await adminContext.close();
+
+    const homePage = new HomePage(page);
+    await homePage.goto();
+
+    await homePage.gotoAuthLookup();
+
+    await expect(page.locator('.lookup-form')).toBeVisible();
+
+    const authLookupPage = new AuthCodeLookupPage(page);
+    await authLookupPage.enterAuthCode(authCode);
+    await authLookupPage.submit();
+
+    await page.waitForURL('**/report/**', { timeout: 10000 });
+    await expect(page.locator('.report-container')).toBeVisible();
+  });
+
+  test('无效授权码查询', async ({ page }) => {
+    const authLookupPage = new AuthCodeLookupPage(page);
+    await authLookupPage.goto();
+
+    const nonExistentCode = 'ENOTEXIST11';
+    await authLookupPage.enterAuthCode(nonExistentCode);
+    await authLookupPage.submit();
+
+    // Wait for error response
+    await page.waitForTimeout(2000);
+
+    // Verify error message is displayed
+    await expect(page.locator('.error-section')).toBeVisible();
+    await expect(page.locator('.error-text')).toContainText('授权码不存在');
+  });
 });

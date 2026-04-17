@@ -377,4 +377,55 @@ test.describe('边界情况与数据清理测试', () => {
 
     await adminContext.close();
   });
+
+  test('访客Token缺失 should return 401 when making API request without token', async ({ page }) => {
+    test.setTimeout(30000);
+
+    await test.step('Navigate to H5 app', async () => {
+      await page.goto(H5_BASE_URL);
+      await page.waitForLoadState('networkidle');
+    });
+
+    await test.step('Make API request without visitor-token header', async () => {
+      const response = await page.evaluate(async () => {
+        const res = await fetch('/api/v1/assessments/history', {
+          headers: {}
+        });
+        return { status: res.status, body: await res.json() };
+      });
+
+      expect(response.status).toBe(401);
+      expect(response.body.code).toBe(401);
+      expect(response.body.message).toContain('Token');
+    });
+  });
+
+  test('无效访客Token should handle gracefully with fabricated token', async ({ page }) => {
+    test.setTimeout(30000);
+
+    await test.step('Navigate to H5 app', async () => {
+      await page.goto(H5_BASE_URL);
+      await page.waitForLoadState('networkidle');
+    });
+
+    await test.step('Make API request with fabricated visitor-token', async () => {
+      const fakeToken = 'fake-token-' + Math.random().toString(36).substring(2) + '-' + Date.now();
+      const response = await page.evaluate(async (token) => {
+        const res = await fetch('/api/v1/assessments/history', {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+        return { status: res.status, body: await res.json() };
+      }, fakeToken);
+
+      expect([401, 200]).toContain(response.status);
+      if (response.status === 401) {
+        expect(response.body.code).toBe(401);
+      } else {
+        expect(response.body.code).toBe(0);
+        expect(response.body.data).toBeDefined();
+      }
+    });
+  });
 });

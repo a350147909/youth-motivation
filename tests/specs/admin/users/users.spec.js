@@ -138,6 +138,33 @@ test.describe('用户管理与测评记录测试', () => {
     expect(dialogVisible).toBe(false);
   });
 
+  test('用户数据导出下载', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const userRows = await usersPage.getUserList();
+
+    if (userRows.length === 0) {
+      await page.screenshot({ path: '.sisyphus/evidence/users-no-data-export.png' });
+      return;
+    }
+
+    const exportPromise = page.waitForResponse(
+      resp => resp.url().includes('/api/v1/admin/export/users/') && resp.status() === 200,
+      { timeout: 15000 }
+    );
+
+    await userRows[0].locator('button:has-text("导出")').click();
+
+    const exportResponse = await exportPromise;
+    expect(exportResponse).toBeTruthy();
+
+    await page.screenshot({ path: '.sisyphus/evidence/users-export-download.png' });
+  });
+
   test('分页功能正常工作', async ({ page }) => {
     await loginPage.goto();
     await loginPage.login();

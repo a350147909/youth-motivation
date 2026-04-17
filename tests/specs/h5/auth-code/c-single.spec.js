@@ -234,4 +234,75 @@ test.describe('C码首次使用与单版本解锁测试', () => {
       fullPage: true
     });
   });
+
+  test('同设备兄妹测评数据 — 完成儿童版+家长版后通过C码解锁，调用兄妹接口返回对方测评数据', async ({ page, browser }) => {
+    const reportPage = new ReportPage(page);
+
+    await reportPage.goto(assessmentId);
+
+    const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
+    if (authCollapsed) {
+      await page.click('.auth-collapsed');
+      await page.waitForTimeout(600);
+    }
+    await page.fill('input[placeholder="请输入授权码"]', cCode);
+    await page.click('button:has-text("解锁报告")');
+    await page.waitForTimeout(3000);
+
+    const homePage = new HomePage(page);
+    await homePage.goto();
+    await homePage.selectVersion('parent');
+
+    for (let i = 0; i < 11; i++) {
+      await page.click('.option:first-child');
+      await page.waitForTimeout(600);
+    }
+
+    const assessmentPage = new AssessmentPage(page);
+    await assessmentPage.submit();
+    const parentUrl = page.url();
+    const parentAssessmentIdMatch = parentUrl.match(/\/report\/(\d+)/);
+    const parentAssessmentId = parentAssessmentIdMatch ? parentAssessmentIdMatch[1] : null;
+    expect(parentAssessmentId).toBeTruthy();
+
+    await page.waitForTimeout(1000);
+    await reportPage.goto(parentAssessmentId);
+
+    const parentAuthCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
+    if (parentAuthCollapsed) {
+      await page.click('.auth-collapsed');
+      await page.waitForTimeout(600);
+    }
+    await page.fill('input[placeholder="请输入授权码"]', cCode);
+    await page.click('button:has-text("解锁报告")');
+    await page.waitForTimeout(3000);
+
+    const siblingResponse = await page.evaluate(async (childId) => {
+      const token = localStorage.getItem('visitorToken') || localStorage.getItem('visitorId');
+      const res = await fetch(`/api/v1/assessments/${childId}/sibling`, {
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
+      });
+      const data = await res.json();
+      return { status: res.status, body: data };
+    }, assessmentId);
+
+    expect(siblingResponse.status).toBe(200);
+    expect(siblingResponse.body.code).toBe(0);
+    expect(siblingResponse.body.data).not.toBeNull();
+
+    const siblingData = siblingResponse.body.data;
+    expect(siblingData).toHaveProperty('id');
+    expect(siblingData).toHaveProperty('version', 'parent');
+    expect(siblingData).toHaveProperty('typeName');
+    expect(siblingData).toHaveProperty('score');
+    expect(siblingData).toHaveProperty('isAuthorized', true);
+    expect(siblingData).toHaveProperty('createdAt');
+
+    await page.screenshot({
+      path: '.sisyphus/evidence/sibling_endpoint_verification.png',
+      fullPage: true
+    });
+  });
 });

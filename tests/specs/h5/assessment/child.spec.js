@@ -184,4 +184,36 @@ test.describe('儿童版测评流程测试', () => {
     const progressText = await assessmentPage.getProgress();
     expect(progressText).toMatch(/^\d+\/15$/);
   });
+
+  test('答题自动翻页行为', async ({ page }) => {
+    const assessmentPage = new AssessmentPage(page);
+
+    await assessmentPage.goto('child');
+    await page.waitForSelector('.question h2', { timeout: 10000 });
+
+    const firstQuestionText = await assessmentPage.getQuestionText();
+    expect(firstQuestionText).toBeTruthy();
+
+    let progressText = await assessmentPage.getProgress();
+    expect(progressText).toMatch(/1\/15/);
+
+    await page.click(`.option:has(.option-label:has-text("A"))`);
+    await page.waitForTimeout(600);
+
+    progressText = await assessmentPage.getProgress();
+    expect(progressText).toMatch(/2\/15/);
+
+    const secondQuestionText = await assessmentPage.getQuestionText();
+    expect(secondQuestionText).not.toBe(firstQuestionText);
+
+    await page.click(`.option:has(.option-label:has-text("A"))`);
+    await page.waitForTimeout(600);
+
+    progressText = await assessmentPage.getProgress();
+    expect(progressText).toMatch(/3\/15/);
+
+    await page.screenshot({
+      path: '.sisyphus/evidence/child_assessment_auto_advance.png'
+    });
+  });
 });

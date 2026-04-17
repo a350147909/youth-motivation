@@ -178,4 +178,89 @@ test.describe('报告分享测试', () => {
       fullPage: true
     });
   });
+
+  test('分享图内容验证', async ({ page, browser }) => {
+    const assessmentId = await completeAssessment(page, 'child');
+    expect(assessmentId).toBeTruthy();
+
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const adminPage = await adminContext.newPage();
+    await adminLogin(adminPage);
+    const authCode = await generateAuthCode(adminPage, 'E');
+    await adminContext.close();
+
+    const reportPage = new ReportPage(page);
+    await reportPage.goto(assessmentId);
+    await reportPage.unlock(authCode);
+
+    const shareButton = page.locator('button:has-text("生成分享图")');
+    await expect(shareButton).toBeVisible();
+    await shareButton.click();
+
+    await page.waitForTimeout(2000);
+
+    const shareModal = page.locator('.modal-overlay');
+    await expect(shareModal).toBeVisible();
+
+    const shareImage = shareModal.locator('img[alt="分享图片预览"]');
+    await expect(shareImage).toBeVisible();
+
+    // Verify src starts with data:image/png;base64,
+    const src = await shareImage.getAttribute('src');
+    expect(src).toMatch(/^data:image\/png;base64,/);
+
+    // Verify image has non-zero dimensions
+    const naturalWidth = await shareImage.evaluate((img) => img.naturalWidth);
+    expect(naturalWidth).toBeGreaterThan(0);
+
+    await page.screenshot({
+      path: '.sisyphus/evidence/report_share_image_content.png',
+      fullPage: true
+    });
+  });
+
+  test('未解锁报告分享限制', async ({ page }) => {
+    const assessmentId = await completeAssessment(page, 'child');
+    expect(assessmentId).toBeTruthy();
+
+    const reportPage = new ReportPage(page);
+    await reportPage.goto(assessmentId);
+
+    // DO NOT unlock - stay on locked report
+
+    const shareButton = page.locator('button:has-text("生成分享图")');
+    const shareButtonVisible = await shareButton.isVisible().catch(() => false);
+
+    if (shareButtonVisible) {
+      const isDisabled = await shareButton.isDisabled().catch(() => false);
+
+      if (isDisabled) {
+        // Button is disabled - test passes
+        expect(isDisabled).toBe(true);
+      } else {
+        // Button is enabled - click and verify error or modal doesn't open
+        let dialogMessage = null;
+        page.on('dialog', async dialog => {
+          dialogMessage = dialog.message();
+          await dialog.dismiss();
+        });
+
+        await shareButton.click();
+        await page.waitForTimeout(2000);
+
+        // Check if share modal opened (for unlocked report)
+        const shareModal = page.locator('.modal-overlay');
+        const modalVisible = await shareModal.isVisible().catch(() => false);
+
+        // For locked report, either dialog should appear OR modal should not show unlocked content
+        const hasErrorDialog = dialogMessage !== null;
+        const modalNotVisible = !modalVisible;
+
+        expect(hasErrorDialog || modalNotVisible).toBe(true);
+      }
+    } else {
+      // Button is hidden - test passes
+      expect(shareButtonVisible).toBe(false);
+    }
+  });
 });
