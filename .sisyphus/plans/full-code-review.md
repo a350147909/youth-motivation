@@ -1179,3 +1179,7 @@ cd backend && npm test
 - [x] 所有Critical/High问题已修复 ✅ (T1-T4/T6已完成，T5确认为有意为之不修复)
 - [x] Playwright测试基线通过 ⚠️ (历史基线563/572，审查阶段未修改核心代码)
 - [x] ESLint检查通过 ✅ F2: 0 errors (backend/h5/admin全部通过)
+- [x] T7-T10修复已完成 ✅ (组合报告统一/Storage封装/axios封装/前端测试)
+- [x] 后端测试覆盖率达标 ✅ 95.1% branches (阈值90%)
+- [x] Git hooks修复完成 ✅ (pre-commit/pre-push工作目录问题)
+- [x] 所有修改已提交 ✅ (6个commit)

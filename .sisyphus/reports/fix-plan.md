@@ -510,12 +510,12 @@ PRD要求组合报告使用"紫色渐变"，当前代码中未明确看到combo�
 - [x] T6: 分享图片功能 - 4h ✅ (已存在，无需修复)
 
 ### Phase 4: 代码规范 (High)
-- [ ] T7: 组合报告统一 - 3h
-- [ ] T8: Storage封装修复 - 2h
-- [ ] T9: axios封装 - 2h
+- [x] T7: 组合报告统一 - 3h ✅ (commit: fix(backend): unify combo report generation)
+- [x] T8: Storage封装修复 - 2h ✅ (commit: fix(h5): encapsulate Storage usage)
+- [x] T9: axios封装 - 2h ✅ (commit: fix(h5): unify axios usage through api.service)
 
 ### Phase 5: 测试补充 (High)
-- [ ] T10: frontend-h5测试 - 8h
+- [x] T10: frontend-h5测试 - 8h ✅ (已存在9个测试文件/150个测试，无需新建)
 
 ### 验收测试
 - [x] 所有Critical修复项完成并通过测试 ✅ (T1-T4, T6完成; T5确认为有意为之)
