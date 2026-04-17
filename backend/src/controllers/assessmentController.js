@@ -12,6 +12,7 @@ const {
   signVisitorToken
 } = require('../utils/helpers')
 const { versionCodeNames, getTypeName, getPortrait } = require('../data/assessmentMeta')
+const { getComboReport: getComboReportData } = require('../data/reports')
 
 function txUpdate(instance, data, t) {
   return t ? instance.update(data, { transaction: t }) : instance.update(data)
@@ -484,59 +485,25 @@ async function generateComboReportPair(assessment1, assessment2, t) {
 }
 
 function generateComboReport(childAssessment, parentAssessment) {
-  const parentTypeNames = {
-    supervisor: '监工型家长',
-    emotional: '悲情型家长',
-    laissez_faire: '放任无力型家长',
-    coach: '教练支持型家长'
-  }
-  
-  const childTypeNames = {
-    task_driven: '任务驱动型',
-    interest_driven: '兴趣驱动型',
-    value_driven: '价值驱动型'
-  }
-  
-  const parentAdvice = {
-    supervisor: {
-      task_driven: '您的严格管控正好契合孩子的规则意识，但要注意给孩子自主空间，避免过度控制导致孩子失去内驱力。',
-      interest_driven: '孩子的好奇心需要自由的空间来发展，建议适当放松管控，多关注孩子的兴趣点，用引导代替监督。',
-      value_driven: '孩子有强烈的求知欲，过度管控会压制孩子的探索精神，建议多给孩子自主学习的空间，做孩子的支持者而非监督者。'
-    },
-    emotional: {
-      task_driven: '孩子的任务导向可能会被您的情感压力加重负担，建议减少情感绑架，多给予正向鼓励。',
-      interest_driven: '孩子需要轻松的氛围来发展兴趣，愧疚感会扼杀创造力，建议用欣赏的眼光看待孩子的独特之处。',
-      value_driven: '孩子有强烈的自我价值追求，过度的情感压力会造成严重内耗，建议相信孩子的能力，给予无条件的支持。'
-    },
-    laissez_faire: {
-      task_driven: '孩子虽然有规则意识，但缺乏必要的引导和支持，建议多参与孩子的学习过程，给予及时的鼓励和帮助。',
-      interest_driven: '孩子需要稳定的支持来保持学习兴趣，完全放任容易导致三分钟热度，建议帮助孩子建立学习计划。',
-      value_driven: '孩子有自主学习的能力，但仍需要家长的引导和脚手架，建议多和孩子交流学习心得，做孩子的成长伙伴。'
-    },
-    coach: {
-      task_driven: '您和孩子的配合非常默契，您的支持能帮助孩子建立更强的自信，建议继续鼓励孩子尝试有挑战的任务。',
-      interest_driven: '您的支持式教育完美契合孩子的兴趣驱动，建议帮助孩子把兴趣转化为持久的学习动力。',
-      value_driven: '您和孩子的组合是理想的教育模式，您的支持能最大程度激发孩子的内驱力，建议继续给孩子足够的自主空间。'
-    }
-  }
-  
   const parentType = parentAssessment.typeResult
   const childType = childAssessment.typeResult
+  
+  const comboReport = getComboReportData(parentType, childType)
   
   return {
     title: '亲子组合测评报告',
     child: {
       version: childAssessment.version,
       type: childType,
-      typeName: childTypeNames[childType] || childType,
+      typeName: getTypeName(childAssessment.version, childType) || childType,
       score: childAssessment.score
     },
     parent: {
       type: parentType,
-      typeName: parentTypeNames[parentType] || parentType,
+      typeName: getTypeName(parentAssessment.version, parentType) || parentType,
       score: parentAssessment.score
     },
-    compatibility: parentAdvice[parentType]?.[childType] || '建议根据孩子的特点调整教育方式，建立良好的亲子互动模式。',
+    report: comboReport,
     generatedAt: new Date().toISOString()
   }
 }
