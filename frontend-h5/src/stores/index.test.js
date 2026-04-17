@@ -13,7 +13,8 @@ vi.mock('axios', () => ({
       get: (...args) => mockFns.get(...args),
       post: (...args) => mockFns.post(...args),
       interceptors: {
-        request: { use: vi.fn() }
+        request: { use: vi.fn() },
+        response: { use: vi.fn() }
       }
     }))
   }

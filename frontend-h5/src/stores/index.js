@@ -1,22 +1,6 @@
 import { defineStore } from 'pinia'
-import axios from 'axios'
+import api from '../services/api.service'
 import { storageGet, storageSet } from '../utils/storage'
-
-const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
-
-const api = axios.create({
-  baseURL: API_BASE,
-  timeout: 10000
-})
-
-// 请求拦截器添加token
-api.interceptors.request.use(config => {
-  const token = storageGet('visitorToken')
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`
-  }
-  return config
-})
 
 export const useAssessmentStore = defineStore('assessment', {
   state: () => ({
