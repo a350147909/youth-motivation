@@ -64,7 +64,7 @@ backend/src/
 - Framework: Jest + Supertest
 - Runner: `npm test` (from `backend/`)
 - 8 test files in `__tests__/` (~1700 lines total)
-- Coverage: 95% threshold on branches, functions, lines, statements
+- Coverage: 90% threshold on branches, functions, lines, statements
 - Mock pattern: `jest.mock()` with factory, `jest.requireActual()` for spies
 - Describe blocks use Chinese labels (e.g., `'计分逻辑测试'`)
 - Mock helpers: `mockReq(overrides)`, `mockRes()` with chained `status().json()`

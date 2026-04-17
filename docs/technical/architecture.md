@@ -47,7 +47,7 @@
 | 认证 | JWT | jsonwebtoken 9 | Access Token (2h) + Refresh Token (7d) |
 | 安全 | Helmet + CORS + express-rate-limit | — | 基础安全防护与接口限流 |
 | 定时任务 | node-cron | — | 数据清理等后台任务 |
-| 测试 | Jest + Supertest | — | 覆盖率阈值 95% |
+| 测试 | Jest + Supertest | — | 覆盖率阈值 90% |
 
 ### 2.3 基础设施
 

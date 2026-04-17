@@ -77,7 +77,7 @@ youth-motivation/
 ## TESTING
 | App | Framework | Runner | Files | Coverage |
 |-----|-----------|--------|-------|----------|
-| backend | Jest + Supertest | `npm test` | 8 files (~1700 lines) | 95% threshold |
+| backend | Jest + Supertest | `npm test` | 8 files (~1700 lines) | 90% threshold |
 | frontend-h5 | Vitest + Vue Test Utils | `npm run test` | 6 files (~600 lines) | None |
 | admin-dashboard | Vitest + Vue Test Utils | `npm run test` | 10 files (~1900 lines) | 171 tests |
 | E2E (Playwright) | Playwright | `cd tests && npx playwright test` | 17 spec files (~200 tests) | — |
