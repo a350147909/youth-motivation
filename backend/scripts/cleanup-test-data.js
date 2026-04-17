@@ -71,8 +71,7 @@ async function cleanupTestData() {
 
     const deletedAdmins = await Admin.destroy({
       where: {
-        username: { [Op.like]: 'TEST_%' },
-        isSuperAdmin: false
+        username: { [Op.like]: 'TEST_%' }
       },
       transaction
     })
