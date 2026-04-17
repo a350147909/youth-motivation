@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
-const { AssessmentPage } = require('../pages/h5/AssessmentPage');
-const { ReportPage } = require('../pages/h5/ReportPage');
-const { setupH5Device } = require('../helpers/h5-device');
+const { AssessmentPage } = require('../../../page-objects/h5/AssessmentPage');
+const { ReportPage } = require('../../../page-objects/h5/ReportPage');
+const { setupH5Device } = require('../../../utils/device-setup');
 
 const H5_BASE_URL = 'http://localhost:3001';
 

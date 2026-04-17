@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test')
-const { LoginPage } = require('../pages/admin/LoginPage')
-const { DashboardPage } = require('../pages/admin/DashboardPage')
-const { adminLogin } = require('../helpers/admin-login')
+const { LoginPage } = require('../../../page-objects/admin/LoginPage')
+const { DashboardPage } = require('../../../page-objects/admin/DashboardPage')
+const { adminLogin } = require('../../../utils/admin-login')
 
 const ADMIN_BASE_URL = 'http://localhost:3002'
 

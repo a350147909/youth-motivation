@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test')
-const { AuthCodesPage } = require('../pages/admin/AuthCodesPage')
-const { adminLogin } = require('../helpers/admin-login')
-const { cleanupTestAuthCodes } = require('../helpers/cleanup')
+const { AuthCodesPage } = require('../../../page-objects/admin/AuthCodesPage')
+const { adminLogin } = require('../../../utils/admin-login')
+const { cleanupTestAuthCodes } = require('../../../utils/cleanup')
 
 const ADMIN_BASE_URL = 'http://localhost:3002'
 const TEST_ADMIN_USER = { username: 'admin', password: 'admin123' }

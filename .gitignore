@@ -34,6 +34,13 @@ mysql_data/
 # Sisyphus
 .sisyphus/
 
+# Playwright MCP
 .playwright-mcp/
 screenshots/
 tmp/
+
+# Playwright test artifacts
+tests/test-results/
+tests/playwright-report/
+playwright-report/
+test-results/

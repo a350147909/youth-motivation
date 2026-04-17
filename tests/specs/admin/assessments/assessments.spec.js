@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { LoginPage } = require('../pages/admin/LoginPage');
-const { AssessmentsPage } = require('../pages/admin/AssessmentsPage');
+const { LoginPage } = require('../../../page-objects/admin/LoginPage');
+const { AssessmentsPage } = require('../../../page-objects/admin/AssessmentsPage');
 
 test.describe('测评记录管理测试', () => {
   let loginPage;

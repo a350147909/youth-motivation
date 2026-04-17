@@ -1,12 +1,12 @@
 const { test, expect } = require('@playwright/test');
-const { AssessmentPage } = require('../pages/h5/AssessmentPage');
-const { ReportPage } = require('../pages/h5/ReportPage');
-const { HistoryPage } = require('../pages/h5/HistoryPage');
-const { AuthCodePage } = require('../pages/h5/AuthCodePage');
-const { AuthCodesPage } = require('../pages/admin/AuthCodesPage');
-const { adminLogin } = require('../helpers/admin-login');
-const { setupH5Device, clearH5Device } = require('../helpers/h5-device');
-const { generateTestAuthCode, isTestCode } = require('../helpers/test-data');
+const { AssessmentPage } = require('../../../page-objects/h5/AssessmentPage');
+const { ReportPage } = require('../../../page-objects/h5/ReportPage');
+const { HistoryPage } = require('../../../page-objects/h5/HistoryPage');
+const { AuthCodePage } = require('../../../page-objects/h5/AuthCodePage');
+const { AuthCodesPage } = require('../../../page-objects/admin/AuthCodesPage');
+const { adminLogin } = require('../../../utils/admin-login');
+const { setupH5Device, clearH5Device } = require('../../../utils/device-setup');
+const { generateTestAuthCode, isTestCode } = require('../../../fixtures/test-data');
 
 const H5_BASE_URL = 'http://localhost:3001';
 const ADMIN_BASE_URL = 'http://localhost:3002';

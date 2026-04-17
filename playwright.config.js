@@ -7,6 +7,6 @@ const baseConfig = require('./tests/playwright.config');
  */
 module.exports = {
   ...baseConfig,
-  testDir: './tests',
+  testDir: './tests/specs',
   outputDir: './tests/test-results',
 };

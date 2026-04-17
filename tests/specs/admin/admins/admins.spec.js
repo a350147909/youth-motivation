@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const { LoginPage } = require('../pages/admin/LoginPage');
-const { AdminsPage } = require('../pages/admin/AdminsPage');
+const { LoginPage } = require('../../../page-objects/admin/LoginPage');
+const { AdminsPage } = require('../../../page-objects/admin/AdminsPage');
 
 const ADMIN_BASE_URL = 'http://localhost:3002';
 const SUPERADMIN_USER = { username: 'admin', password: 'admin123' };

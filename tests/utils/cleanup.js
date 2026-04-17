@@ -1,4 +1,4 @@
-const { isTestCode } = require('./test-data')
+const { isTestCode } = require('../fixtures/test-data')
 const { adminLogin } = require('./admin-login')
 
 const ADMIN_BASE_URL = 'http://localhost:3002'

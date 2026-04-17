@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { HomePage } = require('../pages/h5/HomePage');
+const { HomePage } = require('../../../page-objects/h5/HomePage');
 
 const H5_BASE_URL = 'http://localhost:3001';
 
