@@ -42,6 +42,12 @@
   - 超级管理员可删除普通管理员账号
   - 管理员列表新增"操作"列，显示重置密码和删除按钮
   - 普通管理员隐藏"管理员"导航入口，仅超级管理员可见
+- 2026-04-17 - **PRD代码一致性修正**：修正PRD与实际代码的11处差异
+  - §11.2：修正7个管理后台API路径（登录、登出、统计、授权码生成/导出）
+  - §4.4.1/§4.4.4：明确授权码格式为"必须以E/T/P/C开头，后跟7-15位字母数字（总长8-16位）"
+  - §7.1：明确报告为读取时动态生成，快照仅用于历史追溯
+  - §8.1：管理员角色从"单一角色"修正为"超级管理员+普通管理员双角色体系"；密码要求从"8位以上含大小写字母数字"修正为"6位以上"
+  - §11.1：移除不存在的`/auth/refresh`和`/reports/:id`接口；新增`/assessments/:id/sibling`、`/assessments/:id/can-unlock-combo`、`/assessments/:id/combo-report`、`/assessments/:id/share-image`接口
 
 ---
 
@@ -1172,7 +1178,7 @@
 #### 4.4.1 授权码格式规范
 
 **格式**: 首字母标识法（版本前缀 + 随机码）
-**长度**: 8-16位
+**长度**: 总长8-16位，必须以E/T/P/C开头，后跟7-15位字母数字
 **字符集**: 大小写字母 + 数字
 
 **版本前缀定义**:
@@ -1211,7 +1217,7 @@
 #### 4.4.4 授权码验证规则
 
 **验证流程**:
-1. 校验授权码格式（8-16位，字母数字混合）
+1. 校验授权码格式（必须以E/T/P/C开头，总长8-16位）
 2. 查询授权码是否存在且未使用
 3. 校验授权码版本与测评版本是否匹配
 4. 标记授权码为已使用，绑定当前测评记录
@@ -1567,9 +1573,9 @@
 ### 7.1 数据存储方案
 
 **本期实现**：动态报告内容生成
-- 测评完成时，将报告内容快照存储到assessments表`report_content`字段（用于历史追溯）
-- **历史报告查看**：实时从模板动态生成报告内容，模板变更后用户看到最新内容
-- 数据库中仍保留`report_content`快照，但读取时使用动态生成确保内容最新
+- **读取时动态生成**：每次查看报告时，从模板实时动态生成最新内容，确保模板更新后用户立即看到最新报告
+- 测评完成时，同时存储报告内容快照到assessments表`report_content`字段（用于历史追溯和数据恢复）
+- 数据库中保留`report_content`快照，但读取报告时以动态生成为主，确保内容时效性
 
 **预留扩展**：结构化JSON模板（v2.3+版本实现）
 - 存储格式：结构化JSON
@@ -1673,8 +1679,10 @@
 
 ### 8.1 管理员账号体系
 
-**账号创建**: 超级管理员在后台创建其他管理员账号（本期单一角色）
-**角色体系**: **单一角色**（所有管理员权限相同，v2.3+考虑细分角色）
+**账号创建**: 超级管理员在后台创建其他管理员账号
+**角色体系**: **双角色体系**
+- **超级管理员（superadmin）**：拥有全部权限，可创建/重置/删除普通管理员，可查看所有数据
+- **普通管理员（admin）**：数据统计、授权码管理、用户管理、测评记录管理，普通管理员不可见管理员管理入口
 
 **功能权限**:
 - 数据统计查看
@@ -1690,7 +1698,7 @@
 - 删除操作记录审计日志
 
 **安全策略**:
-- 密码强度要求：8位以上，包含大小写字母和数字
+- 密码强度要求：6位以上
 - 登录失败限流：5分钟内最多5次失败尝试
 - 会话超时：30分钟无操作自动登出
 
@@ -1921,7 +1929,6 @@ admins ||--o{ audit_logs : creates
 
 **认证相关**:
 - `POST /auth/device` - 设备指纹认证，获取访客Token（用于标识设备，非JWT）
-- `POST /auth/refresh` - 刷新访客Token（设备指纹失效时重新获取）
 
 **Token说明**: 用户端使用**设备指纹Token**（visitorToken），用于匿名用户标识和关联测评记录。此Token由设备指纹生成，与后台管理端的JWT Token不同，无过期时间限制，仅在清除浏览器数据后失效。
 
@@ -1930,26 +1937,26 @@ admins ||--o{ audit_logs : creates
 - `POST /assessments` - 提交测评（匿名）
 - `GET /assessments/:id` - 获取测评结果（需授权码验证或已授权）
 - `GET /assessments/history` - 获取历史测评记录
+- `GET /assessments/:id/sibling` - 获取同设备完成的另一版本测评（如儿童版完成后查家长版）
+- `GET /assessments/:id/can-unlock-combo` - 检查是否可解锁组合报告
+- `GET /assessments/:id/combo-report` - 获取亲子组合报告
+- `GET /assessments/:id/share-image` - 生成分享图
 
 **授权码相关**:
 - `POST /auth-codes/validate` - 验证授权码
   - 请求: `{ code: "E1234ABCD5678", assessment_id: "xxx" }`
   - 响应: `{ valid: true, version: "child" }` 或错误信息
 
-**报告相关**:
-- `GET /reports/:assessment_id` - 获取报告内容（需已授权）
-- `POST /reports/:assessment_id/share-image` - 生成分享图
-
 ### 11.2 管理后台API
 
 **认证**:
-- `POST /admin/auth/login` - 管理员登录
-- `POST /admin/auth/logout` - 管理员登出
+- `POST /admin/login` - 管理员登录
+- `POST /admin/logout` - 管理员登出
 
 **数据统计**:
-- `GET /admin/statistics/overview` - 总览数据
-- `GET /admin/statistics/trends` - 趋势数据（支持日期筛选）
-- `GET /admin/statistics/distribution` - 类型分布
+- `GET /admin/dashboard/stats` - 总览数据
+- `GET /admin/dashboard/trends` - 趋势数据（支持日期筛选）
+- `GET /admin/dashboard/distribution` - 类型分布
 
 **用户管理**:
 - `GET /admin/users` - 用户列表（分页）
@@ -1957,9 +1964,9 @@ admins ||--o{ audit_logs : creates
 - `GET /admin/users/:id/assessments` - 用户测评历史
 
 **授权码管理**:
-- `POST /admin/auth-codes/generate` - 批量生成授权码
+- `POST /admin/auth-codes` - 批量生成授权码
 - `GET /admin/auth-codes` - 授权码列表
-- `GET /admin/auth-codes/export` - 导出授权码（Excel）
+- `GET /admin/export/auth-codes` - 导出授权码（Excel）
 
 **报告管理**（本期不做，v2.3+预留）:
 - `GET /admin/reports/templates` - 报告模板列表（预留接口）
