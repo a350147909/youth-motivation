@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import Report from './Report.vue'
+import Report from '../views/Report.vue'
 
 vi.mock('vue-router', () => ({
   useRoute: vi.fn(() => ({ params: { id: 'test-assessment-id' }, query: {} })),

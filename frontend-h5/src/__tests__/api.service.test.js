@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import MockAdapter from 'axios-mock-adapter'
 
-import api, { authService, assessmentService } from './api.service'
+import api, { authService, assessmentService } from '../services/api.service'
 
 describe('api.service', () => {
   let mock

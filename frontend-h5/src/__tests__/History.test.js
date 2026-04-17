@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import History from './History.vue'
+import History from '../views/History.vue'
 import { assessmentService } from '../services/api.service'
 
 vi.mock('../services/api.service', () => ({

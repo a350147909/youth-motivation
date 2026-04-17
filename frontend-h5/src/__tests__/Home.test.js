@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import Home from './Home.vue'
+import Home from '../views/Home.vue'
 
 const mockPush = vi.fn()
 const mockResetAssessment = vi.fn()
