@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useAdminStore } from './admin'
+import { useAdminStore } from '../stores/admin'
 
 vi.mock('@/utils/storage', () => ({
   storageGet: vi.fn(),

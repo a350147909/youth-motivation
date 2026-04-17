@@ -6,7 +6,7 @@ import {
   getAuthCodeUsedAtDisplay,
   getAdminRoleText,
   getAdminStatusText
-} from './formatters'
+} from '../utils/formatters'
 
 describe('utils/formatters.js', () => {
   describe('formatDate', () => {

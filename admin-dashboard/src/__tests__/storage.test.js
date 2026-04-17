@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { storageGet, storageSet, storageRemove } from './storage'
+import { storageGet, storageSet, storageRemove } from '../utils/storage'
 
 describe('utils/storage.js', () => {
   beforeEach(() => {
