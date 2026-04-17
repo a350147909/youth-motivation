@@ -97,6 +97,9 @@ indexes: [{ fields: ['created_at'] }]         // 索引用 DB 列名
   - `logger.js` 是唯一允许底层调用 `console` 的模块
 - **魔法值**：禁止裸数字/字符串，优先使用命名常量或配置项
 - **提交门禁**：所有代码提交前必须通过 `npm run lint`（即 ESLint 零错误），禁止在存在 lint error 的状态下提交代码
+- **测试要求**：功能、接口等任何逻辑变更，必须同步新增/修改对应的单元测试（unit test）及 Playwright 端到端测试用例
+- **测试门禁**：提交代码前必须通过全部单元测试与 Playwright 测试套件；若仅涉及文档或配置，可豁免并备注说明
+- **重大变更提醒**：涉及核心业务逻辑、数据库结构、接口契约、权限流程等重大调整时，必须提醒用户确认是否需要全量回归 Playwright 测试套件
 
 ### 后端 (Node.js / Express) 规范
 - **模块系统**：严格使用 CommonJS（`require` / `module.exports`）
