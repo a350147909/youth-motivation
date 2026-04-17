@@ -29,13 +29,41 @@ cd admin-dashboard && npm install && npm run dev  # http://localhost:3002
 
 ### 测试
 
+#### 单元测试
+
 ```bash
-# 后端测试
+# 后端测试 (Jest + Supertest)
 cd backend && npm test
 
-# H5 前端测试
+# H5 前端测试 (Vitest)
 cd frontend-h5 && npm run test
 ```
+
+#### E2E 测试 (Playwright)
+
+```bash
+cd tests
+
+# 安装依赖
+npm install
+
+# 运行全部测试
+npx playwright test
+
+# 运行指定模块
+npx playwright test specs/h5/home/
+npx playwright test specs/admin/auth/
+
+# 生成 HTML 报告
+npx playwright test --reporter=html
+npx playwright show-report test-results
+
+# 清理测试残留数据
+node scripts/cleanup-test-data.js
+```
+
+> **注意**：运行 Playwright 测试前请确保 backend/.env 中 `NODE_ENV=development`，
+> 否则生产环境的限流配置会导致测试失败。
 
 ### Docker 部署
 
@@ -114,6 +142,14 @@ youth-motivation-assessment/
 ├── 📁 docker/                        # Docker配置
 │   ├── docker-compose.yml
 │   └── nginx.conf
+├── 📁 tests/                         # E2E 测试 (Playwright)
+│   ├── specs/                        # 测试用例
+│   │   ├── admin/                    # Admin 后台测试
+│   │   └── h5/                       # H5 前端测试
+│   ├── page-objects/                 # Page Object Model
+│   ├── fixtures/                     # 测试数据
+│   ├── utils/                        # 测试工具
+│   └── scripts/                      # 独立工具脚本
 ```
 
 ## 核心功能模块
@@ -167,6 +203,16 @@ youth-motivation-assessment/
 - 接口限流（60次/分钟）
 - SQL注入防护（参数化查询）
 - XSS防护（输入过滤+输出转义）
+
+## 开发规范
+
+开发前请务必阅读 `AGENTS.md`，包含：
+- 代码风格规范（缩进、引号、分号、命名等）
+- 前后端开发约定
+- 数据库设计规范
+- **测试要求**：功能/接口变更必须同步新增单元测试和 Playwright 用例
+- **提交门禁**：提交前需通过 ESLint、单元测试和 Playwright 套件
+- Sequelize 字段映射规范（camelCase ↔ snake_case）
 
 ## 文档同步规范
 
