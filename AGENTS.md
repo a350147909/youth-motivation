@@ -14,7 +14,8 @@ youth-motivation/
 ├── database/           # MySQL schema.sql + migrations/ + seeds/
 ├── docker/             # docker-compose.yml + nginx.conf
 ├── docs/               # API spec, deployment manual, requirements
-└── frontend-h5/        # Vue3 H5 mobile (Pinia) → :3001
+├── frontend-h5/        # Vue3 H5 mobile (Pinia) → :3001
+└── tests/              # Playwright E2E tests
 ```
 
 ## WHERE TO LOOK
@@ -29,6 +30,10 @@ youth-motivation/
 | Modify auth/JWT | backend/src/middleware/auth.js | validateAdminToken |
 | Config env vars | backend/src/config/index.js | JWT_SECRET, DB creds, CORS |
 | Data retention | backend/src/services/dataRetention.js | Scheduled cleanup |
+| Add E2E test | tests/specs/ | Admin/H5 specs in respective folders |
+| Fix page object | tests/page-objects/ | admin/ and h5/ subfolders |
+| Update test data | tests/fixtures/ | test-data.js |
+| Cleanup test data | backend/scripts/cleanup-test-data.js | DB-level cleanup for TEST_ data |
 
 ## CODE MAP
 | Component | Location | Role |
@@ -39,7 +44,13 @@ youth-motivation/
 | Scoring logic | backend/src/utils/helpers.js | 3 version-specific functions |
 | Report content | backend/src/data/reports.js | 10 report types |
 | Sequelize models | backend/src/models/index.js | Model definitions + associations |
-| Rate limiter | backend/src/middleware/rateLimit.js | 60 req/min on /api/ |
+| Rate limiter | backend/src/middleware/rateLimit.js | 60 req/min on /api/ (dev: 600) |
+| E2E test specs | tests/specs/ | Playwright E2E for admin & h5 |
+| Test page objects | tests/page-objects/ | POM for admin & h5 pages |
+| Test fixtures | tests/fixtures/test-data.js | Test data generators |
+| Test utils | tests/utils/ | cleanup.js, admin-login.js, device-setup.js |
+| Test cleanup script | backend/scripts/cleanup-test-data.js | DB-level TEST_ data cleanup |
+| Global teardown | tests/utils/global-teardown.js | Auto-cleanup after test suite |
 
 ## CONVENTIONS (THIS PROJECT)
 - Backend: CommonJS (`require`/`module.exports`), frontends: ESM (`import`/`export`)
@@ -160,6 +171,7 @@ indexes: [{ fields: ['created_at'] }]         // 索引用 DB 列名
 | backend | Jest + Supertest | `npm test` | 8 files (~1700 lines) | 95% threshold |
 | frontend-h5 | Vitest + Vue Test Utils + axios-mock-adapter | `npm run test` | 6 files (~600 lines) | None |
 | admin-dashboard | **NONE** | — | 0 | — |
+| E2E (Playwright) | Playwright | `cd tests && npx playwright test` | 17 spec files (~200 tests) | — |
 
 ## COMMANDS
 ```bash
@@ -168,9 +180,18 @@ cd backend && npm run dev        # API on :3000
 cd frontend-h5 && npm run dev    # H5 on :3001
 cd admin-dashboard && npm run dev # Admin on :3002
 
-# Tests
+# Unit Tests
 cd backend && npm test           # Jest
 cd frontend-h5 && npm run test   # Vitest run
+
+# E2E Tests (Playwright) — MUST run from tests/ directory
+cd tests && npx playwright test                    # Run all E2E tests
+cd tests && npx playwright test specs/h5/home/     # Run specific module
+cd tests && npx playwright test --reporter=html    # Generate HTML report
+
+# Test Data Cleanup
+cd backend && node scripts/cleanup-test-data.js    # DB-level TEST_ data cleanup
+cd tests && node scripts/cleanup-test-data.js      # Wrapper script
 
 # Build
 cd frontend-h5 && npm run build
@@ -183,15 +204,23 @@ cd docker && docker-compose up -d --build
 ## NOTES
 - Auth codes: E(child), T(teen), P(parent), C(combo)
 - Scoring: Q4/Q5 special rules in child version; teen A=1/B=2/C=3; parent 8 scoring questions
-- Rate limit: 60 req/min on /api/
+- Rate limit: 60 req/min on /api/ (dev: 600 req/min) — backend `.env` MUST be `NODE_ENV=development` for Playwright tests
 - Test describe blocks use Chinese labels (e.g., `'计分逻辑测试'`)
 - 3 assessment themes: child=#FF6B35 (活力橙), teen=#3B82F6 (电光蓝), parent=#1E3A5F (深海蓝)
+- E2E tests: 102 tests across 17 spec files, global teardown auto-cleans TEST_ data after each run
+- Playwright config: 1 worker, 120s test timeout, 30s action timeout, 2 retries (all in `tests/playwright.config.js`)
+- Test cleanup: `backend/scripts/cleanup-test-data.js` handles TEST_ users, assessments, auth codes, and admin accounts (including superadmins)
 
-## RECENT COMMITS (2026-04-12)
-- `fca28b7` — feat: auth code lookup for reclaimed reports
-- `c87939c` — fix: scroll position reset on route change
-- `8ca52eb` — fix: comprehensive migration script for duplicate indexes
-- `934c8ec` — fix: remove redundant unique constraints from Sequelize models
+## RECENT COMMITS (2026-04-17)
+- `13fbcbf` — docs(readme): add Playwright E2E testing and development standards
+- `0f1b412` — chore(tests): remove root-level playwright.config.js
+- `4166725` — docs(standards): add testing requirements to coding standards
+- `f7096a4` — fix(cleanup): allow deletion of TEST_ superadmin accounts
+- `2d7c297` — feat(cleanup): add backend DB cleanup script for comprehensive test data removal
+- `4d0dfd0` — feat(tests): add standalone cleanup script for test data
+- `4369fc1` — feat(tests): add global teardown to auto-clean residual test data
+- `044a7fd` — refactor(tests): restructure Playwright test directory for clarity
+- `5cc8f7b` — test(e2e): stabilize full playwright test suite with bug fixes and config updates
 
 ## DATABASE ISSUES (Resolved)
 - MySQL "Too many keys specified; max 64 keys allowed" — caused by 180+ duplicate indexes on users, auth_codes, admins tables
