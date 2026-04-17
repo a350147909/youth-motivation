@@ -1,0 +1,49 @@
+#!/bin/bash
+# Pre-push hook: enforce full test suite before push
+# Installation: cp scripts/git-hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+
+set -e
+
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+echo "🚀 Pre-push checks starting..."
+
+# Run all unit tests first
+echo ""
+echo "🧪 Running backend unit tests..."
+cd backend && npm test
+cd ..
+
+echo ""
+echo "🧪 Running frontend-h5 unit tests..."
+cd frontend-h5 && npm run test
+cd ..
+
+# Check if core logic/files changed that warrant Playwright regression
+PUSH_FILES=$(git diff --name-only HEAD@{push}..HEAD 2>/dev/null || git diff --name-only origin/main..HEAD)
+
+CORE_CHANGED=false
+for file in $PUSH_FILES; do
+  case "$file" in
+    backend/src/*|frontend-h5/src/*|admin-dashboard/src/*)
+      CORE_CHANGED=true
+      ;;
+  esac
+done
+
+if [ "$CORE_CHANGED" = true ]; then
+  echo ""
+  echo "🎭 Core logic changed — running Playwright E2E tests..."
+  echo "   (This may take a few minutes)"
+  cd tests && npx playwright test
+cd ..
+else
+  echo -e "${YELLOW}⚠️  No core logic changes — skipping Playwright E2E${NC}"
+fi
+
+echo ""
+echo -e "${GREEN}✅ All pre-push checks passed!${NC}"
+echo ""

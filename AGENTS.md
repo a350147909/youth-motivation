@@ -59,6 +59,7 @@ youth-motivation/
 - 测试要求：功能/接口变更必须同步新增单元测试 + Playwright 用例
 - 测试门禁：提交前通过全部测试；仅文档/配置变更可豁免
 - **代码规范门禁：提交前必须通过 ESLint 检查（`npm run lint` 或 `npx eslint`）**
+- **强制机制**：已配置 git hooks（`scripts/git-hooks/`），提交前自动运行 lint + 单元测试，推送前自动运行全部测试（含 Playwright）
 - 重大变更提醒：核心逻辑/DB/接口/权限变更时，提醒全量回归 Playwright 套件
 - 后端控制器：`try-catch` 包裹，成功 `formatResponse()`，错误 `next(error)`
 - 后端环境变量：统一从 `src/config/index.js` 读取，禁止业务代码直接 `process.env`
