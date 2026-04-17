@@ -1,4 +1,4 @@
-# 少年学习动力觉醒测评系统 - 项目结构1
+# 少年学习动力觉醒测评系统
 
 ## 技术栈
 - **前端H5**: Vue 3 + Vite + Pinia + Vue Router
@@ -7,14 +7,71 @@
 - **数据库**: MySQL 8.1
 - **部署**: Docker + Docker Compose
 
+## 快速开始
+
+### 环境要求
+- Node.js >= 18
+- MySQL 8.1
+- Docker & Docker Compose（可选）
+
+### 本地开发
+
+```bash
+# 1. 启动后端
+cd backend && npm install && npm run dev     # http://localhost:3000
+
+# 2. 启动 H5 前端
+cd frontend-h5 && npm install && npm run dev  # http://localhost:3001
+
+# 3. 启动后台管理
+cd admin-dashboard && npm install && npm run dev  # http://localhost:3002
+```
+
+### 测试
+
+```bash
+# 后端测试
+cd backend && npm test
+
+# H5 前端测试
+cd frontend-h5 && npm run test
+```
+
+### Docker 部署
+
+```bash
+cd docker && docker-compose up -d --build
+```
+
 ## 项目目录结构
 
 ```
 youth-motivation-assessment/
 ├── 📁 docs/                          # 文档
-│   ├── architecture.md               # 架构设计文档
-│   ├── api-spec.md                   # API接口规范
-│   └── deployment.md                 # 部署手册
+│   ├── 📁 technical/                 # 技术文档
+│   │   ├── architecture.md           # 架构设计文档
+│   │   ├── api-spec.md               # API接口规范
+│   │   ├── database-design.md        # 数据库设计文档
+│   │   ├── deployment.md             # 部署手册
+│   │   └── user-guide.md             # 用户操作手册
+│   ├── 📁 product/                   # 产品/需求文档
+│   │   ├── PRD_需求规格说明书.md      # 需求规格说明书
+│   │   ├── 少年学习动力觉醒测评系统 需求说明文档（最终版）.docx
+│   │   ├── 1. 少年学习动力觉醒项目测评问卷【题目设置】.docx
+│   │   └── 2.少年学习动力觉醒项目 线上测评系统 完整报告体系.docx
+│   ├── 📁 design/                    # 设计文档
+│   │   └── design-combo-guidance-card.md
+│   ├── 📁 legal/                     # 法律合规文档
+│   │   ├── 用户协议.md
+│   │   └── 隐私政策.md
+│   ├── 📁 project/                   # 项目管理/开发对接
+│   │   └── 开发对接简版，子任务说明.docx
+│   ├── 📁 assets/                    # 设计资源/图片素材
+│   │   └── 📁 child-assessment-images/
+│   │       └── ...                   # 儿童版配套图片
+│   └── 📁 superpowers/               # 开发规范与计划
+│       ├── 📁 specs/                 # 技术/设计规范
+│       └── 📁 plans/                 # 实施计划
 ├── 📁 backend/                       # 后端服务
 │   ├── src/
 │   │   ├── config/                   # 配置文件
@@ -110,3 +167,11 @@ youth-motivation-assessment/
 - 接口限流（60次/分钟）
 - SQL注入防护（参数化查询）
 - XSS防护（输入过滤+输出转义）
+
+## 文档同步规范
+
+凡是涉及功能调整（UI/UX变更、业务逻辑变更、新增功能），必须同步更新：
+- `docs/product/PRD_需求规格说明书.md`
+- 相关设计文档（`docs/superpowers/specs/`、`docs/superpowers/plans/`、`docs/technical/architecture.md`、`docs/technical/api-spec.md`）
+
+详见 `docs/README.md` 了解文档分类索引。
