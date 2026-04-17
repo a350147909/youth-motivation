@@ -165,6 +165,8 @@ backend/src/
 └── __tests__/              # Jest 测试套件
 ```
 
+> **统一测试目录约定**：所有 3 个项目（backend、frontend-h5、admin-dashboard）的单元测试均统一存放在 `src/__tests__/` 目录下，保持结构一致性。
+
 ### 5.2 中间件处理链
 
 请求进入 `app.js` 后按以下顺序处理：

@@ -75,12 +75,14 @@ youth-motivation/
 - README references scripts/setup.sh and scripts/deploy.sh that don't exist on disk
 
 ## TESTING
-| App | Framework | Runner | Files | Coverage |
-|-----|-----------|--------|-------|----------|
-| backend | Jest + Supertest | `npm test` | 8 files (~1700 lines) | 90% threshold |
-| frontend-h5 | Vitest + Vue Test Utils | `npm run test` | 6 files (~600 lines) | None |
-| admin-dashboard | Vitest + Vue Test Utils | `npm run test` | 10 files (~1900 lines) | 171 tests |
-| E2E (Playwright) | Playwright | `cd tests && npx playwright test` | 17 spec files (~200 tests) | — |
+| App | Framework | Runner | Files | Tests | Coverage |
+|-----|-----------|--------|-------|-------|----------|
+| backend | Jest + Supertest | `npm test` | 11 files | 513 | 90% threshold |
+| frontend-h5 | Vitest + Vue Test Utils | `npm run test` | 9 files | 150 | None |
+| admin-dashboard | Vitest + Vue Test Utils | `npm run test` | 11 files | 205 | None |
+| E2E (Playwright) | Playwright | `cd tests && npx playwright test` | 17 spec files | ~200 | — |
+
+**测试目录结构**：所有单元测试统一存放在 `src/__tests__/` 目录下（backend / frontend-h5 / admin-dashboard 一致）
 
 - Auth codes: E(child), T(teen), P(parent), C(combo)
 - Scoring: Q4/Q5 special rules in child version; teen A=1/B=2/C=3; parent 8 scoring questions

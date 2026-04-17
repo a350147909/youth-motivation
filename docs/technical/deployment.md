@@ -173,6 +173,26 @@ VITE_API_BASE=/api/v1 npm run build
 #### 部署
 将构建文件部署到对应的子目录（如 `/admin`）。
 
+### 5. Git Hooks 配置
+
+项目使用 Git Hooks 强制提交门禁，确保代码提交前通过 ESLint 检查和单元测试。
+
+#### 安装 Hooks
+```bash
+# Install git hooks
+cp scripts/git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+cp scripts/git-hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+```
+
+#### Hooks 说明
+
+| Hook | 触发时机 | 作用 |
+|------|----------|------|
+| **pre-commit** | `git commit` | 对有 staged 更改的项目运行 lint + 单元测试 |
+| **pre-push** | `git push` | 对所有 3 个项目运行完整的单元测试套件 |
+
+pre-commit 只检查本次提交中涉及变更的项目（backend / frontend-h5 / admin-dashboard），执行速度快。pre-push 进行全量回归测试，确保没有引入其他项目的破坏性变更。
+
 ---
 
 ## 生产环境配置
