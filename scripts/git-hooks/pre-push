@@ -4,6 +4,10 @@
 
 set -e
 
+# Ensure we run from the repo root regardless of where git push was invoked
+REPO_ROOT=$(git rev-parse --show-toplevel)
+cd "$REPO_ROOT"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
@@ -14,13 +18,11 @@ echo "🚀 Pre-push checks starting..."
 # Run all unit tests first
 echo ""
 echo "🧪 Running backend unit tests..."
-cd backend && npm test
-cd ..
+(cd backend && npm test)
 
 echo ""
 echo "🧪 Running frontend-h5 unit tests..."
-cd frontend-h5 && npm run test
-cd ..
+(cd frontend-h5 && npm run test)
 
 echo ""
 echo "🧪 Running admin-dashboard unit tests..."
