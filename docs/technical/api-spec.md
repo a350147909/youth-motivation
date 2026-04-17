@@ -18,6 +18,12 @@
 }
 ```
 
+### formatResponse 说明
+- 成功时 `code` 为 `0`，错误时为对应 HTTP 状态码（400/401/403/404/409/429/500）
+- `data` 字段在值为 `null` 时会被省略（如 `formatResponse(0, 'success')` 不含 `data` 字段）
+- 错误码标识（如 `AUTH_CODE_USED`）放在 `data.error` 中
+- 验证错误详情放在 `data.errors` 数组中（来自 express-validator）
+
 ### 状态码
 
 | Code | 含义 |
@@ -168,7 +174,8 @@ Authorization: Bearer {visitorToken}
     "typeName": "兴趣驱动型探险家",
     "portrait": "你是充满好奇心的奇遇发现者...",
     "reportContent": "string",    // 完整报告内容（HTML）
-    "authCode": null,             // 使用的授权码
+    "isAuthorized": false,         // 是否已授权（已绑定授权码）
+    "authCode": null,             // 使用的授权码（未授权时为null）
     "canViewCombo": false,        // 是否可以查看组合报告
     "createdAt": "2026-04-10T10:00:00Z"
   }
@@ -207,7 +214,68 @@ Authorization: Bearer {visitorToken}
     "valid": true,
     "version": "E",               // 授权码版本
     "versionName": "儿童版",
-    "canViewCombo": false         // 是否可以查看组合报告
+    "canViewCombo": false,         // 是否可以查看组合报告
+    "assessmentId": "string"       // 测评ID（非C码首次绑定时返回）
+  }
+}
+```
+
+**C码响应示例**（首次使用）:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "valid": true,
+    "version": "C",
+    "versionName": "组合版",
+    "unlockType": "single",
+    "message": "C码首次使用，已解锁当前版本报告"
+  }
+}
+```
+
+**C码响应示例**（第二次使用，解锁组合报告）:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "valid": true,
+    "version": "C",
+    "versionName": "组合版",
+    "unlockType": "combo",
+    "message": "双版本测评完成，已解锁组合报告",
+    "comboReport": {
+      "childAssessmentId": "string",
+      "parentAssessmentId": "string",
+      "childType": "interest_driven",
+      "parentType": "coach",
+      "report": {}
+    }
+  }
+}
+```
+
+**C码响应示例**（同一assessment重复验证）:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "valid": true,
+    "version": "C",
+    "versionName": "组合版",
+    "unlockType": "combo",
+    "canUnlockCombo": true,
+    "comboStatus": {
+      "canUnlock": true,
+      "currentVersion": "child",
+      "siblingVersion": "parent",
+      "siblingCompleted": true,
+      "hasComboReport": true,
+      "siblingAssessmentId": "string"
+    }
   }
 }
 ```
@@ -252,7 +320,52 @@ Authorization: Bearer {visitorToken}
 
 ---
 
-### 7. 生成分享图
+### 7. 通过授权码查找报告
+
+#### GET /assessments/by-auth-code/:code
+通过已使用的授权码查找绑定的测评报告（用于清除数据后恢复报告查看）
+
+**路径参数**:
+- `code`: 授权码（格式：E/T/P/C + 8-15位字母数字）
+
+**请求头**:
+```
+Authorization: Bearer {visitorToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "id": "string",
+    "version": "child",
+    "score": 28,
+    "typeResult": "interest_driven",
+    "typeName": "兴趣驱动型探险家",
+    "portrait": "你是充满好奇心的奇遇发现者...",
+    "createdAt": "2026-04-10T10:00:00Z",
+    "isAuthorized": true,
+    "isReclaimed": false,
+    "reportContent": "string",
+    "isComboCode": false
+  }
+}
+```
+
+**说明**:
+- `isReclaimed`: 是否为跨设备找回（当测评所属用户ID与当前用户ID不同时为true）
+- `isComboCode`: 是否为C码授权码
+- 若为C码，响应还包含 `siblingAssessmentId`、`siblingVersion`、`canViewCombo` 及 `siblingReport` 字段
+
+**错误码**:
+- 400: 授权码格式不正确 / 该授权码尚未使用
+- 404: 授权码不存在 / 绑定的测评记录不存在
+
+---
+
+### 8. 生成分享图
 
 #### POST /assessments/:id/share-image
 生成分享图片
@@ -278,7 +391,7 @@ Authorization: Bearer {visitorToken}
 
 ---
 
-### 8. 查询同类版本测评
+### 9. 查询同类版本测评
 
 #### GET /assessments/:id/sibling
 查询同设备上另一版本的测评记录
@@ -306,7 +419,7 @@ Authorization: Bearer {visitorToken}
 
 ---
 
-### 9. 检查组合报告解锁资格
+### 10. 检查组合报告解锁资格
 
 #### GET /assessments/:id/can-unlock-combo
 检查是否可以解锁组合报告
@@ -334,7 +447,7 @@ Authorization: Bearer {visitorToken}
 
 ---
 
-### 10. 获取组合报告
+### 11. 获取组合报告
 
 #### GET /assessments/:id/combo-report
 获取亲子组合报告
@@ -409,6 +522,7 @@ Authorization: Bearer {visitorToken}
   "code": 0,
   "message": "success",
   "data": {
+    "id": 1,                        // 管理员ID
     "accessToken": "string",      // Access Token（2小时有效期）
     "refreshToken": "string",     // Refresh Token（7天有效期）
     "expiresIn": 7200,
@@ -490,9 +604,61 @@ Authorization: Bearer {accessToken}
     "dates": ["2026-04-01", "2026-04-02", ...],
     "counts": [45, 67, 89, ...],
     "versionBreakdown": {
-      "child": [20, 30, 40, ...],
-      "teen": [15, 20, 25, ...],
-      "parent": [10, 17, 24, ...]
+      "E": [20, 30, 40, ...],
+      "T": [15, 20, 25, ...],
+      "P": [10, 17, 24, ...],
+      "C": [5, 8, 12, ...],
+      "comboReport": [3, 5, 7, ...]
+    }
+  }
+}
+```
+
+**说明**:
+- `versionBreakdown` 使用授权码版本（E/T/P/C）而非测评版本（child/teen/parent），这是设计意图——按授权码类型统计可直观反映付费转化情况
+- `comboReport` 数组统计每日生成组合报告的数量
+
+#### GET /admin/dashboard/distribution
+获取分布数据（按版本的类型分布与分数统计）
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "versionDistribution": {
+      "child": 400,
+      "teen": 300,
+      "parent": 534
+    },
+    "typeDistribution": {
+      "child": {
+        "task_driven": 120,
+        "interest_driven": 150,
+        "value_driven": 130
+      },
+      "teen": {
+        "task_driven": 100,
+        "interest_driven": 110,
+        "value_driven": 90
+      },
+      "parent": {
+        "supervisor": 150,
+        "emotional": 130,
+        "laissez_faire": 120,
+        "coach": 134
+      }
+    },
+    "scoreDistribution": {
+      "child": { "min": 15, "max": 45, "avg": 28.5 },
+      "teen": { "min": 10, "max": 30, "avg": 20.2 },
+      "parent": { "min": 8, "max": 24, "avg": 16.0 }
     }
   }
 }
@@ -565,6 +731,51 @@ Authorization: Bearer {accessToken}
   }
 }
 ```
+
+#### GET /admin/users/:id/assessments
+获取指定用户的测评记录列表
+
+**路径参数**:
+- `id`: 用户ID
+
+**查询参数**:
+- `page`: 页码（默认1）
+- `pageSize`: 每页数量（默认50）
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "total": 3,
+    "page": 1,
+    "pageSize": 50,
+    "userId": 123,
+    "visitorId": "string",
+    "assessments": [
+      {
+        "id": "string",
+        "version": "child",
+        "versionName": "儿童版",
+        "score": 28,
+        "typeResult": "interest_driven",
+        "typeName": "兴趣驱动型探险家",
+        "authCode": "E1234ABCD5678",
+        "createdAt": "2026-04-10T10:00:00Z"
+      }
+    ]
+  }
+}
+```
+
+**错误码**:
+- 404: 用户不存在
 
 ---
 
@@ -648,6 +859,29 @@ Authorization: Bearer {accessToken}
 
 **响应**: Excel文件下载
 
+#### DELETE /admin/auth-codes/:id
+删除授权码（仅可删除未使用的授权码）
+
+**路径参数**:
+- `id`: 授权码ID
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success"
+}
+```
+
+**错误码**:
+- 400: 已使用的授权码无法删除
+- 404: 授权码不存在
+
 ---
 
 ### 测评记录管理
@@ -691,6 +925,43 @@ Authorization: Bearer {accessToken}
   }
 }
 ```
+
+#### GET /admin/assessments/:id
+获取单个测评记录详情
+
+**路径参数**:
+- `id`: 测评ID
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success",
+  "data": {
+    "id": "string",
+    "userId": 123,
+    "visitorId": "string",
+    "version": "child",
+    "versionName": "儿童版",
+    "score": 28,
+    "typeResult": "interest_driven",
+    "typeName": "兴趣驱动型探险家",
+    "answers": { "1": "A", "2": "B", "3": "C" },
+    "reportContent": "string",
+    "authCode": "E1234ABCD5678",
+    "isDeleted": false,
+    "createdAt": "2026-04-10T10:00:00Z"
+  }
+}
+```
+
+**错误码**:
+- 404: 测评记录不存在
 
 #### DELETE /admin/assessments/:id
 逻辑删除测评记录
@@ -898,12 +1169,16 @@ Authorization: Bearer {accessToken}
 
 ## 错误响应示例
 
+> **注意**：所有错误响应遵循 `{ code, message, data }` 格式。错误码放在 `data.error` 中，验证错误详情放在 `data.errors` 数组中。当 `data` 为 null 时该字段可省略（参见 `formatResponse` 说明）。
+
 ### 授权码错误
 ```json
 {
   "code": 409,
-  "message": "授权码已被使用",
-  "error": "AUTH_CODE_USED"
+  "message": "该授权码已被使用，请重新输入",
+  "data": {
+    "error": "AUTH_CODE_USED"
+  }
 }
 ```
 
@@ -911,18 +1186,19 @@ Authorization: Bearer {accessToken}
 ```json
 {
   "code": 429,
-  "message": "操作过于频繁，请稍后再试",
-  "error": "RATE_LIMIT_EXCEEDED"
+  "message": "操作过于频繁，请稍后再试"
 }
 ```
 
-### 参数错误
+### 参数错误（验证失败）
 ```json
 {
   "code": 400,
   "message": "请求参数错误",
-  "errors": {
-    "version": "版本不能为空"
+  "data": {
+    "errors": [
+      { "msg": "版本不能为空", "param": "version", "location": "body" }
+    ]
   }
 }
 ```

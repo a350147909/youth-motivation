@@ -5,7 +5,7 @@ const { adminLogin } = require('../../../utils/admin-login')
 
 const ADMIN_BASE_URL = 'http://localhost:3002'
 
-test.describe('Dashboard Stats and Trends', () => {
+test.describe('仪表盘统计与趋势测试', () => {
   let dashboardPage
 
   test.beforeEach(async ({ page }) => {

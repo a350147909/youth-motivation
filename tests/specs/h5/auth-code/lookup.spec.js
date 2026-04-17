@@ -71,7 +71,7 @@ async function generateAndBindAuthCode(adminPage, page, version = 'E') {
   return { assessmentId, authCode };
 }
 
-test.describe('Auth Code Lookup Tests', () => {
+test.describe('授权码查询测试', () => {
   test.beforeEach(async ({ page }) => {
     await setupH5Device(page);
   });

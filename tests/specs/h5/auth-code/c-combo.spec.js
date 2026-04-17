@@ -54,7 +54,7 @@ async function generateCCode(adminPage) {
   return await codeCell.textContent();
 }
 
-test.describe('T16: C-code Combo Report', () => {
+test.describe('C码组合报告测试', () => {
   let childAssessmentId;
   let parentAssessmentId;
   let cCode;

@@ -9,7 +9,7 @@ function generateTestUsername() {
   return `TEST_${Date.now()}_admin`;
 }
 
-test.describe('Admin User Management - Permission Tests', () => {
+test.describe('管理员用户管理 - 权限测试', () => {
   let loginPage;
   let adminsPage;
 
@@ -80,7 +80,7 @@ test.describe('Admin User Management - Permission Tests', () => {
   });
 });
 
-test.describe('Admin User Management - Regular Admin Permissions', () => {
+test.describe('管理员用户管理 - 普通管理员测试', () => {
   let loginPage
   let adminsPage
 
@@ -138,7 +138,7 @@ test.describe('Admin User Management - Regular Admin Permissions', () => {
   })
 })
 
-test.describe('Admin User Management - CRUD Tests', () => {
+test.describe('管理员用户管理 - CRUD测试', () => {
   let loginPage
   let adminsPage
   const createdAdmins = []

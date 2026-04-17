@@ -42,7 +42,7 @@ async function generateAuthCode(adminPage, version = 'E') {
   return await codeCell.textContent();
 }
 
-test.describe('Edge Cases and Data Cleanup Tests', () => {
+test.describe('边界情况与数据清理测试', () => {
   test.beforeEach(async ({ page }) => {
     await setupH5Device(page);
   });

@@ -16,6 +16,15 @@ vi.mock('@/utils/formatters', () => ({
   formatDateOrDefault: vi.fn((dateStr) => dateStr || '-')
 }))
 
+vi.mock('@/utils/logger', () => ({
+  logger: {
+    error: vi.fn(),
+    warn: vi.fn(),
+    info: vi.fn(),
+    debug: vi.fn()
+  }
+}))
+
 vi.mock('element-plus', () => ({
   ElMessage: {
     success: vi.fn(),

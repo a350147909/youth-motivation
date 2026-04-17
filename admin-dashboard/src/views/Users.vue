@@ -110,6 +110,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { formatDateOrDefault } from '@/utils/formatters'
+import { logger } from '@/utils/logger'
 import api from '@/api'
 
 const loading = ref(false)
@@ -146,7 +147,7 @@ async function fetchUsers() {
     users.value = res.data?.users || []
     pagination.total = res.data?.total || 0
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('获取用户列表失败', e)
   } finally {
     loading.value = false
   }
@@ -169,7 +170,7 @@ async function handleView(row) {
     currentUser.value = res.data || row
     dialogVisible.value = true
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('获取用户详情失败', e)
   }
 }
 
@@ -189,7 +190,7 @@ async function handleExport(row) {
     
     ElMessage.success('导出成功')
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('导出用户数据失败', e)
   }
 }
 

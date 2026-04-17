@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import ElementPlus from 'element-plus'
+import ElementPlus from 'element-plus' // Full import for simplicity. Tree-shaking optimization deferred to performance tuning phase.
 import 'element-plus/dist/index.css'
 import App from './App.vue'
 import router from './router'

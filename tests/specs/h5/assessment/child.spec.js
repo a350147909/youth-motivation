@@ -5,7 +5,7 @@ const { setupH5Device } = require('../../../utils/device-setup');
 
 const H5_BASE_URL = 'http://localhost:3001';
 
-test.describe('Child Assessment Flow', () => {
+test.describe('儿童版测评流程测试', () => {
   test.beforeEach(async ({ page }) => {
     await setupH5Device(page);
   });

@@ -145,6 +145,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAdminStore } from '@/stores/admin'
 import { formatDateOrDefault, getAdminRoleText, getAdminStatusText } from '@/utils/formatters'
+import { logger } from '@/utils/logger'
 import api from '@/api'
 
 const adminStore = useAdminStore()
@@ -225,6 +226,7 @@ async function fetchAdmins() {
     admins.value = res.data || []
   } catch (e) {
     admins.value = []
+    logger.error('获取管理员列表失败', e)
   } finally {
     loading.value = false
   }
@@ -257,7 +259,7 @@ async function handleSubmit() {
     dialogVisible.value = false
     fetchAdmins()
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('创建管理员失败', e)
   } finally {
     submitting.value = false
   }
@@ -282,7 +284,7 @@ async function handleResetPasswordSubmit() {
     ElMessage.success('密码重置成功')
     resetPasswordDialogVisible.value = false
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('重置管理员密码失败', e)
   } finally {
     resetPasswordLoading.value = false
   }
@@ -304,7 +306,7 @@ async function handleDelete(row) {
     fetchAdmins()
   } catch (e) {
     if (e !== 'cancel') {
-      // Error handled by interceptor or user cancelled
+      logger.error('删除管理员失败', e)
     }
   }
 }

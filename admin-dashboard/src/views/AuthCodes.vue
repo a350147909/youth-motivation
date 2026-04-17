@@ -147,6 +147,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { logger } from '@/utils/logger'
 import api from '@/api'
 import { formatDateOrDefault, getAuthCodeStatusText, getAuthCodeUsedAtDisplay } from '@/utils/formatters'
 
@@ -196,7 +197,7 @@ async function fetchCodes() {
     codes.value = res.data?.codes || []
     pagination.total = res.data?.total || 0
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('获取授权码列表失败', e)
   } finally {
     loading.value = false
   }
@@ -229,7 +230,7 @@ async function handleSubmit() {
     dialogVisible.value = false
     fetchCodes()
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('生成授权码失败', e)
   } finally {
     submitting.value = false
   }
@@ -246,7 +247,7 @@ async function handleDelete(id) {
     ElMessage.success('删除成功')
     fetchCodes()
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('删除授权码失败', e)
   }
 }
 
@@ -276,7 +277,7 @@ async function handleExport() {
     
     ElMessage.success('导出成功')
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('导出授权码失败', e)
   }
 }
 

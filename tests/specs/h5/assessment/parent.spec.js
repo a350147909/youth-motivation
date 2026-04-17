@@ -19,7 +19,7 @@ const TEST_ANSWERS = {
   'Q11': { type: 'option', value: 'B' },
 };
 
-test.describe('Parent Assessment Flow', () => {
+test.describe('家长版测评流程测试', () => {
   let assessmentPage;
   let reportPage;
 

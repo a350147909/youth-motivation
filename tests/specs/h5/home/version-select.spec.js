@@ -9,7 +9,7 @@ const THEME_COLORS = {
   parent: '#1E3A5F'
 };
 
-test.describe('H5 Home Page - 版本选择测试', () => {
+test.describe('H5首页 - 版本选择测试', () => {
   let homePage;
 
   test.beforeEach(async ({ page }) => {

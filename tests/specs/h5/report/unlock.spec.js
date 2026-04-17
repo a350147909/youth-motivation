@@ -56,7 +56,7 @@ async function generateAuthCode(adminPage, version = 'E') {
   return await codeCell.textContent();
 }
 
-test.describe('Report Page Tests', () => {
+test.describe('报告页面测试', () => {
   let assessmentId;
   let authCode;
 

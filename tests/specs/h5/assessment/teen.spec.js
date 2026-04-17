@@ -6,7 +6,7 @@ const { setupH5Device } = require('../../../utils/device-setup');
 const H5_BASE_URL = 'http://localhost:3001';
 const TEST_EMAIL = 'test-teen@example.com';
 
-test.describe('Teen Assessment Flow', () => {
+test.describe('青少年版测评流程测试', () => {
   let assessmentPage;
   let reportPage;
 

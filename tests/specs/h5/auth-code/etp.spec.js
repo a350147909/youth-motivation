@@ -12,7 +12,7 @@ const H5_BASE_URL = 'http://localhost:3001';
 const ADMIN_BASE_URL = 'http://localhost:3002';
 const TEST_ADMIN_USER = { username: 'admin', password: 'admin123' };
 
-test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
+test.describe('E/T/P授权码验证与解锁测试', () => {
   test.beforeEach(async ({ page }) => {
     await setupH5Device(page);
   });

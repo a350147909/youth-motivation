@@ -54,7 +54,7 @@ async function generateCCode(adminPage) {
   return await codeCell.textContent();
 }
 
-test.describe('T15: C-code First Use and Single Version Unlock', () => {
+test.describe('C码首次使用与单版本解锁测试', () => {
   let assessmentId;
   let cCode;
 

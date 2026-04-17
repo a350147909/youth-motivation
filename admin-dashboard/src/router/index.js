@@ -36,7 +36,8 @@ const routes = [
       {
         path: 'admins',
         name: 'Admins',
-        component: () => import('@/views/Admins.vue')
+        component: () => import('@/views/Admins.vue'),
+        meta: { requiresSuperAdmin: true }
       }
     ]
   }
@@ -52,6 +53,8 @@ router.beforeEach((to) => {
   if (to.meta.requiresAuth && !adminStore.isAuthenticated) {
     return '/login'
   } else if (to.path === '/login' && adminStore.isAuthenticated) {
+    return '/'
+  } else if (to.meta.requiresSuperAdmin && !adminStore.userInfo?.isSuperAdmin) {
     return '/'
   }
 })

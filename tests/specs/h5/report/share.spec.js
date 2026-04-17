@@ -39,7 +39,7 @@ async function generateAuthCode(adminPage, version = 'E') {
   return await codeCell.textContent();
 }
 
-test.describe('Report Share Tests', () => {
+test.describe('报告分享测试', () => {
   test.beforeEach(async ({ page }) => {
     await setupH5Device(page);
   });

@@ -6,7 +6,7 @@ const { cleanupTestAuthCodes } = require('../../../utils/cleanup')
 const ADMIN_BASE_URL = 'http://localhost:3002'
 const TEST_ADMIN_USER = { username: 'admin', password: 'admin123' }
 
-test.describe('Auth Code Management (CRUD + Export)', () => {
+test.describe('授权码管理测试 (CRUD + 导出)', () => {
   let authCodesPage
   const generatedCodes = []
 

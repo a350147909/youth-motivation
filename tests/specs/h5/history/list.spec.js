@@ -50,7 +50,7 @@ async function generateAuthCode(adminPage, version = 'E') {
   return await codeCell.textContent();
 }
 
-test.describe('History Page Tests', () => {
+test.describe('历史记录页面测试', () => {
   test.beforeEach(async ({ page }) => {
     await setupH5Device(page);
   });

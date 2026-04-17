@@ -10,6 +10,15 @@ vi.mock('@/api', () => ({
   }
 }))
 
+vi.mock('@/utils/logger', () => ({
+  logger: {
+    error: vi.fn(),
+    warn: vi.fn(),
+    info: vi.fn(),
+    debug: vi.fn()
+  }
+}))
+
 import api from '@/api'
 
 describe('Dashboard.vue', () => {

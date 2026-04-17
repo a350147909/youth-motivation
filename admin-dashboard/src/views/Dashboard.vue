@@ -102,6 +102,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import api from '@/api'
+import { logger } from '@/utils/logger'
 
 
 const stats = ref({
@@ -135,7 +136,7 @@ const fetchTrends = async () => {
       }))
     }
   } catch (e) {
-    // Handle error
+    logger.error('获取仪表盘趋势数据失败', e)
   }
 }
 
@@ -151,7 +152,7 @@ onMounted(async () => {
     }
     await fetchTrends()
   } catch (e) {
-    // Handle error
+    logger.error('获取仪表盘统计数据失败', e)
   }
 })
 </script>

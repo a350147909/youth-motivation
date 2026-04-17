@@ -42,6 +42,7 @@
 import { ref, reactive } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import { logger } from '@/utils/logger'
 import api from '@/api'
 import { useAdminStore } from '@/stores/admin'
 
@@ -75,7 +76,7 @@ async function handleLogin() {
         ElMessage.success('登录成功')
         router.push('/')
       } catch (error) {
-        // Error handled by interceptor
+        logger.error('登录失败', error)
       } finally {
         loading.value = false
       }

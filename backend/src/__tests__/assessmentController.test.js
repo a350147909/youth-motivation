@@ -1603,10 +1603,10 @@ describe('assessmentController - branch coverage', () => {
     expect(callArgs.data.typeName).toBe('任务驱动型闯关者');
   });
 
-  it('getAssessment: parent interest_driven maps to 悲情型家长', async () => {
+  it('getAssessment: parent emotional maps to 悲情型家长', async () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
-      typeResult: 'interest_driven', authCodeId: null, reportContent: null,
+      typeResult: 'emotional', authCodeId: null, reportContent: null,
       isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);
@@ -1617,14 +1617,13 @@ describe('assessmentController - branch coverage', () => {
     await controller.getAssessment(req, res);
 
     const callArgs = res.json.mock.calls[0][0];
-    // interest_driven for parent: child? '兴趣驱动型探险家' : teen? '兴趣驱动型闯关者' : '悲情型家长'
     expect(callArgs.data.typeName).toBe('悲情型家长');
   });
 
-  it('getAssessment: parent value_driven maps to 教练支持型家长', async () => {
+  it('getAssessment: parent coach maps to 教练支持型家长', async () => {
     const mockAssessment = {
       id: 1, userId: 1, version: 'parent', score: 5,
-      typeResult: 'value_driven', authCodeId: null, reportContent: null,
+      typeResult: 'coach', authCodeId: null, reportContent: null,
       isDeleted: false, createdAt: new Date()
     };
     Assessment.findOne.mockResolvedValue(mockAssessment);

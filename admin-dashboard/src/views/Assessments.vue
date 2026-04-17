@@ -182,6 +182,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { formatDateOrDefault } from '@/utils/formatters'
+import { logger } from '@/utils/logger'
 import api from '@/api'
 
 const loading = ref(false)
@@ -297,7 +298,7 @@ async function confirmDelete() {
     deleteDialogVisible.value = false
     fetchAssessments()
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('删除测评失败', e)
   } finally {
     deleteLoading.value = false
   }
@@ -327,7 +328,7 @@ async function handleExport() {
     
     ElMessage.success('导出成功')
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('导出测评数据失败', e)
   }
 }
 

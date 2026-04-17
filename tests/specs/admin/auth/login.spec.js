@@ -6,7 +6,7 @@ const ADMIN_BASE_URL = 'http://localhost:3002'
 const TEST_ADMIN_USER = { username: 'admin', password: 'admin123' }
 const TEST_INVALID_PASSWORD = 'wrongpassword'
 
-test.describe('Admin Login and JWT Protection', () => {
+test.describe('管理员登录与JWT保护测试', () => {
   let loginPage
 
   test.beforeEach(async ({ page }) => {
