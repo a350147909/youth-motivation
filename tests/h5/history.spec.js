@@ -28,7 +28,7 @@ async function completeAssessment(page, version = 'child') {
     // Click the first option for each question
     await page.click('.option:first-child');
     // Wait for auto-advance (300ms delay in the app)
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
   }
 
   await assessmentPage.submit();
@@ -44,8 +44,10 @@ async function completeAssessment(page, version = 'child') {
 async function generateAuthCode(adminPage, version = 'E') {
   const authCodesPage = new AuthCodesPage(adminPage);
   await authCodesPage.goto();
-  const codes = await authCodesPage.generateAuthCode(version, 1);
-  return codes[0];
+  await authCodesPage.generateAuthCodes(1, version);
+  await adminPage.waitForTimeout(1000);
+  const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+  return await codeCell.textContent();
 }
 
 test.describe('History Page Tests', () => {
@@ -97,8 +99,8 @@ test.describe('History Page Tests', () => {
   test('Empty state shows friendly message when no assessments', async ({ page }) => {
     const historyPage = new HistoryPage(page);
 
-    // Clear any existing data and navigate to history
-    await clearH5Device(page);
+    // Setup fresh device with unique visitorId to ensure no history
+    await setupH5Device(page);
     await historyPage.goto();
 
     // Wait for loading to complete
@@ -111,8 +113,8 @@ test.describe('History Page Tests', () => {
     // Either empty state component or "no records" text should be visible
     expect(emptyState || noRecordsText).toBeTruthy();
 
-    // Verify "去测评" button is present
-    const startButton = await page.locator('button:has-text("去测评")').isVisible().catch(() => false);
+    // Verify "去测评" button is present (check both button and .base-button class)
+    const startButton = await page.locator('button:has-text("去测评"), .base-button:has-text("去测评")').isVisible().catch(() => false);
     expect(startButton).toBeTruthy();
 
     // Take screenshot
@@ -135,7 +137,7 @@ test.describe('History Page Tests', () => {
     await homePage.gotoHistory();
 
     // Wait for history to load
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(800);
 
     // Get history items
     const historyItems = await historyPage.getHistoryList();
@@ -157,76 +159,82 @@ test.describe('History Page Tests', () => {
     });
   });
 
-  test('Inline unlock function for history items', async ({ page, browser }) => {
+  test('History unlock flow via report page', async ({ page, browser }) => {
     const homePage = new HomePage(page);
     const historyPage = new HistoryPage(page);
+    const reportPage = new ReportPage(page);
 
-    // Complete an assessment
+    // 1. Complete an assessment
     const assessmentId = await completeAssessment(page, 'child');
     expect(assessmentId).toBeTruthy();
 
-    // Generate an auth code using admin panel
-    const adminContext = await browser.newContext();
+    // 2. Generate an auth code using admin panel
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     await adminLogin(adminPage);
     const authCode = await generateAuthCode(adminPage, 'E');
     await adminContext.close();
 
-    // Navigate to history
+    // 3. Go to history page and click the first locked item (navigates to report)
     await homePage.goto();
     await homePage.gotoHistory();
+    await page.waitForTimeout(800);
 
-    // Wait for history to load
-    await page.waitForTimeout(1000);
-
-    // Get history items
     const historyItems = await historyPage.getHistoryList();
     expect(historyItems.length).toBeGreaterThan(0);
 
-    // Find an item that needs unlocking (has locked badge)
-    let unlockableItem = null;
-    for (let i = 0; i < historyItems.length; i++) {
-      const item = historyItems[i];
+    // Find and click a locked item
+    let lockedItem = null;
+    for (const item of historyItems) {
       const hasLockedBadge = await item.locator('.item-badge.locked').isVisible().catch(() => false);
       if (hasLockedBadge) {
-        unlockableItem = item;
+        lockedItem = item;
         break;
       }
     }
 
-    // If no locked item found, the test passes (all items already unlocked)
-    if (!unlockableItem) {
-      console.log('No locked items found - all assessments already unlocked');
-      return;
+    // If no locked item found, navigate directly to report
+    if (lockedItem) {
+      await lockedItem.click();
+    } else {
+      await reportPage.goto(assessmentId);
     }
 
-    // Click on the item to expand unlock input
-    await unlockableItem.click();
-    await page.waitForTimeout(500);
+    // Wait for navigation to report page
+    await page.waitForURL('**/report/**', { timeout: 5000 });
+    await expect(page.locator('.report-container')).toBeVisible();
 
-    // Check if unlock input section appears
-    const unlockInput = await page.locator('.unlock-input-section').isVisible().catch(() => false);
-
-    if (unlockInput) {
-      // Fill in auth code and submit
-      await page.fill('.unlock-input-section input[placeholder="请输入授权码"]', authCode);
-      await page.click('.unlock-input-section button:has-text("解锁报告")');
-
-      // Wait for unlock to complete
-      await page.waitForTimeout(3000);
-
-      // Verify the item now shows as unlocked
-      await page.reload();
-      await page.waitForTimeout(2000);
-
-      // Check that unlock input is no longer visible (indicating success)
-      const unlockInputStillVisible = await page.locator('.unlock-input-section').isVisible().catch(() => false);
-      expect(unlockInputStillVisible).toBeFalsy();
+    // 4. Unlock on the report page
+    const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
+    if (authCollapsed) {
+      await page.click('.auth-collapsed');
+      await page.waitForTimeout(600);
     }
+
+    await page.fill('input[placeholder="请输入授权码"]', authCode);
+    await page.click('button:has-text("解锁报告")');
+    await page.waitForTimeout(3000);
+
+    // Verify report is unlocked
+    const blurOverlays = await page.locator('.blur-overlay').all();
+    expect(blurOverlays.length).toBe(0);
+
+    // 5. Go back to history and verify the item no longer shows locked badge
+    await homePage.goto();
+    await homePage.gotoHistory();
+    await page.waitForTimeout(800);
+
+    const updatedHistoryItems = await historyPage.getHistoryList();
+    expect(updatedHistoryItems.length).toBeGreaterThan(0);
+
+    // Find the same item and verify it's now unlocked
+    const firstItem = updatedHistoryItems[0];
+    const hasLockedBadge = await firstItem.locator('.item-badge.locked').isVisible().catch(() => false);
+    expect(hasLockedBadge).toBeFalsy();
 
     // Take screenshot
     await page.screenshot({
-      path: '.sisyphus/evidence/history_inline_unlock.png',
+      path: '.sisyphus/evidence/history_unlock_via_report.png',
       fullPage: true
     });
   });
@@ -244,7 +252,7 @@ test.describe('History Page Tests', () => {
     await homePage.gotoHistory();
 
     // Wait for history to load
-    await page.waitForTimeout(1000);
+    await page.waitForTimeout(800);
 
     // Get history items
     const historyItems = await historyPage.getHistoryList();

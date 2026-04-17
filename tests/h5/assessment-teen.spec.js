@@ -50,10 +50,10 @@ test.describe('Teen Assessment Flow', () => {
       const optionSelector = `.option:has(.option-label:has-text("${optionLabel}"))`;
       
       await page.click(optionSelector);
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
 
       if (i < 9) {
-        await page.waitForTimeout(400);
+        await page.waitForTimeout(600);
       }
     }
 
@@ -75,10 +75,10 @@ test.describe('Teen Assessment Flow', () => {
       const optionSelector = `.option:has(.option-label:has-text("${optionLabel}"))`;
       
       await page.click(optionSelector);
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
 
       if (i < 9) {
-        await page.waitForTimeout(400);
+        await page.waitForTimeout(600);
       }
     }
 

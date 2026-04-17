@@ -9,12 +9,12 @@ class AdminsPage {
   }
 
   async goto() {
-    await this.page.goto(`${ADMIN_BASE_URL}/admins`)
+    await this.page.goto(`${ADMIN_BASE_URL}/admin/admins`)
     await this.page.waitForSelector('.el-table')
   }
 
   async getRoleTags() {
-    return this.page.locator('.el-table .el-tag')
+    return this.page.locator('.el-table .el-tag').all()
   }
 
   async clickCreateAdmin() {
@@ -29,9 +29,9 @@ class AdminsPage {
     await pwInputs.nth(1).fill(password)
 
     if (isSuperAdmin) {
-      await this.page.click('.el-dialog input[value="true"]')
+      await this.page.click('.el-dialog .el-radio:has-text("超级管理员")')
     } else {
-      await this.page.click('.el-dialog input[value="false"]')
+      await this.page.click('.el-dialog .el-radio:has-text("普通管理员")')
     }
   }
 

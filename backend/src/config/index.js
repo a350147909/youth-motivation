@@ -33,7 +33,7 @@ module.exports = {
     dialect: 'mysql',
     logging: false,
     pool: {
-      max: 10,
+      max: isProduction ? 10 : 50,
       min: 0,
       acquire: 30000,
       idle: 10000
@@ -50,11 +50,11 @@ module.exports = {
   // 限流配置
   rateLimit: {
     windowMs: 60 * 1000, // 1分钟
-    max: 60, // 每分钟最多60次
+    max: isProduction ? 60 : 600, // 每分钟最多60次(生产) / 600次(开发)
     message: '操作过于频繁，请稍后再试',
     authCode: {
       windowMs: 60 * 1000,
-      max: 30
+      max: isProduction ? 30 : 300 // 每次30次(生产) / 300次(开发)
     },
     submitAssessment: {
       windowMs: 24 * 60 * 60 * 1000,

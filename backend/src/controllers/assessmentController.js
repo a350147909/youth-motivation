@@ -277,7 +277,8 @@ exports.validateAuthCode = async (req, res) => {
       valid: true,
       version: authCode.version,
       versionName: versionCodeNames[authCode.version],
-      canViewCombo: false
+      canViewCombo: false,
+      assessmentId: assessment.id
     }))
   } catch (error) {
     try { if (t) await t.rollback() } catch (e) { /* no-op */ }

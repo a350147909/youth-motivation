@@ -68,8 +68,8 @@ export default {
   getAssessment(id) {
     return api.get(`/assessments/${id}`)
   },
-  deleteAssessment(id) {
-    return api.delete(`/assessments/${id}`)
+  deleteAssessment(id, data) {
+    return api.delete(`/assessments/${id}`, { data })
   },
   exportAssessments(params) {
     return api.get('/export/assessments', { 

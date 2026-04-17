@@ -28,7 +28,7 @@ async function completeAssessment(page, version = 'child') {
     // Click the first option for each question
     await page.click('.option:first-child');
     // Wait for auto-advance (300ms delay in the app)
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
   }
 
   // Submit and wait for report page
@@ -48,8 +48,10 @@ async function generateCCode(adminPage) {
   await authCodesPage.goto();
 
   // Generate a C code
-  const codes = await authCodesPage.generateAuthCode('C', 1);
-  return codes[0];
+  await authCodesPage.generateAuthCodes(1, 'C');
+  await adminPage.waitForTimeout(1000);
+  const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+  return await codeCell.textContent();
 }
 
 test.describe('T16: C-code Combo Report', () => {
@@ -62,7 +64,7 @@ test.describe('T16: C-code Combo Report', () => {
     await setupH5Device(page);
 
     // Generate a C-code using admin panel first
-    const adminContext = await browser.newContext();
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     await adminLogin(adminPage);
     cCode = await generateCCode(adminPage);
@@ -97,7 +99,7 @@ test.describe('T16: C-code Combo Report', () => {
     const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
     if (authCollapsed) {
       await page.click('.auth-collapsed');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
 
     // Enter C-code and unlock
@@ -113,11 +115,13 @@ test.describe('T16: C-code Combo Report', () => {
     // Navigate to home and select parent version
     await homePage.goto();
     await homePage.selectVersion('parent');
+    await page.waitForSelector('.question h2', { timeout: 10000 });
 
-    // Answer all parent questions (11 questions)
+    // Parent assessment has 11 multiple-choice questions
     for (let i = 0; i < 11; i++) {
+      await page.waitForSelector('.question h2');
       await page.click('.option:first-child');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
 
     // Submit
@@ -137,7 +141,7 @@ test.describe('T16: C-code Combo Report', () => {
     const parentAuthCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
     if (parentAuthCollapsed) {
       await page.click('.auth-collapsed');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
 
     // Enter same C-code and unlock
@@ -148,6 +152,9 @@ test.describe('T16: C-code Combo Report', () => {
     // Verify parent report is unlocked
     const parentUnlockedBlurOverlays = await page.locator('.blur-overlay').all();
     expect(parentUnlockedBlurOverlays.length).toBe(0);
+
+    await reportPage.goto(parentAssessmentId);
+    await page.waitForTimeout(1000);
 
     // 4. Verify combo report button appears
     const comboReportButton = await page.locator('button:has-text("查看亲子组合报告")').isVisible().catch(() => false);
@@ -164,11 +171,10 @@ test.describe('T16: C-code Combo Report', () => {
     await page.waitForTimeout(2000);
 
     // Verify combo report content is visible
-    await expect(page.locator('.combo-report')).toBeVisible();
+    await expect(page.locator('.combo-report-content')).toBeVisible();
 
-    // Verify match score section exists
-    const matchScore = await page.locator('.match-score, .combo-score').isVisible().catch(() => false);
-    expect(matchScore).toBe(true);
+    const matchAnalysis = await page.locator('.combo-analysis, .analysis-text').first().isVisible().catch(() => false);
+    expect(matchAnalysis).toBe(true);
 
     // Take screenshot of combo report
     await page.screenshot({

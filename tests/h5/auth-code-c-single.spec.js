@@ -28,7 +28,7 @@ async function completeAssessment(page, version = 'child') {
     // Click the first option for each question
     await page.click('.option:first-child');
     // Wait for auto-advance (300ms delay in the app)
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
   }
 
   // Submit and wait for report page
@@ -48,8 +48,10 @@ async function generateCCode(adminPage) {
   await authCodesPage.goto();
 
   // Generate a C code
-  const codes = await authCodesPage.generateAuthCode('C', 1);
-  return codes[0];
+  await authCodesPage.generateAuthCodes(1, 'C');
+  await adminPage.waitForTimeout(1000);
+  const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+  return await codeCell.textContent();
 }
 
 test.describe('T15: C-code First Use and Single Version Unlock', () => {
@@ -65,7 +67,7 @@ test.describe('T15: C-code First Use and Single Version Unlock', () => {
     expect(assessmentId).toBeTruthy();
 
     // Generate a C-code using admin panel
-    const adminContext = await browser.newContext();
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     await adminLogin(adminPage);
     cCode = await generateCCode(adminPage);
@@ -98,7 +100,7 @@ test.describe('T15: C-code First Use and Single Version Unlock', () => {
     const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
     if (authCollapsed) {
       await page.click('.auth-collapsed');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
 
     // Enter C-code and unlock
@@ -147,7 +149,7 @@ test.describe('T15: C-code First Use and Single Version Unlock', () => {
     const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
     if (authCollapsed) {
       await page.click('.auth-collapsed');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
 
     // Enter C-code and unlock
@@ -191,7 +193,7 @@ test.describe('T15: C-code First Use and Single Version Unlock', () => {
     const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
     if (authCollapsed) {
       await page.click('.auth-collapsed');
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
 
     // Enter C-code and unlock

@@ -79,8 +79,8 @@ const handleSubmit = async () => {
   try {
     const result = await authService.validateAuthCode(code.value, props.assessmentId)
     emit('success', result.data)
-    if (result.data?.assessmentId) {
-      router.push(`/report/${result.data.assessmentId}`)
+    if (result.data?.data?.assessmentId) {
+      router.push(`/report/${result.data.data.assessmentId}`)
     }
   } catch (error) {
     const errorMsg = error.response?.data?.message || error.message || '验证失败'

@@ -7,7 +7,7 @@ class AuthCodeLookupPage {
 
   async goto() {
     await this.page.goto(`${H5_BASE_URL}/auth-lookup`);
-    await this.page.waitForSelector('.lookup-container');
+    await this.page.waitForSelector('.lookup-container', { timeout: 10000 });
   }
 
   async enterAuthCode(code) {

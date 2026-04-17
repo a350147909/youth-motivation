@@ -66,7 +66,7 @@ test.describe('Parent Assessment Flow', () => {
       await page.click('.option:has(.option-label:has-text("A"))');
     }
     
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
     
     const nameInput = page.locator('input[type="text"]').first();
     if (await nameInput.isVisible({ timeout: 2000 }).catch(() => false)) {
@@ -76,7 +76,7 @@ test.describe('Parent Assessment Flow', () => {
       await page.click('.option:has(.option-label:has-text("A"))');
     }
     
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
     
     const phoneInput = page.locator('input[type="tel"], input[type="text"]').first();
     if (await phoneInput.isVisible({ timeout: 2000 }).catch(() => false)) {
@@ -86,7 +86,7 @@ test.describe('Parent Assessment Flow', () => {
       await page.click('.option:has(.option-label:has-text("A"))');
     }
     
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
     
     for (let i = 4; i <= 11; i++) {
       const questionNo = `Q${i}`;
@@ -98,7 +98,7 @@ test.describe('Parent Assessment Flow', () => {
       await page.click(optionSelector);
       
       if (i === 11) {
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(600);
         const submitButton = page.locator('button:has-text("完成测评")');
         await expect(submitButton).toBeVisible({ timeout: 5000 });
         await submitButton.click();
@@ -142,7 +142,7 @@ test.describe('Parent Assessment Flow', () => {
         await page.click('.option:has(.option-label:has-text("B"))');
         
         if (i === 11) {
-          await page.waitForTimeout(500);
+          await page.waitForTimeout(600);
           const submitButton = page.locator('button:has-text("完成测评")');
           if (await submitButton.isVisible({ timeout: 2000 }).catch(() => false)) {
             await submitButton.click();
@@ -150,7 +150,7 @@ test.describe('Parent Assessment Flow', () => {
         }
       }
       
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
     
     await page.waitForURL('**/report/**', { timeout: 30000 });
@@ -162,7 +162,7 @@ test.describe('Parent Assessment Flow', () => {
     await expect(page.locator('.type-badge')).toBeVisible();
     
     const reportPage = page.locator('.report-page');
-    await expect(reportPage).toHaveClass(/parent/);
+    await expect(reportPage).toHaveClass(/professional/);
     
     await expect(page.locator('.report-summary')).toBeVisible();
     await expect(page.locator('.report-section.traits')).toBeVisible();
@@ -217,13 +217,13 @@ test.describe('Parent Assessment Flow', () => {
         await page.click('.option:has(.option-label:has-text("A"))');
       }
       
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(600);
     }
     
     await page.waitForSelector('.question h2', { timeout: 10000 });
     
     await page.click('.option:has(.option-label:has-text("A"))');
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(600);
     
     const submitButton = page.locator('button:has-text("完成测评")');
     await expect(submitButton).toBeVisible({ timeout: 5000 });

@@ -6,6 +6,11 @@ class AuthCodesPage {
     this.page = page
   }
 
+  async goto() {
+    await this.page.goto('http://localhost:3002/admin/auth-codes')
+    await this.page.waitForSelector('.el-table', { timeout: 10000 })
+  }
+
   async generateAuthCodes(count, version) {
     await this.page.click('button:has-text("生成授权码")')
     await this.page.waitForSelector('.el-dialog')
@@ -14,11 +19,13 @@ class AuthCodesPage {
     const numberInput = this.page.locator('.el-dialog .el-input-number input')
     await numberInput.fill(String(count))
 
-    // Select version
-    await this.page.click('.el-dialog .el-select')
-    await this.page.waitForSelector('.el-select-dropdown')
     const versionLabels = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' }
-    await this.page.click(`.el-select-dropdown .el-option:has-text("${versionLabels[version]}")`)
+    const versionFormItem = this.page.locator('.el-dialog .el-form-item').filter({
+      has: this.page.locator('.el-form-item__label:has-text("版本")')
+    })
+    await versionFormItem.locator('.el-select__wrapper').first().click()
+    await this.page.waitForTimeout(300)
+    await this.page.getByRole('listbox').locator(`[role=option]:has-text("${versionLabels[version]}")`).click()
 
     // Submit
     await this.page.click('.el-dialog button:has-text("生成")')
@@ -33,10 +40,41 @@ class AuthCodesPage {
     await this.page.waitForSelector('.el-message--success')
   }
 
-  async searchCode(keyword) {
+  async search(keyword) {
     await this.page.fill('.filter-form input[placeholder="搜索授权码"]', keyword)
     await this.page.click('.filter-form button:has-text("搜索")')
     await this.page.waitForTimeout(500)
+  }
+
+  async searchCode(keyword) {
+    await this.search(keyword)
+  }
+
+  async filterByStatus(status) {
+    const statusLabels = { unused: '未使用', used: '已使用' }
+    const statusFormItem = this.page.locator('.filter-form .el-form-item').filter({
+      has: this.page.locator('.el-form-item__label:has-text("状态")')
+    })
+    await statusFormItem.locator('.el-select__wrapper').first().click()
+    await this.page.waitForTimeout(300)
+    await this.page.getByRole('listbox').locator(`[role=option]:has-text("${statusLabels[status]}")`).click()
+    await this.page.waitForTimeout(1000)
+  }
+
+  async filterByVersion(version) {
+    const versionLabels = { E: '儿童版', T: '青少年版', P: '家长版', C: '组合版' }
+    const versionFormItem = this.page.locator('.filter-form .el-form-item').filter({
+      has: this.page.locator('.el-form-item__label:has-text("版本")')
+    })
+    await versionFormItem.locator('.el-select__wrapper').first().click()
+    await this.page.waitForTimeout(300)
+    await this.page.getByRole('listbox').locator(`[role=option]:has-text("${versionLabels[version]}")`).click()
+    await this.page.waitForTimeout(1000)
+  }
+
+  async resetFilters() {
+    await this.page.click('button:has-text("重置")')
+    await this.page.waitForTimeout(1000)
   }
 
   async exportCodes() {
@@ -45,6 +83,14 @@ class AuthCodesPage {
       this.page.click('button:has-text("导出Excel")')
     ])
     return download.suggestedFilename()
+  }
+
+  async getCodeList() {
+    return this.page.locator('.el-table__body .el-table__row').all()
+  }
+
+  async getPaginationInfo() {
+    return this.page.locator('.el-pagination__total').textContent()
   }
 }
 

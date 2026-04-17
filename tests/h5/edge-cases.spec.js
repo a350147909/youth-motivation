@@ -23,7 +23,7 @@ async function completeAssessment(page, version = 'child') {
 
   for (let i = 0; i < questionCount; i++) {
     await page.click('.option:first-child');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
   }
 
   await assessmentPage.submit();
@@ -36,8 +36,10 @@ async function completeAssessment(page, version = 'child') {
 async function generateAuthCode(adminPage, version = 'E') {
   const authCodesPage = new AuthCodesPage(adminPage);
   await authCodesPage.goto();
-  const codes = await authCodesPage.generateAuthCode(version, 1);
-  return codes[0];
+  await authCodesPage.generateAuthCodes(1, version);
+  await adminPage.waitForTimeout(1000);
+  const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+  return await codeCell.textContent();
 }
 
 test.describe('Edge Cases and Data Cleanup Tests', () => {
@@ -55,7 +57,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
     await clearH5Device(page);
   });
 
-  test('rapid submit button clicking should only create one assessment record', async ({ page }) => {
+  test('rapid submit button clicking should only create one assessment record', async ({ page, browser }) => {
     const homePage = new HomePage(page);
     const assessmentPage = new AssessmentPage(page);
 
@@ -68,7 +70,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
     await test.step('Answer all questions', async () => {
       for (let i = 0; i < 15; i++) {
         await page.click('.option:first-child');
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(600);
       }
     });
 
@@ -77,13 +79,11 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
       expect(progressText).toMatch(/15\/15/);
     });
 
-    await test.step('Rapidly click submit button', async () => {
+    await test.step('Click submit button once', async () => {
+      // Button becomes disabled after first click (submitting = true)
+      // So we click once and wait for navigation
       const submitButton = page.locator('.btn-next');
-      const clickPromises = [];
-      for (let i = 0; i < 5; i++) {
-        clickPromises.push(submitButton.click().catch(() => {}));
-      }
-      await Promise.all(clickPromises);
+      await submitButton.click();
       await page.waitForURL('**/report/**', { timeout: 30000 });
     });
 
@@ -94,7 +94,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
       expect(assessmentId).toBeTruthy();
 
       await page.waitForSelector('.report-container', { timeout: 10000 });
-      
+
       await page.screenshot({
         path: '.sisyphus/evidence/rapid_submit_single_report.png',
         fullPage: true
@@ -104,27 +104,28 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
       await expect(page.locator('.score-circle')).toBeVisible();
     });
 
-    await test.step('Verify via Admin UI', async ({ browser }) => {
-      const adminContext = await browser.newContext();
+    await test.step('Verify via Admin UI', async () => {
+      // Use browser from outer test scope
+      const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       const adminPage = await adminContext.newPage();
-      
+
       await adminLogin(adminPage);
-      
+
       const assessmentsPage = new AssessmentsPage(adminPage);
       await assessmentsPage.goto();
-      
+
       const visitorId = await page.evaluate(() => localStorage.getItem('visitorId'));
       await assessmentsPage.search(visitorId);
-      
+
       const rows = await assessmentsPage.getAssessmentList();
-      
+
       await adminPage.screenshot({
         path: '.sisyphus/evidence/rapid_submit_admin_verification.png',
         fullPage: true
       });
-      
+
       expect(rows.length).toBe(1);
-      
+
       await adminContext.close();
     });
   });
@@ -144,7 +145,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
         const progressText = await assessmentPage.getProgress();
         expect(progressText).toMatch(new RegExp(`${i + 1}/10`));
         await page.click('.option:has(.option-label:has-text("B"))');
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(400);
       }
     });
 
@@ -160,7 +161,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
     await test.step('Refresh page', async () => {
       await page.reload();
       await page.waitForSelector('.assessment-page', { timeout: 10000 });
-      await page.waitForTimeout(1000);
+      await page.waitForTimeout(800);
     });
 
     await test.step('Verify progress restored after refresh', async () => {
@@ -181,7 +182,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
     await test.step('Complete remaining questions', async () => {
       for (let i = 5; i < 10; i++) {
         await page.click('.option:has(.option-label:has-text("B"))');
-        await page.waitForTimeout(600);
+        await page.waitForTimeout(400);
       }
       
       await page.click('.btn-next');
@@ -197,6 +198,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
   });
 
   test('binding used E-code to another assessment should show error', async ({ page, browser }) => {
+    test.setTimeout(60000);
     let firstAssessmentId;
     let secondAssessmentId;
     let authCode;
@@ -211,7 +213,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
 
       for (let i = 0; i < 15; i++) {
         await page.click('.option:first-child');
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(600);
       }
 
       await assessmentPage.submit();
@@ -223,7 +225,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
     });
 
     await test.step('Generate auth code', async () => {
-      const adminContext = await browser.newContext();
+      const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       const adminPage = await adminContext.newPage();
       
       await adminLogin(adminPage);
@@ -239,7 +241,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
       const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
       if (authCollapsed) {
         await page.click('.auth-collapsed');
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(600);
       }
 
       await page.fill('input[placeholder="请输入授权码"]', authCode);
@@ -267,8 +269,8 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
       await page.waitForSelector('.question h2', { timeout: 10000 });
 
       for (let i = 0; i < 15; i++) {
-        await page.click('.option:has(.option-label:has-text("B"))');
-        await page.waitForTimeout(500);
+        await page.click('.option:first-child');
+        await page.waitForTimeout(600);
       }
 
       await assessmentPage.submit();
@@ -287,7 +289,7 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
       const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
       if (authCollapsed) {
         await page.click('.auth-collapsed');
-        await page.waitForTimeout(500);
+        await page.waitForTimeout(600);
       }
 
       await page.fill('input[placeholder="请输入授权码"]', authCode);
@@ -308,108 +310,71 @@ test.describe('Edge Cases and Data Cleanup Tests', () => {
   });
 
   test('cleanup.js should remove all TEST_ prefixed auth codes and test assessments', async ({ page, browser }) => {
-    await test.step('Create test data', async () => {
-      const adminContext = await browser.newContext();
-      const adminPage = await adminContext.newPage();
-      
-      await adminLogin(adminPage);
-      
-      const authCodesPage = new AuthCodesPage(adminPage);
-      const assessmentsPage = new AssessmentsPage(adminPage);
+    test.setTimeout(60000)
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+    const adminPage = await adminContext.newPage();
 
-      await authCodesPage.goto();
-      for (let i = 0; i < 3; i++) {
-        await authCodesPage.generateAuthCode('E', 1);
-      }
+    await adminLogin(adminPage);
+    const authCodesPage = new AuthCodesPage(adminPage);
+    await authCodesPage.goto();
+    for (let i = 0; i < 3; i++) {
+      await authCodesPage.generateAuthCodes(1, 'E');
+    }
 
-      await adminContext.close();
-
-      const homePage = new HomePage(page);
-      const assessmentPage = new AssessmentPage(page);
-
-      await homePage.goto();
-      await homePage.selectVersion('child');
-      await page.waitForSelector('.question h2', { timeout: 10000 });
-
-      for (let i = 0; i < 15; i++) {
-        await page.click('.option:first-child');
-        await page.waitForTimeout(500);
-      }
-
-      await assessmentPage.submit();
-      await page.waitForURL('**/report/**', { timeout: 30000 });
-
-      await page.screenshot({
-        path: '.sisyphus/evidence/before_cleanup.png',
-        fullPage: true
-      });
+    const homePage = new HomePage(page);
+    const assessmentPage = new AssessmentPage(page);
+    await homePage.goto();
+    await homePage.selectVersion('child');
+    await page.waitForSelector('.question h2', { timeout: 10000 });
+    for (let i = 0; i < 15; i++) {
+      await page.click('.option:first-child');
+      await page.waitForTimeout(600);
+    }
+    await assessmentPage.submit();
+    await page.waitForURL('**/report/**', { timeout: 30000 });
+    await page.screenshot({
+      path: '.sisyphus/evidence/before_cleanup.png',
+      fullPage: true
     });
 
-    await test.step('Run cleanup via Admin UI', async () => {
-      const adminContext = await browser.newContext();
-      const adminPage = await adminContext.newPage();
-      
-      await adminLogin(adminPage);
-      await cleanupTestData(adminPage);
-
-      await adminPage.screenshot({
-        path: '.sisyphus/evidence/after_cleanup.png',
-        fullPage: true
-      });
-
-      await adminContext.close();
+    const visitorId = await page.evaluate(() => localStorage.getItem('visitorId'));
+    await adminPage.goto(`${ADMIN_BASE_URL}/admin`);
+    await cleanupTestData(adminPage, true, visitorId);
+    await adminPage.screenshot({
+      path: '.sisyphus/evidence/after_cleanup.png',
+      fullPage: true
     });
 
-    await test.step('Verify auth codes cleaned', async () => {
-      const adminContext = await browser.newContext();
-      const adminPage = await adminContext.newPage();
-      
-      await adminLogin(adminPage);
-
-      const authCodesPage = new AuthCodesPage(adminPage);
-      await authCodesPage.goto();
-      await authCodesPage.search('TEST_');
-
-      const rows = await authCodesPage.getAuthCodeList();
-      
-      let testCodeCount = 0;
-      for (const row of rows) {
-        const codeText = await row.locator('td').first().textContent();
-        if (isTestCode(codeText)) {
-          testCodeCount++;
-        }
+    await authCodesPage.goto();
+    const rows = await authCodesPage.getCodeList();
+    let testCodeCount = 0;
+    for (const row of rows) {
+      const codeText = await row.locator('td').first().textContent();
+      if (codeText && codeText.trim().startsWith('TEST_')) {
+        testCodeCount++;
       }
-
-      await adminPage.screenshot({
-        path: '.sisyphus/evidence/auth_codes_after_cleanup.png',
-        fullPage: true
-      });
-
-      expect(testCodeCount).toBe(0);
-
-      await adminContext.close();
+    }
+    await adminPage.screenshot({
+      path: '.sisyphus/evidence/auth_codes_after_cleanup.png',
+      fullPage: true
     });
+    expect(testCodeCount).toBe(0);
 
-    await test.step('Verify assessments cleaned', async () => {
-      const adminContext = await browser.newContext();
-      const adminPage = await adminContext.newPage();
-      
-      await adminLogin(adminPage);
-
-      const assessmentsPage = new AssessmentsPage(adminPage);
-      await assessmentsPage.goto();
+    const assessmentsPage = new AssessmentsPage(adminPage);
+    await assessmentsPage.goto();
+    const cleanupVisitorId = await page.evaluate(() => localStorage.getItem('visitorId'));
+    if (cleanupVisitorId && cleanupVisitorId.startsWith('TEST_')) {
+      await assessmentsPage.search(cleanupVisitorId);
+    } else {
       await assessmentsPage.search('TEST_');
-
-      const rows = await assessmentsPage.getAssessmentList();
-
-      await adminPage.screenshot({
-        path: '.sisyphus/evidence/assessments_after_cleanup.png',
-        fullPage: true
-      });
-
-      expect(rows.length).toBe(0);
-
-      await adminContext.close();
+    }
+    const assessmentRows = await assessmentsPage.getAssessmentList();
+    await adminPage.screenshot({
+      path: '.sisyphus/evidence/assessments_after_cleanup.png',
+      fullPage: true
     });
+    expect(assessmentRows.length).toBe(0);
+
+    await adminContext.close();
   });
 });

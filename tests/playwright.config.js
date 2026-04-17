@@ -48,14 +48,6 @@ module.exports = defineConfig({
   
   /* Configure projects for major browsers */
   projects: [
-    {
-      name: 'chromium',
-      use: { 
-        ...devices['Desktop Chrome'],
-        viewport: { width: 1280, height: 720 },
-      },
-    },
-    
     /* H5 Mobile Testing - iPhone 14 */
     {
       name: 'h5-mobile',
@@ -66,7 +58,7 @@ module.exports = defineConfig({
       },
       testMatch: /h5\/.*\.spec\.js/,
     },
-    
+
     /* Admin Dashboard Testing - Desktop */
     {
       name: 'admin-desktop',

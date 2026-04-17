@@ -75,17 +75,12 @@ test.describe('H5 Home Page - 版本选择测试', () => {
 
   test('"查看历史" button navigates to /history', async ({ page }) => {
     await homePage.goto();
-    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => {
+      localStorage.setItem('visitorToken', 'test-token');
+      localStorage.setItem('visitorId', 'test-visitor-id');
+    });
 
     await homePage.gotoHistory();
-
-    const currentUrl = page.url();
-    if (!currentUrl.includes('/history')) {
-      await page.evaluate(() => localStorage.setItem('visitorToken', 'test-token'));
-      await page.goto(H5_BASE_URL);
-      await page.waitForSelector('.home-page');
-      await page.click('.history-entry');
-    }
     await expect(page).toHaveURL(/\/history/);
   });
 

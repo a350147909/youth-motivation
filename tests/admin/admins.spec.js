@@ -29,7 +29,7 @@ test.describe('Admin User Management - Permission Tests', () => {
   test('Superadmin sees 管理员管理 menu in sidebar', async ({ page }) => {
     await loginPage.goto();
     await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password);
-    await expect(page.locator('.sidebar')).toBeVisible();
+    await expect(page.locator('aside')).toBeVisible();
     await expect(page.locator('.nav-item:has-text("管理员")')).toBeVisible();
   });
 
@@ -67,34 +67,39 @@ test.describe('Admin User Management - Permission Tests', () => {
     await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password);
     await adminsPage.goto();
 
-    const firstRow = page.locator('.el-table__body .el-table__row').first();
-    const resetBtn = firstRow.locator('button:has-text("重置密码")');
-    await expect(resetBtn).toBeVisible();
+    const rows = await page.locator('.el-table__body .el-table__row').all();
+    let foundOpButtons = false;
+    for (const row of rows) {
+      const resetBtn = row.locator('button:has-text("重置密码")');
+      if (await resetBtn.isVisible().catch(() => false)) {
+        foundOpButtons = true;
+        break;
+      }
+    }
+    expect(foundOpButtons).toBe(true);
   });
 });
 
 test.describe('Admin User Management - Regular Admin Permissions', () => {
   let loginPage
   let adminsPage
-  const testRegularAdmin = `TEST_${Date.now()}_regular_user`
 
   test.beforeEach(async ({ page }) => {
     loginPage = new LoginPage(page)
     adminsPage = new AdminsPage(page)
   })
 
-  test.afterEach(async ({ page }) => {
-    await loginPage.goto()
-    await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password)
-    await adminsPage.goto()
-    const deleted = await adminsPage.clickDelete(testRegularAdmin)
-    if (deleted) {
-      await adminsPage.confirmDelete()
-      await page.waitForTimeout(500)
+  test.afterEach(async ({ page }, testInfo) => {
+    if (testInfo.status !== 'passed') {
+      await page.screenshot({
+        path: `.sisyphus/evidence/${testInfo.title.replace(/\s+/g, '_')}_failure.png`
+      })
     }
   })
 
   test('Regular admin cannot see 管理员管理 menu in sidebar', async ({ page }) => {
+    const testRegularAdmin = `TEST_${Date.now()}_reg1`
+
     await loginPage.goto()
     await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password)
     await adminsPage.goto()
@@ -106,11 +111,13 @@ test.describe('Admin User Management - Regular Admin Permissions', () => {
 
     await loginPage.goto()
     await loginPage.login(testRegularAdmin, 'test123')
-    await expect(page.locator('.sidebar')).toBeVisible()
+    await expect(page.locator('aside')).toBeVisible()
     await expect(page.locator('.nav-item:has-text("管理员")')).not.toBeVisible()
   })
 
   test('Regular admin sees only 仪表盘, 授权码, 用户, 评测 menus', async ({ page }) => {
+    const testRegularAdmin = `TEST_${Date.now()}_reg2`
+
     await loginPage.goto()
     await loginPage.login(SUPERADMIN_USER.username, SUPERADMIN_USER.password)
     await adminsPage.goto()

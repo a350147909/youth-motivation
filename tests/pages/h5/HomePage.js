@@ -1,9 +1,21 @@
 /**
  * H5 Home Page Object
  */
+const H5_BASE_URL = 'http://localhost:3001'
+
 class HomePage {
   constructor(page) {
     this.page = page
+  }
+
+  async goto() {
+    await this.page.goto(H5_BASE_URL)
+    await this.page.waitForSelector('.home-page, .version-cards, .title', { timeout: 10000 })
+  }
+
+  async getVersionCardBorderColor(version) {
+    const card = this.page.locator(`.version-card.${version}`).first()
+    return card.evaluate(el => window.getComputedStyle(el).borderLeftColor)
   }
 
   async selectVersion(version) {
@@ -16,12 +28,12 @@ class HomePage {
     await this.page.waitForURL(`**/assessment/${version}`)
   }
 
-  async goToHistory() {
+  async gotoHistory() {
     await this.page.click('.history-entry')
     await this.page.waitForURL('**/history')
   }
 
-  async goToAuthLookup() {
+  async gotoAuthLookup() {
     await this.page.click('.auth-lookup-entry')
     await this.page.waitForURL('**/auth-lookup')
   }

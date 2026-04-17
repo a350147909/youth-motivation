@@ -24,7 +24,7 @@ async function completeAssessment(page, version = 'child') {
 
   for (let i = 0; i < questionCount; i++) {
     await page.click('.option:first-child');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
   }
 
   await assessmentPage.submit();
@@ -40,25 +40,28 @@ async function completeAssessment(page, version = 'child') {
  */
 async function generateAndBindAuthCode(adminPage, page, version = 'E') {
   const authCodesPage = new AuthCodesPage(adminPage);
-  const homePage = new HomePage(page);
+  const reportPage = new ReportPage(page);
 
   // First complete an assessment on H5
   const assessmentId = await completeAssessment(page, version === 'E' ? 'child' : version === 'T' ? 'teen' : 'parent');
 
-  // Navigate to the report page and get the auth code from admin panel
+  // Generate auth code from admin panel
   await authCodesPage.goto();
-  const codes = await authCodesPage.generateAuthCode(version, 1);
-  const authCode = codes[0];
+  await authCodesPage.generateAuthCodes(1, version);
+  await adminPage.waitForTimeout(1000);
+
+  // Get the generated code from the first table row
+  const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+  const authCode = await codeCell.textContent();
 
   // Use the auth code to unlock the report (making it bound/claimed)
-  const reportPage = new ReportPage(page);
   await reportPage.goto(assessmentId);
 
   // Expand auth section if collapsed and unlock
   const authCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
   if (authCollapsed) {
     await page.click('.auth-collapsed');
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
   }
 
   await page.fill('input[placeholder="请输入授权码"]', authCode);
@@ -99,7 +102,7 @@ test.describe('Auth Code Lookup Tests', () => {
 
   test('Valid auth code bound to assessment navigates to report page', async ({ page, browser }) => {
     // Generate and bind an auth code via admin
-    const adminContext = await browser.newContext();
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     await adminLogin(adminPage);
     const { authCode } = await generateAndBindAuthCode(adminPage, page, 'E');
@@ -137,7 +140,7 @@ test.describe('Auth Code Lookup Tests', () => {
 
     // Error section should be visible
     await expect(page.locator('.error-section')).toBeVisible();
-    await expect(page.locator('.error-text')).toContainText('未找到对应测评记录');
+    await expect(page.locator('.error-text')).toContainText('授权码不存在');
 
     // Take screenshot
     await page.screenshot({
@@ -161,7 +164,7 @@ test.describe('Auth Code Lookup Tests', () => {
     await authLookupPage.submit();
 
     // Should show validation error
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
     const errorVisible = await page.locator('.error-message').isVisible().catch(() => false);
     expect(errorVisible).toBeTruthy();
 
@@ -213,7 +216,7 @@ test.describe('Auth Code Lookup Tests', () => {
 
   test('Loading state shown during lookup', async ({ page, browser }) => {
     // Generate and bind an auth code
-    const adminContext = await browser.newContext();
+    const adminContext = await browser.newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     await adminLogin(adminPage);
     const { authCode } = await generateAndBindAuthCode(adminPage, page, 'E');

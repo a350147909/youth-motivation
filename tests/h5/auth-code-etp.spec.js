@@ -13,57 +13,6 @@ const ADMIN_BASE_URL = 'http://localhost:3002';
 const TEST_ADMIN_USER = { username: 'admin', password: 'admin123' };
 
 test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
-  const generatedCodes = {
-    E: null,
-    T: null,
-    P: null
-  };
-
-  test.beforeAll(async ({ browser }) => {
-    // Generate E/T/P test codes from Admin backend
-    const adminContext = await browser.newContext();
-    const adminPage = await adminContext.newPage();
-    
-    try {
-      await adminLogin(adminPage, TEST_ADMIN_USER);
-      const authCodesPage = new AuthCodesPage(adminPage);
-      
-      // Generate E code (Child version)
-      await authCodesPage.goto();
-      await adminPage.click('button:has-text("生成授权码")');
-      await adminPage.waitForSelector('.el-dialog');
-      await adminPage.selectOption('.el-dialog select', 'E');
-      await adminPage.fill('.el-dialog input[type="number"]', '1');
-      await adminPage.click('.el-dialog button:has-text("确认")');
-      await adminPage.waitForTimeout(1500);
-      generatedCodes.E = generateTestAuthCode('E');
-      
-      // Generate T code (Teen version)
-      await authCodesPage.goto();
-      await adminPage.click('button:has-text("生成授权码")');
-      await adminPage.waitForSelector('.el-dialog');
-      await adminPage.selectOption('.el-dialog select', 'T');
-      await adminPage.fill('.el-dialog input[type="number"]', '1');
-      await adminPage.click('.el-dialog button:has-text("确认")');
-      await adminPage.waitForTimeout(1500);
-      generatedCodes.T = generateTestAuthCode('T');
-      
-      // Generate P code (Parent version)
-      await authCodesPage.goto();
-      await adminPage.click('button:has-text("生成授权码")');
-      await adminPage.waitForSelector('.el-dialog');
-      await adminPage.selectOption('.el-dialog select', 'P');
-      await adminPage.fill('.el-dialog input[type="number"]', '1');
-      await adminPage.click('.el-dialog button:has-text("确认")');
-      await adminPage.waitForTimeout(1500);
-      generatedCodes.P = generateTestAuthCode('P');
-      
-      console.log('Generated auth codes:', generatedCodes);
-    } finally {
-      await adminContext.close();
-    }
-  });
-
   test.beforeEach(async ({ page }) => {
     await setupH5Device(page);
   });
@@ -129,40 +78,54 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
     const assessmentPage = new AssessmentPage(page);
     await assessmentPage.goto('parent');
     await page.waitForSelector('.question h2', { timeout: 10000 });
-    
-    // Q1: Email (text input)
-    const emailInput = page.locator('input[type="email"], input[type="text"]').first();
-    if (await emailInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await emailInput.fill('test-parent@example.com');
-      await page.click('button:has-text("下一题")');
-      await page.waitForTimeout(500);
+
+    const TEST_ANSWERS = {
+      'Q2': { value: '测试姓名' },
+      'Q3': { value: '13800138000' }
     }
-    
-    // Q2: Name (text input)
+
+    // Q1 - multiple choice
+    await page.waitForSelector('.question h2');
+    await page.click('.option:has(.option-label:has-text("B"))');
+    await page.waitForTimeout(600);
+
+    // Q2 - name input
     const nameInput = page.locator('input[type="text"]').first();
     if (await nameInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await nameInput.fill('张家长');
+      await nameInput.fill(TEST_ANSWERS['Q2'].value);
       await page.click('button:has-text("下一题")');
-      await page.waitForTimeout(500);
+    } else {
+      await page.click('.option:has(.option-label:has-text("A"))');
     }
-    
-    // Q3: Phone (text input)
+    await page.waitForTimeout(600);
+
+    // Q3 - phone input
     const phoneInput = page.locator('input[type="tel"], input[type="text"]').first();
     if (await phoneInput.isVisible({ timeout: 2000 }).catch(() => false)) {
-      await phoneInput.fill('13800138000');
+      await phoneInput.fill(TEST_ANSWERS['Q3'].value);
       await page.click('button:has-text("下一题")');
-      await page.waitForTimeout(500);
+    } else {
+      await page.click('.option:has(.option-label:has-text("A"))');
     }
-    
-    // Q4-Q11: Multiple choice
+    await page.waitForTimeout(600);
+
+    // Q4-Q11 - options
     for (let i = 4; i <= 11; i++) {
       await page.waitForSelector('.question h2');
-      await page.click('.option:has(.option-label:has-text("A"))');
-      await page.waitForTimeout(600);
+      await page.click('.option:has(.option-label:has-text("B"))');
+
+      if (i === 11) {
+        await page.waitForTimeout(600);
+        const submitButton = page.locator('button:has-text("完成测评")');
+        await submitButton.waitFor({ timeout: 5000 });
+        await submitButton.click();
+      } else {
+        await page.waitForTimeout(600);
+      }
     }
-    
-    await assessmentPage.submit();
-    
+
+    await page.waitForURL('**/report/**', { timeout: 30000 });
+
     const url = page.url();
     const match = url.match(/\/report\/(\d+)/);
     return match ? match[1] : null;
@@ -197,36 +160,22 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
     
     // Step 3: Generate a real E auth code via admin
     const authCode = await test.step('Generate E auth code from admin', async () => {
-      const adminContext = await page.context().browser().newContext();
+      const adminContext = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
       const adminPage = await adminContext.newPage();
-      
+
       try {
         await adminLogin(adminPage, TEST_ADMIN_USER);
         const authCodesPage = new AuthCodesPage(adminPage);
         await authCodesPage.goto();
-        
-        // Generate a real code
-        await adminPage.click('button:has-text("生成授权码")');
-        await adminPage.waitForSelector('.el-dialog');
-        await adminPage.selectOption('.el-dialog select', 'E');
-        await adminPage.fill('.el-dialog input[type="number"]', '1');
-        await adminPage.click('.el-dialog button:has-text("确认")');
-        await adminPage.waitForTimeout(1500);
-        
-        // Get the generated code from the table
-        await authCodesPage.search('TEST_E');
+
+        // Generate a real code and read it directly from the table
+        await authCodesPage.generateAuthCodes(1, 'E');
         await adminPage.waitForTimeout(1000);
-        
-        const rows = await adminPage.locator('.el-table__body .el-table__row').all();
-        let code = null;
-        for (const row of rows) {
-          const codeText = await row.locator('td').first().textContent();
-          if (isTestCode(codeText)) {
-            code = codeText.trim();
-            break;
-          }
-        }
-        
+
+        // Get the generated code from the first table row
+        const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+        const code = await codeCell.textContent();
+
         expect(code).toBeTruthy();
         console.log('Generated E code:', code);
         return code;
@@ -245,8 +194,8 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
       expect(isLocked).toBe(false);
       
       // Verify full report content is visible
-      await expect(page.locator('.report-content')).toBeVisible();
-      await expect(page.locator('.type-name')).toBeVisible();
+      await expect(page.locator('.report-container')).toBeVisible();
+      await expect(page.locator('.type-badge')).toBeVisible();
       await expect(page.locator('.score-circle')).toBeVisible();
       
       // Verify no blur overlays (content is unlocked)
@@ -285,34 +234,22 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
     
     // Step 3: Generate a real T auth code via admin
     const authCode = await test.step('Generate T auth code from admin', async () => {
-      const adminContext = await page.context().browser().newContext();
+      const adminContext = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
       const adminPage = await adminContext.newPage();
-      
+
       try {
         await adminLogin(adminPage, TEST_ADMIN_USER);
         const authCodesPage = new AuthCodesPage(adminPage);
         await authCodesPage.goto();
-        
-        await adminPage.click('button:has-text("生成授权码")');
-        await adminPage.waitForSelector('.el-dialog');
-        await adminPage.selectOption('.el-dialog select', 'T');
-        await adminPage.fill('.el-dialog input[type="number"]', '1');
-        await adminPage.click('.el-dialog button:has-text("确认")');
-        await adminPage.waitForTimeout(1500);
-        
-        await authCodesPage.search('TEST_T');
+
+        // Generate a real code and read it directly from the table
+        await authCodesPage.generateAuthCodes(1, 'T');
         await adminPage.waitForTimeout(1000);
-        
-        const rows = await adminPage.locator('.el-table__body .el-table__row').all();
-        let code = null;
-        for (const row of rows) {
-          const codeText = await row.locator('td').first().textContent();
-          if (isTestCode(codeText)) {
-            code = codeText.trim();
-            break;
-          }
-        }
-        
+
+        // Get the generated code from the first table row
+        const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+        const code = await codeCell.textContent();
+
         expect(code).toBeTruthy();
         console.log('Generated T code:', code);
         return code;
@@ -329,8 +266,8 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
       const isLocked = await reportPage.isLocked();
       expect(isLocked).toBe(false);
       
-      await expect(page.locator('.report-content')).toBeVisible();
-      await expect(page.locator('.type-name')).toBeVisible();
+      await expect(page.locator('.report-container')).toBeVisible();
+      await expect(page.locator('.type-badge')).toBeVisible();
       
       const blurOverlays = await page.locator('.blur-overlay').count();
       expect(blurOverlays).toBe(0);
@@ -367,34 +304,22 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
     
     // Step 3: Generate a real P auth code via admin
     const authCode = await test.step('Generate P auth code from admin', async () => {
-      const adminContext = await page.context().browser().newContext();
+      const adminContext = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
       const adminPage = await adminContext.newPage();
-      
+
       try {
         await adminLogin(adminPage, TEST_ADMIN_USER);
         const authCodesPage = new AuthCodesPage(adminPage);
         await authCodesPage.goto();
-        
-        await adminPage.click('button:has-text("生成授权码")');
-        await adminPage.waitForSelector('.el-dialog');
-        await adminPage.selectOption('.el-dialog select', 'P');
-        await adminPage.fill('.el-dialog input[type="number"]', '1');
-        await adminPage.click('.el-dialog button:has-text("确认")');
-        await adminPage.waitForTimeout(1500);
-        
-        await authCodesPage.search('TEST_P');
+
+        // Generate a real code and read it directly from the table
+        await authCodesPage.generateAuthCodes(1, 'P');
         await adminPage.waitForTimeout(1000);
-        
-        const rows = await adminPage.locator('.el-table__body .el-table__row').all();
-        let code = null;
-        for (const row of rows) {
-          const codeText = await row.locator('td').first().textContent();
-          if (isTestCode(codeText)) {
-            code = codeText.trim();
-            break;
-          }
-        }
-        
+
+        // Get the generated code from the first table row
+        const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+        const code = await codeCell.textContent();
+
         expect(code).toBeTruthy();
         console.log('Generated P code:', code);
         return code;
@@ -411,8 +336,8 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
       const isLocked = await reportPage.isLocked();
       expect(isLocked).toBe(false);
       
-      await expect(page.locator('.report-content')).toBeVisible();
-      await expect(page.locator('.type-name')).toBeVisible();
+      await expect(page.locator('.report-container')).toBeVisible();
+      await expect(page.locator('.type-badge')).toBeVisible();
       
       const blurOverlays = await page.locator('.blur-overlay').count();
       expect(blurOverlays).toBe(0);
@@ -448,34 +373,22 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
     });
     
     // Generate and use a code, then try to reuse it
-    const adminContext = await page.context().browser().newContext();
+    const adminContext = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     let usedCode = null;
-    
+
     try {
       await adminLogin(adminPage, TEST_ADMIN_USER);
       const authCodesPage = new AuthCodesPage(adminPage);
       await authCodesPage.goto();
-      
-      // Generate a code
-      await adminPage.click('button:has-text("生成授权码")');
-      await adminPage.waitForSelector('.el-dialog');
-      await adminPage.selectOption('.el-dialog select', 'E');
-      await adminPage.fill('.el-dialog input[type="number"]', '1');
-      await adminPage.click('.el-dialog button:has-text("确认")');
-      await adminPage.waitForTimeout(1500);
-      
-      await authCodesPage.search('TEST_E');
+
+      // Generate a code and read it directly from the table
+      await authCodesPage.generateAuthCodes(1, 'E');
       await adminPage.waitForTimeout(1000);
-      
-      const rows = await adminPage.locator('.el-table__body .el-table__row').all();
-      for (const row of rows) {
-        const codeText = await row.locator('td').first().textContent();
-        if (isTestCode(codeText)) {
-          usedCode = codeText.trim();
-          break;
-        }
-      }
+
+      // Get the generated code from the first table row
+      const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+      usedCode = await codeCell.textContent();
     } finally {
       await adminContext.close();
     }
@@ -518,38 +431,27 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
 
   test('Valid auth code on standalone /auth-code page navigates to report', async ({ page }) => {
     const authCodePage = new AuthCodePage(page);
-    
+
     // Complete a child assessment first
     const assessmentId = await completeChildAssessment(page);
-    
+
     // Generate an auth code
-    const adminContext = await page.context().browser().newContext();
+    const adminContext = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     let authCode = null;
-    
+
     try {
       await adminLogin(adminPage, TEST_ADMIN_USER);
       const authCodesPage = new AuthCodesPage(adminPage);
       await authCodesPage.goto();
-      
-      await adminPage.click('button:has-text("生成授权码")');
-      await adminPage.waitForSelector('.el-dialog');
-      await adminPage.selectOption('.el-dialog select', 'E');
-      await adminPage.fill('.el-dialog input[type="number"]', '1');
-      await adminPage.click('.el-dialog button:has-text("确认")');
-      await adminPage.waitForTimeout(1500);
-      
-      await authCodesPage.search('TEST_E');
+
+      // Generate a code and read it directly from the table
+      await authCodesPage.generateAuthCodes(1, 'E');
       await adminPage.waitForTimeout(1000);
-      
-      const rows = await adminPage.locator('.el-table__body .el-table__row').all();
-      for (const row of rows) {
-        const codeText = await row.locator('td').first().textContent();
-        if (isTestCode(codeText)) {
-          authCode = codeText.trim();
-          break;
-        }
-      }
+
+      // Get the generated code from the first table row
+      const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+      authCode = await codeCell.textContent();
     } finally {
       await adminContext.close();
     }
@@ -558,8 +460,8 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
     
     // Navigate to standalone auth-code page
     await test.step('Navigate to standalone auth-code page', async () => {
-      await authCodePage.goto();
-      await expect(page.locator('.auth-code-container')).toBeVisible();
+      await page.goto(`http://localhost:3001/auth-code?assessmentId=${assessmentId}`);
+      await expect(page.locator('.auth-card')).toBeVisible();
       
       await page.screenshot({
         path: '.sisyphus/evidence/auth_code_standalone_page.png',
@@ -577,7 +479,7 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
       
       // Verify we're on report page with unlocked content
       await expect(page.locator('.report-container')).toBeVisible();
-      const isLocked = await page.locator('.locked-overlay').isVisible().catch(() => false);
+      const isLocked = await page.locator('.blur-overlay').first().isVisible().catch(() => false);
       expect(isLocked).toBe(false);
       
       await page.screenshot({
@@ -590,39 +492,28 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
   test('Inline unlock on History page refreshes list', async ({ page }) => {
     const historyPage = new HistoryPage(page);
     const reportPage = new ReportPage(page);
-    
+
     // Complete a child assessment
     await completeChildAssessment(page);
     await page.waitForSelector('.report-container', { timeout: 10000 });
-    
+
     // Generate an auth code
-    const adminContext = await page.context().browser().newContext();
+    const adminContext = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     let authCode = null;
-    
+
     try {
       await adminLogin(adminPage, TEST_ADMIN_USER);
       const authCodesPage = new AuthCodesPage(adminPage);
       await authCodesPage.goto();
-      
-      await adminPage.click('button:has-text("生成授权码")');
-      await adminPage.waitForSelector('.el-dialog');
-      await adminPage.selectOption('.el-dialog select', 'E');
-      await adminPage.fill('.el-dialog input[type="number"]', '1');
-      await adminPage.click('.el-dialog button:has-text("确认")');
-      await adminPage.waitForTimeout(1500);
-      
-      await authCodesPage.search('TEST_E');
+
+      // Generate a code and read it directly from the table
+      await authCodesPage.generateAuthCodes(1, 'E');
       await adminPage.waitForTimeout(1000);
-      
-      const rows = await adminPage.locator('.el-table__body .el-table__row').all();
-      for (const row of rows) {
-        const codeText = await row.locator('td').first().textContent();
-        if (isTestCode(codeText)) {
-          authCode = codeText.trim();
-          break;
-        }
-      }
+
+      // Get the generated code from the first table row
+      const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+      authCode = await codeCell.textContent();
     } finally {
       await adminContext.close();
     }
@@ -664,7 +555,7 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
       
       expect(lockedItem).toBeTruthy();
       await lockedItem.click();
-      await page.waitForTimeout(1000);
+      await page.waitForTimeout(800);
       
       await page.screenshot({
         path: '.sisyphus/evidence/history_item_expanded.png',
@@ -709,39 +600,28 @@ test.describe('E/T/P Auth Code Verification and Unlock Tests', () => {
 
   test('Version mismatch: wrong version code shows error', async ({ page }) => {
     const reportPage = new ReportPage(page);
-    
+
     // Complete child assessment
     await completeChildAssessment(page);
     await page.waitForSelector('.report-container', { timeout: 10000 });
-    
+
     // Generate a T code (wrong version for child assessment)
-    const adminContext = await page.context().browser().newContext();
+    const adminContext = await page.context().browser().newContext({ viewport: { width: 1280, height: 720 } });
     const adminPage = await adminContext.newPage();
     let wrongCode = null;
-    
+
     try {
       await adminLogin(adminPage, TEST_ADMIN_USER);
       const authCodesPage = new AuthCodesPage(adminPage);
       await authCodesPage.goto();
-      
-      await adminPage.click('button:has-text("生成授权码")');
-      await adminPage.waitForSelector('.el-dialog');
-      await adminPage.selectOption('.el-dialog select', 'T'); // Teen code for child assessment
-      await adminPage.fill('.el-dialog input[type="number"]', '1');
-      await adminPage.click('.el-dialog button:has-text("确认")');
-      await adminPage.waitForTimeout(1500);
-      
-      await authCodesPage.search('TEST_T');
+
+      // Generate a T code and read it directly from the table
+      await authCodesPage.generateAuthCodes(1, 'T');
       await adminPage.waitForTimeout(1000);
-      
-      const rows = await adminPage.locator('.el-table__body .el-table__row').all();
-      for (const row of rows) {
-        const codeText = await row.locator('td').first().textContent();
-        if (isTestCode(codeText)) {
-          wrongCode = codeText.trim();
-          break;
-        }
-      }
+
+      // Get the generated code from the first table row
+      const codeCell = adminPage.locator('.el-table__body .el-table__row:first-child td:first-child');
+      wrongCode = await codeCell.textContent();
     } finally {
       await adminContext.close();
     }

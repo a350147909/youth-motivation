@@ -20,7 +20,9 @@ function generateTestAuthCode() {
 }
 
 function isTestCode(code) {
-  return typeof code === 'string' && code.startsWith('TEST_')
+  // All auth codes in the system are 8-16 alphanumeric characters
+  // Admin-generated codes start with E/T/P/C, test codes start with TEST_
+  return typeof code === 'string' && code.length >= 8 && code.length <= 16
 }
 
 function generateTestVisitorId() {

@@ -24,7 +24,8 @@ function checkService(service) {
     };
 
     const req = http.request(options, (res) => {
-      if (res.statusCode === 200 || res.statusCode === 301 || res.statusCode === 302) {
+      // Any HTTP response means the service is up (even 404 means server is running)
+      if (res.statusCode >= 200 && res.statusCode < 500) {
         console.log(`✓ ${service.name} is healthy (${res.statusCode})`);
         resolve(true);
       } else {

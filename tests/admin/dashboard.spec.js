@@ -45,13 +45,13 @@ test.describe('Dashboard Stats and Trends', () => {
     await expect(trendRows.first()).toBeVisible()
 
     const tableHeaders = await page.locator('.el-table__header th').allTextContents()
-    expect(tableHeaders).toContain('儿童版')
-    expect(tableHeaders).toContain('青少年版')
-    expect(tableHeaders).toContain('家长版')
-    expect(tableHeaders).toContain('组合版')
-    expect(tableHeaders).toContain('组合报告')
-    expect(tableHeaders).toContain('日期')
-    expect(tableHeaders).toContain('总计')
+    expect(tableHeaders.some(h => h.includes('儿童版'))).toBe(true)
+    expect(tableHeaders.some(h => h.includes('青少年版'))).toBe(true)
+    expect(tableHeaders.some(h => h.includes('家长版'))).toBe(true)
+    expect(tableHeaders.some(h => h.includes('组合版'))).toBe(true)
+    expect(tableHeaders.some(h => h.includes('组合报告'))).toBe(true)
+    expect(tableHeaders.some(h => h.includes('日期'))).toBe(true)
+    expect(tableHeaders.some(h => h.includes('总计'))).toBe(true)
   })
 
   test('DateRangeFilter可以筛选日期并刷新表格', async ({ page }) => {
