@@ -91,5 +91,5 @@ module.exports = defineConfig({
   
   /* Global setup and teardown */
   // globalSetup: require.resolve('./helpers/global-setup'),
-  // globalTeardown: require.resolve('./helpers/global-teardown'),
+  globalTeardown: require.resolve('./utils/global-teardown'),
 });
