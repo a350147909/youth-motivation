@@ -128,9 +128,10 @@ test.describe('授权码查询测试', () => {
     const authLookupPage = new AuthCodeLookupPage(page);
     await authLookupPage.goto();
 
-    // Generate a valid format auth code that is NOT bound to any assessment
-    // Using a format that won't exist in the system
-    const unusedCode = 'UNUSED12345678';
+    // Auth code must pass BOTH frontend (/^[a-zA-Z0-9]{8,16}$/) AND
+    // backend (/^[ETPC][a-zA-Z0-9]{7,15}$/) format validation,
+    // but NOT exist in the database so the backend returns "授权码不存在"
+    const unusedCode = 'EZZZZNOTEXIST1';
 
     await authLookupPage.enterAuthCode(unusedCode);
     await authLookupPage.submit();
