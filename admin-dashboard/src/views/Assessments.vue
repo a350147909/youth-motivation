@@ -96,7 +96,7 @@
         </el-table-column>
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
-            <el-button v-show="!showDeleted" type="primary" size="small" @click="handleView(row)">
+            <el-button type="primary" size="small" @click="handleView(row)">
               查看
             </el-button>
             <el-button v-show="showDeleted && row.isDeleted" type="warning" size="small" @click="handleRestore(row)">
