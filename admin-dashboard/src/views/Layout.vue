@@ -181,6 +181,7 @@ async function handleChangePassword() {
 
 .sidebar {
   width: 220px;
+  flex-shrink: 0;
   background: #304156;
   color: white;
   display: flex;
@@ -263,6 +264,7 @@ async function handleChangePassword() {
   padding: 24px;
   background: #f5f7fa;
   overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* Page transition to reduce layout jitter during navigation */
