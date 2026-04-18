@@ -39,6 +39,35 @@
       </el-col>
     </el-row>
     <el-row :gutter="20" style="margin-top: 20px">
+      <el-col :span="8">
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.shareConversionRate.toFixed(1) }}%</div>
+            <div class="stat-label">分享转化率</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <div class="stat-card">
+          <div class="stat-icon">🔗</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.shareUsers }}</div>
+            <div class="stat-label">分享用户数</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <div class="stat-card">
+          <div class="stat-icon">📱</div>
+          <div class="stat-info">
+            <div class="stat-value">{{ stats.directUsers }}</div>
+            <div class="stat-label">直接用户数</div>
+          </div>
+        </div>
+      </el-col>
+    </el-row>
+    <el-row :gutter="20" style="margin-top: 20px">
       <el-col :span="24">
         <el-card class="chart-card">
           <template #header>
@@ -109,7 +138,10 @@ const stats = ref({
   totalUsers: 0,
   totalCodes: 0,
   usedCodes: 0,
-  totalAssessments: 0
+  totalAssessments: 0,
+  shareConversionRate: 0,
+  shareUsers: 0,
+  directUsers: 0
 })
 
 const dateRange = ref([])
@@ -148,7 +180,10 @@ onMounted(async () => {
       totalUsers: data.totalUsers || 0,
       totalCodes: data.authCodeStats?.total || 0,
       usedCodes: data.authCodeStats?.used || 0,
-      totalAssessments: data.totalAssessments || 0
+      totalAssessments: data.totalAssessments || 0,
+      shareConversionRate: data.shareConversionRate || 0,
+      shareUsers: data.shareUsers || 0,
+      directUsers: data.directUsers || 0
     }
     await fetchTrends()
   } catch (e) {

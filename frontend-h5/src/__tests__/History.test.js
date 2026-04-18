@@ -79,7 +79,7 @@ describe('History.vue', () => {
   it('formats date correctly', () => {
     assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
     const wrapper = mount(History)
-    
+
     const formatted = wrapper.vm.formatDate('2026-01-15T10:00:00Z')
     expect(formatted).toMatch(/2026/)
   })

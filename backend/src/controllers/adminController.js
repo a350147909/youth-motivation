@@ -1,7 +1,7 @@
 const { validationResult } = require('express-validator')
 const { Admin, AuditLog, User, Assessment, AuthCode } = require('../models')
 const { generateTokens, verifyPassword, hashPassword, formatResponse, generateReport } = require('../utils/helpers')
-const { col, Op } = require('sequelize')
+const { col, fn, literal, Op } = require('sequelize')
 const dayjs = require('dayjs')
 const XLSX = require('xlsx')
 const logger = require('../utils/logger')
@@ -22,12 +22,41 @@ exports.login = async (req, res) => {
       return res.status(401).json(formatResponse(401, '用户名或密码错误'))
     }
 
+    if (admin.lockedUntil && new Date(admin.lockedUntil) > new Date()) {
+      return res.status(423).json(formatResponse(423, '账户已锁定，请稍后再试'))
+    }
+
     const isValid = await verifyPassword(password, admin.passwordHash)
     if (!isValid) {
+      const newAttempts = (admin.loginAttempts || 0) + 1
+      const updateData = { loginAttempts: newAttempts }
+      if (newAttempts >= 5) {
+        updateData.lockedUntil = new Date(Date.now() + 30 * 60 * 1000)
+      }
+      await admin.update(updateData)
+
+      await AuditLog.create({
+        adminId: admin.id,
+        action: 'LOGIN_FAILED',
+        targetType: 'admin',
+        targetId: String(admin.id),
+        details: { method: 'password', attempts: newAttempts },
+        ip: req.ip
+      })
+
       return res.status(401).json(formatResponse(401, '用户名或密码错误'))
     }
 
-    await admin.update({ lastLoginAt: new Date() })
+    await admin.update({ lastLoginAt: new Date(), loginAttempts: 0, lockedUntil: null })
+
+    await AuditLog.create({
+      adminId: admin.id,
+      action: 'LOGIN',
+      targetType: 'admin',
+      targetId: String(admin.id),
+      details: { method: 'password' },
+      ip: req.ip
+    })
 
     const tokens = generateTokens({ adminId: admin.id, username: admin.username, isSuperAdmin: admin.isSuperAdmin })
 
@@ -46,7 +75,19 @@ exports.login = async (req, res) => {
 
 // 管理员登出
 exports.logout = async (req, res) => {
-  res.json(formatResponse(0, 'success'))
+  try {
+    await AuditLog.create({
+      adminId: req.admin.adminId,
+      action: 'LOGOUT',
+      targetType: 'admin',
+      targetId: String(req.admin.adminId),
+      ip: req.ip
+    })
+    res.json(formatResponse(0, 'success'))
+  } catch (error) {
+    logger.error('Admin logout error:', error)
+    res.status(500).json(formatResponse(500, '服务器内部错误'))
+  }
 }
 
 // 获取统计总览
@@ -77,10 +118,21 @@ exports.getOverview = async (req, res) => {
       group: ['status']
     })
 
+    const shareUsers = await User.count({
+      where: { source: { [Op.ne]: 'direct' } }
+    })
+    const directUsers = totalUsers - shareUsers
+    const shareConversionRate = totalUsers > 0
+      ? Math.round((shareUsers / totalUsers) * 1000) / 10
+      : 0
+
     res.json(formatResponse(0, 'success', {
       totalAssessments,
       totalUsers,
       todayAssessments,
+      shareConversionRate,
+      shareUsers,
+      directUsers,
       versionDistribution: versionDistribution.reduce((acc, item) => {
         acc[item.version] = parseInt(item.get('count'))
         return acc
@@ -117,10 +169,49 @@ exports.getTrends = async (req, res) => {
 
     const assessments = await Assessment.findAll({
       where,
-      attributes: ['createdAt', 'version', 'hasComboReport', 'authCodeId'],
-      include: [{ model: AuthCode, as: 'authCode', attributes: ['version'], required: false }],
-      order: [[col('Assessment.created_at'), 'ASC']]
+      attributes: [
+        [fn('DATE', col('Assessment.created_at')), 'date'],
+        [fn('COUNT', col('Assessment.id')), 'count'],
+        [fn('SUM', literal("CASE WHEN `authCode`.`version` = 'E' THEN 1 ELSE 0 END")), 'eCount'],
+        [fn('SUM', literal("CASE WHEN `authCode`.`version` = 'T' THEN 1 ELSE 0 END")), 'tCount'],
+        [fn('SUM', literal("CASE WHEN `authCode`.`version` = 'P' THEN 1 ELSE 0 END")), 'pCount'],
+        [fn('SUM', literal("CASE WHEN `authCode`.`version` = 'C' THEN 1 ELSE 0 END")), 'cCount']
+      ],
+      include: [{ model: AuthCode, as: 'authCode', attributes: [], required: false }],
+      group: [fn('DATE', col('Assessment.created_at'))],
+      order: [[fn('DATE', col('Assessment.created_at')), 'ASC']],
+      raw: true
     })
+
+    const comboCounts = await Assessment.findAll({
+      where: {
+        ...where,
+        hasComboReport: { [Op.or]: [true, 1] }
+      },
+      attributes: [
+        [fn('DATE', col('Assessment.created_at')), 'date'],
+        [fn('COUNT', col('Assessment.id')), 'comboCount']
+      ],
+      group: [fn('DATE', col('Assessment.created_at'))],
+      raw: true
+    })
+
+    const comboByDate = {}
+    for (const row of comboCounts) {
+      comboByDate[row.date] = parseInt(row.comboCount)
+    }
+
+    const dateMap = {}
+    for (const row of assessments) {
+      dateMap[row.date] = {
+        count: parseInt(row.count),
+        E: parseInt(row.eCount),
+        T: parseInt(row.tCount),
+        P: parseInt(row.pCount),
+        C: parseInt(row.cCount),
+        comboReport: comboByDate[row.date] || 0
+      }
+    }
 
     const dates = []
     const counts = []
@@ -131,18 +222,13 @@ exports.getTrends = async (req, res) => {
       const dateStr = currentDate.format('YYYY-MM-DD')
       dates.push(dateStr)
 
-      const dayAssessments = assessments.filter(a =>
-        dayjs(a.createdAt).format('YYYY-MM-DD') === dateStr
-      )
-
-      counts.push(dayAssessments.length)
-      versionBreakdown.E.push(dayAssessments.filter(a => a.authCode?.version === 'E').length)
-      versionBreakdown.T.push(dayAssessments.filter(a => a.authCode?.version === 'T').length)
-      versionBreakdown.P.push(dayAssessments.filter(a => a.authCode?.version === 'P').length)
-      versionBreakdown.C.push(dayAssessments.filter(a => a.authCode?.version === 'C').length)
-      versionBreakdown.comboReport.push(
-        dayAssessments.filter(a => a.hasComboReport === true || a.hasComboReport === 1).length
-      )
+      const dayData = dateMap[dateStr] || { count: 0, E: 0, T: 0, P: 0, C: 0, comboReport: 0 }
+      counts.push(dayData.count)
+      versionBreakdown.E.push(dayData.E)
+      versionBreakdown.T.push(dayData.T)
+      versionBreakdown.P.push(dayData.P)
+      versionBreakdown.C.push(dayData.C)
+      versionBreakdown.comboReport.push(dayData.comboReport)
 
       currentDate = currentDate.add(1, 'day')
     }
@@ -177,11 +263,16 @@ exports.generateAuthCodes = async (req, res) => {
     for (let i = 0; i < count; i++) {
       let code
       let attempts = 0
+      let existing = null
       do {
         code = generateAuthCode(version)
         attempts++
-      } while (attempts < 10 && await AuthCode.findOne({ where: { code } }))
-      
+        existing = await AuthCode.findOne({ where: { code } })
+      } while (existing && attempts < 10)
+
+      if (existing) {
+        continue
+      }
       codes.push(code)
       await AuthCode.create({ code, version })
     }
@@ -297,11 +388,12 @@ exports.getUsers = async (req, res) => {
 // 获取测评记录列表
 exports.getAssessments = async (req, res) => {
   try {
-    const { page = 1, pageSize = 50, version, type, startDate, endDate, keyword } = req.query
+    const { page = 1, pageSize = 50, version, type, typeResult, startDate, endDate, keyword } = req.query
     const where = { isDeleted: false }
     
     if (version) where.version = version
-    if (type) where.typeResult = type
+    const typeFilter = typeResult || type
+    if (typeFilter) where.typeResult = typeFilter
     if (startDate && endDate) {
       where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] }
     }
@@ -354,11 +446,12 @@ exports.getAssessments = async (req, res) => {
 // 获取已删除测评记录列表（仅超级管理员）
 exports.getDeletedAssessments = async (req, res) => {
   try {
-    const { page = 1, pageSize = 50, version, type, startDate, endDate } = req.query
+    const { page = 1, pageSize = 50, version, type, typeResult, startDate, endDate } = req.query
     const where = { isDeleted: true }
     
     if (version) where.version = version
-    if (type) where.typeResult = type
+    const deletedTypeFilter = typeResult || type
+    if (deletedTypeFilter) where.typeResult = deletedTypeFilter
     if (startDate && endDate) {
       where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] }
     }
@@ -433,6 +526,40 @@ exports.deleteAssessment = async (req, res) => {
     res.json(formatResponse(0, 'success'))
   } catch (error) {
     logger.error('Delete assessment error:', error)
+    res.status(500).json(formatResponse(500, '服务器内部错误'))
+  }
+}
+
+// 恢复已删除的测评记录
+exports.restoreAssessment = async (req, res) => {
+  try {
+    const { id } = req.params
+
+    const assessment = await Assessment.findByPk(id)
+    if (!assessment || !assessment.isDeleted) {
+      return res.status(404).json(formatResponse(404, '记录不存在或未被删除'))
+    }
+
+    await assessment.update({ isDeleted: 0 })
+
+    await AuditLog.create({
+      adminId: req.admin.adminId,
+      action: 'RESTORE_ASSESSMENT',
+      targetType: 'assessment',
+      targetId: id
+    })
+
+    res.json(formatResponse(0, 'success', {
+      id: assessment.id,
+      userId: assessment.userId,
+      version: assessment.version,
+      score: assessment.score,
+      typeResult: assessment.typeResult,
+      isDeleted: false,
+      createdAt: assessment.createdAt
+    }))
+  } catch (error) {
+    logger.error('Restore assessment error:', error)
     res.status(500).json(formatResponse(500, '服务器内部错误'))
   }
 }

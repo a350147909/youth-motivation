@@ -221,3 +221,27 @@ youth-motivation-assessment/
 - 相关设计文档（`docs/superpowers/specs/`、`docs/superpowers/plans/`、`docs/technical/architecture.md`、`docs/technical/api-spec.md`）
 
 详见 `docs/README.md` 了解文档分类索引。
+
+## Known Issues & Development Notes
+
+> **Important**: The following are known development-environment limitations. Do NOT apply to production deployments.
+
+### Security Considerations
+
+- **JWT_SECRET**: Defaults to `'your-secret-key-change-in-production'` placeholder in `backend/src/config/index.js`. The application throws an Error if this placeholder is used in production (non-development modes).
+
+- **Admin Credentials**: Default admin login is `admin/admin123`. Change these credentials before any production deployment.
+
+### Development Environment
+
+- **No HTTPS**: Development environment does not use HTTPS. CORS_ORIGIN must match exactly (no wildcard relaxation).
+
+- **Missing Scripts**: This README references `scripts/setup.sh` and `scripts/deploy.sh` for deployment automation. These scripts do not currently exist on disk.
+
+### Code Quality
+
+- **ESLint Configuration**: The `frontend-h5` app uses `eslint.config.js` (flat config with @eslint/js + eslint-plugin-vue), while other apps in the monorepo may use different ESLint configuration styles.
+
+### Behavior Documentation
+
+- **Used Auth Codes**: Authorization codes that have already been used to access a report can still re-access the same report with the same assessmentId. This is intentional behavior for user convenience (permanent unlock after validation).

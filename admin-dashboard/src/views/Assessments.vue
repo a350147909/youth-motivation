@@ -99,7 +99,10 @@
             <el-button type="primary" size="small" @click="handleView(row)">
               查看
             </el-button>
-            <el-button type="danger" size="small" @click="handleDelete(row)">
+            <el-button v-if="showDeleted && row.isDeleted" type="warning" size="small" @click="handleRestore(row)">
+              恢复
+            </el-button>
+            <el-button v-if="!row.isDeleted" type="danger" size="small" @click="handleDelete(row)">
               删除
             </el-button>
           </template>
@@ -331,6 +334,17 @@ async function confirmDelete() {
     logger.error('删除测评失败', e)
   } finally {
     deleteLoading.value = false
+  }
+}
+
+async function handleRestore(row) {
+  try {
+    await api.restoreAssessment(row.id)
+    ElMessage.success('恢复成功')
+    fetchAssessments()
+  } catch (e) {
+    logger.error('恢复测评失败', e)
+    ElMessage.error('恢复失败')
   }
 }
 

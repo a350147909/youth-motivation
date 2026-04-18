@@ -10,7 +10,16 @@
 
     <div class="content" v-if="currentQuestion">
       <div class="illustration" v-if="version === 'child' && currentQuestion.illustration">
-        <img :src="getIllustrationUrl(currentQuestion.illustration)" :alt="currentQuestion.content">
+        <img
+          v-show="!imageLoadFailed"
+          :src="getIllustrationUrl(currentQuestion.illustration)"
+          :alt="currentQuestion.content"
+          @error="handleImageError"
+          @load="handleImageLoad"
+        >
+        <div v-if="imageLoadFailed" class="image-fallback">
+          {{ currentQuestion.content }}
+        </div>
       </div>
 
       <div class="question">
@@ -77,7 +86,10 @@ const progressPercent = computed(() => ((currentIndex.value + 1) / questions.val
 
 const submitting = ref(false)
 const autoAdvancing = ref(false)
+const autoAdvanceTimeout = ref(null)
 const errorMessage = ref('')
+const imageRetryCount = ref(0)
+const imageLoadFailed = ref(false)
 
 // Reset and re-fetch when version changes (handles navigation between child/teen/parent)
 watch(version, async (newVersion) => {
@@ -107,6 +119,47 @@ const getIllustrationUrl = (filename) => {
   return `/images/child/${filename}`
 }
 
+const handleImageError = (event) => {
+  if (imageRetryCount.value < 3) {
+    imageRetryCount.value++
+    setTimeout(() => {
+      if (event.target) {
+        const baseUrl = getIllustrationUrl(currentQuestion.value.illustration)
+        event.target.src = `${baseUrl}?retry=${imageRetryCount.value}_${Date.now()}`
+      }
+    }, 1000)
+  } else {
+    imageLoadFailed.value = true
+  }
+}
+
+const handleImageLoad = (event) => {
+  const currentUrl = getIllustrationUrl(currentQuestion.value?.illustration)
+  const loadedSrc = event.target?.getAttribute('src')
+  const loadedUrl = loadedSrc?.split('?')[0]
+  if (loadedUrl === currentUrl || !loadedUrl) {
+    imageRetryCount.value = 0
+    imageLoadFailed.value = false
+  }
+}
+
+// Preload next question's image for child version
+watch(currentIndex, (newIndex) => {
+  if (version.value === 'child' && newIndex < questions.value.length - 1) {
+    const nextQuestion = questions.value[newIndex + 1]
+    if (nextQuestion?.illustration) {
+      const preloadImg = new Image()
+      preloadImg.src = getIllustrationUrl(nextQuestion.illustration)
+    }
+  }
+}, { immediate: true })
+
+// Reset image states when question changes
+watch(currentQuestion, () => {
+  imageRetryCount.value = 0
+  imageLoadFailed.value = false
+})
+
 const selectOption = (label) => {
   if (autoAdvancing.value) return
   store.setAnswer(currentQuestion.value.questionNo, label)
@@ -115,11 +168,12 @@ const selectOption = (label) => {
   // Auto-advance to next question after a short delay (unless it's the last question)
   if (!isLast.value) {
     autoAdvancing.value = true
-    setTimeout(() => {
+    autoAdvanceTimeout.value = setTimeout(() => {
       try {
         store.nextQuestion()
         saveProgress(version.value, store.answers, store.currentQuestionIndex)
       } finally {
+        autoAdvanceTimeout.value = null
         autoAdvancing.value = false
       }
     }, 300)
@@ -127,6 +181,11 @@ const selectOption = (label) => {
 }
 
 const prevQuestion = () => {
+  if (autoAdvanceTimeout.value) {
+    clearTimeout(autoAdvanceTimeout.value)
+    autoAdvanceTimeout.value = null
+    autoAdvancing.value = false
+  }
   store.prevQuestion()
 }
 
@@ -249,6 +308,15 @@ const goBack = () => {
       max-width: 100%;
       max-height: 250px;
       border-radius: 12px;
+    }
+
+    .image-fallback {
+      padding: 20px;
+      background: #f0f0f0;
+      border-radius: 12px;
+      font-size: 14px;
+      color: #666;
+      line-height: 1.5;
     }
   }
 

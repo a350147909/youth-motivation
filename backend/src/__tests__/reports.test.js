@@ -149,7 +149,7 @@ describe('Report Generation', () => {
       const report = getComboReport('supervisor', 'task_driven');
       expect(report).toBeDefined();
       expect(report.matchLevel).toBeDefined();
-      expect(report.conflicts).toBeInstanceOf(Array);
+      expect(report.synergy).toBeInstanceOf(Array);
       expect(report.childAdvice).toBeDefined();
       expect(report.parentAdvice).toBeDefined();
     });
@@ -238,7 +238,7 @@ describe('Report Generation', () => {
   });
 
   describe('getComboReport - Field Completeness', () => {
-    const expectedFields = ['matchLevel', 'matchDescription', 'conflicts', 'childAdvice', 'parentAdvice'];
+    const expectedFields = ['matchLevel', 'matchDescription', 'synergy', 'childAdvice', 'parentAdvice'];
 
     test('all 12 combo reports should have all required fields', () => {
       const parentTypes = ['supervisor', 'emotional', 'laissez_faire', 'coach'];
@@ -253,8 +253,8 @@ describe('Report Generation', () => {
           expectedFields.forEach(field => {
             expect(report).toHaveProperty(field);
           });
-          expect(Array.isArray(report.conflicts)).toBe(true);
-          expect(report.conflicts.length).toBeGreaterThan(0);
+          expect(Array.isArray(report.synergy)).toBe(true);
+          expect(report.synergy.length).toBeGreaterThan(0);
           expect(report.childAdvice).toHaveProperty('title');
           expect(report.childAdvice).toHaveProperty('tips');
           expect(Array.isArray(report.childAdvice.tips)).toBe(true);

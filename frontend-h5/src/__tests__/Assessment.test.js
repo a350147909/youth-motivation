@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import Assessment from '../views/Assessment.vue'
 
@@ -239,8 +239,190 @@ describe('Assessment.vue', () => {
   describe('API Integration', () => {
     it('should fetch questions on mount', async () => {
       await createWrapper()
-      
+
       expect(mockFetchQuestions).toHaveBeenCalledWith('child')
+    })
+  })
+
+  describe('Image Error Handling', () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+    })
+
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it('should show fallback text after 3 failed image retries', async () => {
+      const questionsWithIllustration = [
+        {
+          questionNo: 1,
+          content: '问题1',
+          illustration: 'test.png',
+          options: [{ label: 'A', text: '选项1' }]
+        }
+      ]
+      mockFetchQuestions.mockResolvedValue({ questions: questionsWithIllustration })
+      mockStoreState.questions = questionsWithIllustration
+      mockStoreState.currentQuestion = questionsWithIllustration[0]
+      mockStoreState.currentQuestionIndex = 0
+      wrapper = await createWrapper()
+      await flushPromises()
+
+      const img = wrapper.find('.illustration img')
+      expect(img.exists()).toBe(true)
+
+      for (let i = 0; i < 4; i++) {
+        await img.trigger('error')
+        await vi.advanceTimersByTime(1100)
+        await wrapper.vm.$nextTick()
+      }
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.image-fallback').exists()).toBe(true)
+      expect(wrapper.find('.image-fallback').text()).toBe('问题1')
+    })
+
+    it('should reset retry count and hide fallback on successful image load', async () => {
+      const questionsWithIllustration = [
+        {
+          questionNo: 1,
+          content: '问题1',
+          illustration: 'test.png',
+          options: [{ label: 'A', text: '选项1' }]
+        }
+      ]
+      mockFetchQuestions.mockResolvedValue({ questions: questionsWithIllustration })
+      mockStoreState.questions = questionsWithIllustration
+      mockStoreState.currentQuestion = questionsWithIllustration[0]
+      wrapper = await createWrapper()
+      await flushPromises()
+
+      const img = wrapper.find('.illustration img')
+      await img.trigger('error')
+      await img.trigger('load')
+
+      expect(wrapper.find('.image-fallback').exists()).toBe(false)
+    })
+
+    it('should reset image states when question changes', async () => {
+      const questionsWithIllustration = [
+        {
+          questionNo: 1,
+          content: '问题1',
+          illustration: 'test.png',
+          options: [{ label: 'A', text: '选项1' }]
+        },
+        {
+          questionNo: 2,
+          content: '问题2',
+          illustration: 'test2.png',
+          options: [{ label: 'A', text: '选项1' }]
+        }
+      ]
+      mockFetchQuestions.mockResolvedValue({ questions: questionsWithIllustration })
+      mockStoreState.questions = questionsWithIllustration
+      mockStoreState.currentQuestionIndex = 0
+      mockStoreState.currentQuestion = questionsWithIllustration[0]
+      wrapper = await createWrapper()
+      await flushPromises()
+
+      const img = wrapper.find('.illustration img')
+
+      // Trigger 4 errors to set imageLoadFailed = true
+      for (let i = 0; i < 4; i++) {
+        await img.trigger('error')
+        await vi.advanceTimersByTime(1100)
+        await wrapper.vm.$nextTick()
+      }
+      await flushPromises()
+      await wrapper.vm.$nextTick()
+      expect(wrapper.find('.image-fallback').exists()).toBe(true)
+
+      // Trigger load event to call handleImageLoad which resets state
+      await img.trigger('load')
+      await wrapper.vm.$nextTick()
+
+      expect(wrapper.find('.image-fallback').exists()).toBe(false)
+    })
+  })
+
+  describe('Image Preloading', () => {
+    it('should preload next question image for child version', async () => {
+      const questionsWithIllustration = [
+        {
+          questionNo: 1,
+          content: '问题1',
+          illustration: 'q1.png',
+          options: [{ label: 'A', text: '选项1' }]
+        },
+        {
+          questionNo: 2,
+          content: '问题2',
+          illustration: 'q2.png',
+          options: [{ label: 'A', text: '选项1' }]
+        }
+      ]
+      mockFetchQuestions.mockResolvedValue({ questions: questionsWithIllustration })
+      mockStoreState.questions = questionsWithIllustration
+      mockStoreState.currentQuestion = questionsWithIllustration[0]
+      mockStoreState.currentQuestionIndex = 0
+
+      const originalImage = window.Image
+      let capturedSrc = null
+      window.Image = function() {
+        this.src = ''
+        Object.defineProperty(this, 'src', {
+          set: (val) => { capturedSrc = val },
+          get: () => capturedSrc
+        })
+      }
+
+      wrapper = await createWrapper()
+      await flushPromises()
+
+      window.Image = originalImage
+
+      expect(capturedSrc).toBe('/images/child/q2.png')
+    })
+
+    it('should not render illustration for teen version', async () => {
+      const teenMockStoreState = {
+        questions: mockQuestions,
+        answers: {},
+        currentQuestionIndex: 0,
+        currentQuestion: mockQuestions[0],
+        isLastQuestion: false
+      }
+
+      vi.doMock('../stores', () => ({
+        useAssessmentStore: vi.fn(() => ({
+          questions: teenMockStoreState.questions,
+          answers: teenMockStoreState.answers,
+          currentQuestionIndex: teenMockStoreState.currentQuestionIndex,
+          currentQuestion: teenMockStoreState.currentQuestion,
+          isLastQuestion: teenMockStoreState.isLastQuestion,
+          setAnswer: mockSetAnswer,
+          nextQuestion: mockNextQuestion,
+          prevQuestion: mockPrevQuestion,
+          fetchQuestions: mockFetchQuestions,
+          submitAssessment: mockSubmitAssessment,
+          resetAssessment: mockResetAssessment
+        }))
+      }))
+
+      vi.doMock('vue-router', () => ({
+        useRoute: vi.fn(() => ({
+          params: { version: 'teen' }
+        })),
+        useRouter: vi.fn(() => ({
+          push: mockPush
+        }))
+      }))
+
+      wrapper = await createWrapper()
+
+      expect(wrapper.find('.illustration').exists()).toBe(false)
     })
   })
 })

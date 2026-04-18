@@ -170,6 +170,8 @@ const filters = reactive({
   dateRange: null
 })
 
+const BATCH_CONFIRM_THRESHOLD = 100
+
 const form = reactive({
   count: 1,
   version: 'E'
@@ -223,6 +225,17 @@ function handleResetFilters() {
 }
 
 async function handleSubmit() {
+  if (form.count > BATCH_CONFIRM_THRESHOLD) {
+    try {
+      await ElMessageBox.confirm(`即将生成 ${form.count} 个授权码，确认继续？`, '批量生成确认', {
+        confirmButtonText: '确认',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+    } catch {
+      return
+    }
+  }
   submitting.value = true
   try {
     await api.createAuthCode(form)

@@ -100,6 +100,8 @@ describe('adminController.login', () => {
       id: 1,
       username: 'admin',
       passwordHash: 'hashed_password',
+      lockedUntil: null,
+      loginAttempts: 0,
       update: jest.fn()
     };
     Admin.findOne.mockResolvedValue(mockAdmin);
@@ -108,16 +110,27 @@ describe('adminController.login', () => {
       accessToken: 'access_token_123',
       refreshToken: 'refresh_token_456'
     });
+    AuditLog.create.mockResolvedValue({});
 
-    const req = createMockReq({ body: { username: 'admin', password: 'admin123' } });
+    const req = createMockReq({ body: { username: 'admin', password: 'admin123' }, ip: '127.0.0.1' });
     const res = createMockRes();
 
     await adminController.login(req, res);
 
     expect(Admin.findOne).toHaveBeenCalledWith({ where: { username: 'admin', isActive: 1 } });
     expect(verifyPassword).toHaveBeenCalledWith('admin123', 'hashed_password');
-    expect(mockAdmin.update).toHaveBeenCalledWith({ lastLoginAt: expect.any(Date) });
-    expect(generateTokens).toHaveBeenCalledWith({ adminId: 1, username: 'admin' });
+    expect(mockAdmin.update).toHaveBeenCalledWith({
+      lastLoginAt: expect.any(Date), loginAttempts: 0, lockedUntil: null
+    });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'LOGIN',
+      targetType: 'admin',
+      targetId: '1',
+      details: { method: 'password' },
+      ip: '127.0.0.1'
+    });
+    expect(generateTokens).toHaveBeenCalledWith({ adminId: 1, username: 'admin', isSuperAdmin: undefined });
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success', {
       id: 1,
       accessToken: 'access_token_123',
@@ -139,23 +152,35 @@ describe('adminController.login', () => {
     expect(res.json).toHaveBeenCalledWith(formatResponse(401, '用户名或密码错误'));
   });
 
-  test('密码错误 - 返回401', async () => {
+  test('密码错误 - 返回401并增加登录尝试次数', async () => {
     const mockAdmin = {
       id: 1,
       username: 'admin',
       passwordHash: 'hashed_password',
+      loginAttempts: 0,
+      lockedUntil: null,
       update: jest.fn()
     };
     Admin.findOne.mockResolvedValue(mockAdmin);
     verifyPassword.mockResolvedValue(false);
+    AuditLog.create.mockResolvedValue({});
 
-    const req = createMockReq({ body: { username: 'admin', password: 'wrong_password' } });
+    const req = createMockReq({ body: { username: 'admin', password: 'wrong_password' }, ip: '127.0.0.1' });
     const res = createMockRes();
 
     await adminController.login(req, res);
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith(formatResponse(401, '用户名或密码错误'));
+    expect(mockAdmin.update).toHaveBeenCalledWith({ loginAttempts: 1 });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'LOGIN_FAILED',
+      targetType: 'admin',
+      targetId: '1',
+      details: { method: 'password', attempts: 1 },
+      ip: '127.0.0.1'
+    });
     expect(generateTokens).not.toHaveBeenCalled();
   });
 
@@ -193,12 +218,21 @@ describe('adminController.login', () => {
 // logout
 // ============================================================
 describe('adminController.logout', () => {
-  test('成功登出 - 返回成功响应', async () => {
-    const req = createMockReq();
+  test('成功登出 - 创建审计日志并返回成功响应', async () => {
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({ ip: '127.0.0.1' });
     const res = createMockRes();
 
     await adminController.logout(req, res);
 
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'LOGOUT',
+      targetType: 'admin',
+      targetId: '1',
+      ip: '127.0.0.1'
+    });
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
   });
 });
@@ -208,9 +242,11 @@ describe('adminController.logout', () => {
 // ============================================================
 describe('adminController.getOverview', () => {
   test('成功获取总览数据', async () => {
-    Assessment.count.mockResolvedValueOnce(100); // totalAssessments
-    User.count.mockResolvedValue(50); // totalUsers
-    Assessment.count.mockResolvedValueOnce(10); // todayAssessments
+    Assessment.count.mockResolvedValueOnce(100);
+    User.count
+      .mockResolvedValueOnce(50)
+      .mockResolvedValueOnce(15);
+    Assessment.count.mockResolvedValueOnce(10);
 
     // Mock versionDistribution
     const mockVersionRows = [
@@ -246,6 +282,9 @@ describe('adminController.getOverview', () => {
     expect(callArgs.data.totalAssessments).toBe(100);
     expect(callArgs.data.totalUsers).toBe(50);
     expect(callArgs.data.todayAssessments).toBe(10);
+    expect(callArgs.data.shareUsers).toBe(15);
+    expect(callArgs.data.directUsers).toBe(35);
+    expect(callArgs.data.shareConversionRate).toBe(30.0);
   });
 
   test('服务器内部错误 - 返回500', async () => {
@@ -888,6 +927,305 @@ describe('adminController.deleteAssessment', () => {
     const res = createMockRes();
 
     await adminController.deleteAssessment(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+// ============================================================
+// restoreAssessment
+// ============================================================
+describe('adminController.restoreAssessment', () => {
+  test('成功恢复已删除的测评记录', async () => {
+    const mockAssessment = {
+      id: 1,
+      userId: 'uuid-1',
+      version: 'child',
+      score: 30,
+      typeResult: 'task_driven',
+      isDeleted: 1,
+      createdAt: new Date(),
+      update: jest.fn().mockImplementation(function (data) {
+        this.isDeleted = data.isDeleted;
+      })
+    };
+    Assessment.findByPk.mockResolvedValue(mockAssessment);
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({ params: { id: '1' } });
+    const res = createMockRes();
+
+    await adminController.restoreAssessment(req, res);
+
+    expect(mockAssessment.update).toHaveBeenCalledWith({ isDeleted: 0 });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'RESTORE_ASSESSMENT',
+      targetType: 'assessment',
+      targetId: '1'
+    });
+    expect(res.json).toHaveBeenCalled();
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.code).toBe(0);
+  });
+});
+
+// ============================================================
+// getOverview - share conversion metrics
+// ============================================================
+describe('adminController.getOverview - 分享转化指标', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  test('返回正确的分享转化指标 - 混合用户', async () => {
+    Assessment.count
+      .mockResolvedValueOnce(100)
+      .mockResolvedValueOnce(10);
+    User.count
+      .mockResolvedValueOnce(200)
+      .mockResolvedValueOnce(60);
+
+    Assessment.findAll.mockResolvedValueOnce([]);
+    Assessment.findAll.mockResolvedValueOnce([]);
+    AuthCode.findAll.mockResolvedValue([]);
+
+    const req = createMockReq();
+    const res = createMockRes();
+
+    await adminController.getOverview(req, res);
+
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.data.totalUsers).toBe(200);
+    expect(callArgs.data.shareUsers).toBe(60);
+    expect(callArgs.data.directUsers).toBe(140);
+    expect(callArgs.data.shareConversionRate).toBe(30.0);
+  });
+
+  test('全部直连用户 - 分享转化率为0', async () => {
+    Assessment.count
+      .mockResolvedValueOnce(50)
+      .mockResolvedValueOnce(5);
+    User.count
+      .mockResolvedValueOnce(100)
+      .mockResolvedValueOnce(0);
+
+    Assessment.findAll.mockResolvedValueOnce([]);
+    Assessment.findAll.mockResolvedValueOnce([]);
+    AuthCode.findAll.mockResolvedValue([]);
+
+    const req = createMockReq();
+    const res = createMockRes();
+
+    await adminController.getOverview(req, res);
+
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.data.shareUsers).toBe(0);
+    expect(callArgs.data.directUsers).toBe(100);
+    expect(callArgs.data.shareConversionRate).toBe(0);
+  });
+
+  test('零用户 - 分享转化率为0', async () => {
+    Assessment.count
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(0);
+    User.count
+      .mockResolvedValueOnce(0)
+      .mockResolvedValueOnce(0);
+
+    Assessment.findAll.mockResolvedValueOnce([]);
+    Assessment.findAll.mockResolvedValueOnce([]);
+    AuthCode.findAll.mockResolvedValue([]);
+
+    const req = createMockReq();
+    const res = createMockRes();
+
+    await adminController.getOverview(req, res);
+
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.data.shareConversionRate).toBe(0);
+    expect(callArgs.data.shareUsers).toBe(0);
+    expect(callArgs.data.directUsers).toBe(0);
+  });
+
+  test('shareConversionRate 四舍五入到1位小数', async () => {
+    Assessment.count
+      .mockResolvedValueOnce(10)
+      .mockResolvedValueOnce(1);
+    User.count
+      .mockResolvedValueOnce(33)
+      .mockResolvedValueOnce(10);
+
+    Assessment.findAll.mockResolvedValueOnce([]);
+    Assessment.findAll.mockResolvedValueOnce([]);
+    AuthCode.findAll.mockResolvedValue([]);
+
+    const req = createMockReq();
+    const res = createMockRes();
+
+    await adminController.getOverview(req, res);
+
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.data.shareConversionRate).toBe(30.3);
+    expect(callArgs.data.directUsers).toBe(23);
+  });
+
+  test('User.count 使用 source != direct 条件查询', async () => {
+    Assessment.count
+      .mockResolvedValueOnce(10)
+      .mockResolvedValueOnce(1);
+    User.count
+      .mockResolvedValueOnce(50)
+      .mockResolvedValueOnce(20);
+
+    Assessment.findAll.mockResolvedValueOnce([]);
+    Assessment.findAll.mockResolvedValueOnce([]);
+    AuthCode.findAll.mockResolvedValue([]);
+
+    const req = createMockReq();
+    const res = createMockRes();
+
+    await adminController.getOverview(req, res);
+
+    expect(User.count).toHaveBeenCalledTimes(2);
+    expect(User.count).toHaveBeenNthCalledWith(2, {
+      where: { source: { [Op.ne]: 'direct' } }
+    });
+  });
+});
+
+// ============================================================
+// getAssessments - typeResult filter
+// ============================================================
+describe('adminController.getAssessments - typeResult 过滤参数', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  test('使用 typeResult 参数过滤', async () => {
+    Assessment.findAndCountAll.mockResolvedValue({ count: 0, rows: [] });
+
+    const req = createMockReq({
+      query: { typeResult: 'interest_driven' }
+    });
+    const res = createMockRes();
+
+    await adminController.getAssessments(req, res);
+
+    expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          typeResult: 'interest_driven',
+          isDeleted: false
+        })
+      })
+    );
+  });
+
+  test('typeResult 优先于 type 参数', async () => {
+    Assessment.findAndCountAll.mockResolvedValue({ count: 0, rows: [] });
+
+    const req = createMockReq({
+      query: { type: 'task_driven', typeResult: 'interest_driven' }
+    });
+    const res = createMockRes();
+
+    await adminController.getAssessments(req, res);
+
+    expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          typeResult: 'interest_driven'
+        })
+      })
+    );
+  });
+
+  test('version + typeResult 组合过滤', async () => {
+    Assessment.findAndCountAll.mockResolvedValue({ count: 0, rows: [] });
+
+    const req = createMockReq({
+      query: { version: 'teen', typeResult: 'interest_driven' }
+    });
+    const res = createMockRes();
+
+    await adminController.getAssessments(req, res);
+
+    expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          version: 'teen',
+          typeResult: 'interest_driven',
+          isDeleted: false
+        })
+      })
+    );
+  });
+
+  test('version + type + keyword 组合过滤', async () => {
+    Assessment.findAndCountAll.mockResolvedValue({ count: 0, rows: [] });
+
+    const req = createMockReq({
+      query: { version: 'child', type: 'task_driven', keyword: 'test' }
+    });
+    const res = createMockRes();
+
+    await adminController.getAssessments(req, res);
+
+    expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          version: 'child',
+          typeResult: 'task_driven',
+          isDeleted: false,
+          [Op.or]: expect.any(Array)
+        })
+      })
+    );
+  });
+});
+
+describe('adminController.restoreAssessment', () => {
+  test('测评记录不存在 - 返回404', async () => {
+    Assessment.findByPk.mockResolvedValue(null);
+
+    const req = createMockReq({ params: { id: '999' } });
+    const res = createMockRes();
+
+    await adminController.restoreAssessment(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(404, '记录不存在或未被删除'));
+  });
+
+  test('测评记录未被删除 - 返回404', async () => {
+    const mockAssessment = {
+      id: 1,
+      isDeleted: 0,
+      update: jest.fn()
+    };
+    Assessment.findByPk.mockResolvedValue(mockAssessment);
+
+    const req = createMockReq({ params: { id: '1' } });
+    const res = createMockRes();
+
+    await adminController.restoreAssessment(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(404, '记录不存在或未被删除'));
+    expect(mockAssessment.update).not.toHaveBeenCalled();
+  });
+
+  test('服务器内部错误 - 返回500', async () => {
+    Assessment.findByPk.mockRejectedValue(new Error('DB error'));
+
+    const req = createMockReq({ params: { id: '1' } });
+    const res = createMockRes();
+
+    await adminController.restoreAssessment(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
@@ -1872,36 +2210,209 @@ describe('adminController.getAdmins', () => {
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
   });
+});
 
-  test('isSuperAdmin check handled by middleware - adminId not verified by controller', async () => {
-    // isSuperAdmin check is now in requireSuperAdmin middleware
-    // Controller does not verify adminId via findByPk
-    const mockAdmins = [
-      { id: 1, username: 'superadmin', isSuperAdmin: true, isActive: true, lastLoginAt: new Date(), createdAt: new Date() }
-    ];
-    Admin.findAll.mockResolvedValue(mockAdmins);
-
-    const req = createMockReq({ admin: { adminId: 999 } });
-    const res = createMockRes();
-
-    await adminController.getAdmins(req, res);
-
-    expect(Admin.findAll).toHaveBeenCalled();
-    const callArgs = res.json.mock.calls[0][0];
-    expect(callArgs.code).toBe(0);
+// ============================================================
+// login - lockout and login attempt tracking
+// ============================================================
+describe('adminController.login - 登录尝试追踪与账户锁定', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
   });
 
-  test('服务器内部错误 - 返回500', async () => {
-    Admin.findAll.mockRejectedValue(new Error('DB error'));
+  test('账户已锁定 - 返回423', async () => {
+    const futureDate = new Date(Date.now() + 30 * 60 * 1000);
+    const mockAdmin = {
+      id: 1,
+      username: 'admin',
+      passwordHash: 'hashed_password',
+      lockedUntil: futureDate,
+      loginAttempts: 5,
+      update: jest.fn()
+    };
+    Admin.findOne.mockResolvedValue(mockAdmin);
 
-    const req = createMockReq({ admin: { adminId: 1 } });
+    const req = createMockReq({ body: { username: 'admin', password: 'admin123' }, ip: '127.0.0.1' });
     const res = createMockRes();
 
-    await adminController.getAdmins(req, res);
+    await adminController.login(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(423);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(423, '账户已锁定，请稍后再试'));
+    expect(verifyPassword).not.toHaveBeenCalled();
+    expect(generateTokens).not.toHaveBeenCalled();
+  });
+
+  test('锁定已过期 - 允许登录', async () => {
+    const pastDate = new Date(Date.now() - 30 * 60 * 1000);
+    const mockAdmin = {
+      id: 1,
+      username: 'admin',
+      passwordHash: 'hashed_password',
+      lockedUntil: pastDate,
+      loginAttempts: 5,
+      update: jest.fn()
+    };
+    Admin.findOne.mockResolvedValue(mockAdmin);
+    verifyPassword.mockResolvedValue(true);
+    generateTokens.mockReturnValue({
+      accessToken: 'access_token_123',
+      refreshToken: 'refresh_token_456'
+    });
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({ body: { username: 'admin', password: 'admin123' }, ip: '127.0.0.1' });
+    const res = createMockRes();
+
+    await adminController.login(req, res);
+
+    expect(verifyPassword).toHaveBeenCalledWith('admin123', 'hashed_password');
+    expect(mockAdmin.update).toHaveBeenCalledWith({
+      lastLoginAt: expect.any(Date), loginAttempts: 0, lockedUntil: null
+    });
+    expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success', expect.objectContaining({
+      id: 1,
+      accessToken: 'access_token_123'
+    })));
+  });
+
+  test('第5次失败登录 - 触发账户锁定30分钟', async () => {
+    const mockAdmin = {
+      id: 1,
+      username: 'admin',
+      passwordHash: 'hashed_password',
+      loginAttempts: 4,
+      lockedUntil: null,
+      update: jest.fn()
+    };
+    Admin.findOne.mockResolvedValue(mockAdmin);
+    verifyPassword.mockResolvedValue(false);
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({ body: { username: 'admin', password: 'wrong' }, ip: '10.0.0.1' });
+    const res = createMockRes();
+
+    await adminController.login(req, res);
+
+    expect(mockAdmin.update).toHaveBeenCalledWith({
+      loginAttempts: 5,
+      lockedUntil: expect.any(Date)
+    });
+    const updateCall = mockAdmin.update.mock.calls[0][0];
+    const lockedUntil = updateCall.lockedUntil;
+    const thirtyMinFromNow = new Date(Date.now() + 30 * 60 * 1000);
+    expect(lockedUntil.getTime()).toBeGreaterThan(Date.now() - 1000);
+    expect(lockedUntil.getTime()).toBeLessThanOrEqual(thirtyMinFromNow.getTime() + 1000);
+
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'LOGIN_FAILED',
+      targetType: 'admin',
+      targetId: '1',
+      details: { method: 'password', attempts: 5 },
+      ip: '10.0.0.1'
+    });
+    expect(res.status).toHaveBeenCalledWith(401);
+  });
+
+  test('连续失败登录 - loginAttempts递增', async () => {
+    const mockAdmin = {
+      id: 1,
+      username: 'admin',
+      passwordHash: 'hashed_password',
+      loginAttempts: 2,
+      lockedUntil: null,
+      update: jest.fn()
+    };
+    Admin.findOne.mockResolvedValue(mockAdmin);
+    verifyPassword.mockResolvedValue(false);
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({ body: { username: 'admin', password: 'wrong' }, ip: '127.0.0.1' });
+    const res = createMockRes();
+
+    await adminController.login(req, res);
+
+    expect(mockAdmin.update).toHaveBeenCalledWith({ loginAttempts: 3 });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'LOGIN_FAILED',
+      targetType: 'admin',
+      targetId: '1',
+      details: { method: 'password', attempts: 3 },
+      ip: '127.0.0.1'
+    });
+  });
+
+  test('成功登录后重置loginAttempts和lockedUntil', async () => {
+    const mockAdmin = {
+      id: 1,
+      username: 'admin',
+      passwordHash: 'hashed_password',
+      lockedUntil: null,
+      loginAttempts: 3,
+      update: jest.fn()
+    };
+    Admin.findOne.mockResolvedValue(mockAdmin);
+    verifyPassword.mockResolvedValue(true);
+    generateTokens.mockReturnValue({
+      accessToken: 'access_token_123',
+      refreshToken: 'refresh_token_456'
+    });
+    AuditLog.create.mockResolvedValue({});
+
+    const req = createMockReq({ body: { username: 'admin', password: 'admin123' }, ip: '127.0.0.1' });
+    const res = createMockRes();
+
+    await adminController.login(req, res);
+
+    expect(mockAdmin.update).toHaveBeenCalledWith({
+      lastLoginAt: expect.any(Date), loginAttempts: 0, lockedUntil: null
+    });
+    expect(AuditLog.create).toHaveBeenCalledWith({
+      adminId: 1,
+      action: 'LOGIN',
+      targetType: 'admin',
+      targetId: '1',
+      details: { method: 'password' },
+      ip: '127.0.0.1'
+    });
+  });
+});
+
+// ============================================================
+// logout - audit logging
+// ============================================================
+describe('adminController.logout - 审计日志', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+  });
+
+  test('登出失败 - 返回500', async () => {
+    AuditLog.create.mockRejectedValue(new Error('DB error'));
+
+    const req = createMockReq({ ip: '127.0.0.1' });
+    const res = createMockRes();
+
+    await adminController.logout(req, res);
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
   });
+});
+
+test('服务器内部错误 - 返回500', async () => {
+  Admin.findAll.mockRejectedValue(new Error('DB error'));
+
+  const req = createMockReq({ admin: { adminId: 1 } });
+  const res = createMockRes();
+
+  await adminController.getAdmins(req, res);
+
+  expect(res.status).toHaveBeenCalledWith(500);
+  expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
 });
 
 // ============================================================

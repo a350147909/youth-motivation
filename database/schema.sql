@@ -89,6 +89,8 @@ CREATE TABLE IF NOT EXISTS admins (
     is_super_admin TINYINT(1) DEFAULT 0 COMMENT '是否为超级管理员',
     is_active TINYINT(1) DEFAULT 1 COMMENT '是否启用',
     last_login_at TIMESTAMP NULL COMMENT '最后登录时间',
+    login_attempts INT NOT NULL DEFAULT 0 COMMENT '连续登录失败次数',
+    locked_until DATETIME NULL COMMENT '账户锁定截止时间',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uk_username (username),

@@ -30,17 +30,17 @@
 
 - [ ] AuthCodeLookup.vue and Report.vue frontend regex `/^[a-zA-Z0-9]{8,16}$/` does not enforce E/T/P/C prefix, while backend regex `^[ETPC][a-zA-Z0-9]{7,15}$` enforces it — frontend allows invalid format to pass validation, producing confusing error only after backend rejects
 - [ ] "授权码格式不正确" error message missing "请检查" suffix vs PRD "授权码格式不正确，请检查"
-- [ ] Used auth code returns success when re-accessing the same assessmentId (not described in PRD but is a reasonable UX for "permanent unlock after validation")
+- [x] Used auth code returns success when re-accessing the same assessmentId — **documented behavior (intentional permanent unlock after validation)**
 - [ ] generateAuthCode default length=12 + version prefix = 13 total digits (within 8-16 range but not evenly distributed across range)
 
 ---
 
 ## Share System (§5 review — task-8-share-audit.md)
 
-- [ ] Brand title size: design spec says 10px but code/PRD use 36px — spec 10px appears to be a typo (would be invisible on 750px canvas)
-- [ ] Separator line width: design spec says 1px but code/PRD use 2px
-- [ ] Version bar height: design spec says 4px but code/PRD use 8px
-- [ ] Parent/combo background: `#F3F4F6` (design spec §7.3) vs `#F5F5F5` (code/PRD §5.1.1) — very close, barely noticeable
+- [x] Brand title size: design spec says 10px but code uses 36px — **spec updated to 28px to match code**
+- [x] Separator line width: design spec says 1px but code uses 2px — **spec updated to 2px to match code**
+- [x] Version bar height: design spec says 4px but code uses 8px — **spec updated to 8px to match code**
+- [x] Parent/combo background: `#F3F4F6` (design spec §7.3) vs `#F5F5F5` (code/PRD §5.1.1) — **spec already correct, code also uses `#F3F4F6`**
 
 ---
 

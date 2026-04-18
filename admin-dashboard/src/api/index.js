@@ -74,6 +74,9 @@ export default {
   deleteAssessment(id, data) {
     return api.delete(`/assessments/${id}`, { data })
   },
+  restoreAssessment(id) {
+    return api.put(`/assessments/${id}/restore`)
+  },
   exportAssessments(params) {
     return api.get('/export/assessments', { 
       params,

@@ -14,6 +14,21 @@
         <p>加载中...</p>
       </div>
 
+      <!-- Error State -->
+      <div v-else-if="fetchError" class="error-state">
+        <div class="error-icon">⚠️</div>
+        <p>{{ fetchError }}</p>
+        <BaseButton
+          theme="professional"
+          variant="primary"
+          size="md"
+          @click="fetchError = ''; fetchHistory()"
+          class="mt-4"
+        >
+          重试
+        </BaseButton>
+      </div>
+
       <!-- Empty State -->
       <div v-else-if="history.length === 0" class="empty-state">
         <div class="empty-icon">📋</div>
@@ -113,7 +128,7 @@
               </button>
             </form>
             <div class="unlock-hint">
-              <p>授权码为8-16位字母或数字组合</p>
+              <p>授权码为8-16位字母或数字组合，以E/T/P/C开头</p>
             </div>
           </div>
           
@@ -143,11 +158,13 @@ import { assessmentService } from '../services/api.service'
 import { authService } from '../services/api.service'
 import BaseButton from '../components/base/BaseButton.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
+import { logger } from '@/utils/logger'
 
 const router = useRouter()
 
 // State
 const loading = ref(false)
+const fetchError = ref('')
 const history = ref([])
 
 // Unlock state
@@ -230,8 +247,9 @@ const fetchHistory = async () => {
     if (response.data && response.data.data) {
       history.value = processHistory(response.data.data.assessments)
     }
-  } catch {
-    // Error fetching history - silently fail
+  } catch (error) {
+    fetchError.value = '加载测评历史失败，请稍后重试'
+    logger.error('Failed to fetch assessment history', error)
   } finally {
     loading.value = false
   }
@@ -272,14 +290,10 @@ const toggleUnlock = (id) => {
 
 // Handle unlock submission
 const handleUnlock = async (id) => {
-  const codeRegex = /^[a-zA-Z0-9]{8,16}$/
+  const codeRegex = /^[ETPC][a-zA-Z0-9]{7,15}$/
   
   if (!codeRegex.test(authCode.value)) {
-    if (authCode.value.length < 8) {
-      authError.value = '授权码长度不足8位'
-    } else {
-      authError.value = '授权码只能包含字母和数字'
-    }
+    authError.value = '授权码格式不正确，请检查'
     return
   }
   
@@ -414,6 +428,29 @@ $bg-gradient-end: #764ba2;
   p {
     font-size: 14px;
     opacity: 0.8;
+  }
+}
+
+// Error State
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 20px;
+  text-align: center;
+  color: white;
+
+  .error-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.9;
+  }
+
+  p {
+    font-size: 14px;
+    opacity: 0.8;
+    margin-bottom: 16px;
   }
 }
 

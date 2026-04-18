@@ -21,16 +21,19 @@ test.describe('仪表盘统计与趋势测试', () => {
     await dashboardPage.waitForStatsLoad()
 
     const statCards = page.locator('.stat-card')
-    await expect(statCards).toHaveCount(4)
+    await expect(statCards).toHaveCount(7)
 
     const labels = await page.locator('.stat-label').allTextContents()
     expect(labels).toContain('用户总数')
     expect(labels).toContain('授权码总数')
     expect(labels).toContain('已使用')
     expect(labels).toContain('评测总数')
+    expect(labels).toContain('分享转化率')
+    expect(labels).toContain('分享用户数')
+    expect(labels).toContain('直接用户数')
 
     const statValues = page.locator('.stat-value')
-    await expect(statValues).toHaveCount(4)
+    await expect(statValues).toHaveCount(7)
   })
 
   test('Trend表格加载version分类数据', async ({ page }) => {
@@ -130,7 +133,7 @@ test.describe('仪表盘统计与趋势测试', () => {
     if (rowCount === 0) {
       await expect(emptyText).toBeVisible()
       const emptyContent = await emptyText.textContent()
-      expect(emptyContent).toMatch(/暂无数据|无数据/)
+      expect(emptyContent).toMatch(/暂无数据|无数据|No Data/)
     }
   })
 })

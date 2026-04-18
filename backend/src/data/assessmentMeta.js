@@ -38,14 +38,29 @@ const typeNames = {
   }
 }
 
-const flatTypeNames = {
+const childFlatTypeNames = {
   task_driven: '任务驱动型探险家',
   interest_driven: '兴趣驱动型探险家',
-  value_driven: '价值驱动型探险家',
+  value_driven: '价值驱动型探险家'
+}
+
+const teenFlatTypeNames = {
+  task_driven: '任务驱动型闯关者',
+  interest_driven: '兴趣驱动型闯关者',
+  value_driven: '价值驱动型闯关者'
+}
+
+const parentFlatTypeNames = {
   supervisor: '监工型家长',
   emotional: '悲情型家长',
   laissez_faire: '放任无力型家长',
   coach: '教练支持型家长'
+}
+
+const flatTypeNames = {
+  ...childFlatTypeNames,
+  ...teenFlatTypeNames,
+  ...parentFlatTypeNames
 }
 
 const portraits = {
@@ -73,13 +88,31 @@ function getPortrait(type) {
   return portraits[type] || ''
 }
 
+function getFlatTypeName(type, version) {
+  const versionFlatTypeNames = {
+    child: childFlatTypeNames,
+    teen: teenFlatTypeNames,
+    parent: parentFlatTypeNames
+  }
+  const flatMap = versionFlatTypeNames[version]
+  if (flatMap) {
+    return flatMap[type] || type
+  }
+  // fallback to default flatTypeNames (child + parent combined)
+  return flatTypeNames[type] || type
+}
+
 module.exports = {
   versionCodeNames,
   versionKeyNames,
   typeNames,
+  childFlatTypeNames,
+  teenFlatTypeNames,
+  parentFlatTypeNames,
   flatTypeNames,
   portraits,
   getVersionName,
   getTypeName,
-  getPortrait
+  getPortrait,
+  getFlatTypeName
 }

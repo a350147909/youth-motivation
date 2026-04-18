@@ -39,6 +39,7 @@ router.get('/assessments', validateAdminToken, adminController.getAssessments)
 router.get('/assessments/deleted', validateAdminToken, requireSuperAdmin, adminController.getDeletedAssessments)
 router.get('/assessments/:id', validateAdminToken, adminController.getAssessment)
 router.delete('/assessments/:id', validateAdminToken, adminController.deleteAssessment)
+router.put('/assessments/:id/restore', validateAdminToken, requireSuperAdmin, adminController.restoreAssessment)
 
 router.get('/export/assessments', validateAdminToken, adminController.exportAssessments)
 router.get('/export/auth-codes', validateAdminToken, adminController.exportAuthCodes)

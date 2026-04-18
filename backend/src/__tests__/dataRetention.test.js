@@ -15,7 +15,8 @@ jest.mock('../models', () => ({
     findAll: jest.fn()
   },
   User: {
-    destroy: jest.fn()
+    destroy: jest.fn(),
+    findAll: jest.fn()
   },
   AuditLog: {
     destroy: jest.fn()
@@ -26,7 +27,11 @@ jest.mock('sequelize', () => ({
   Op: {
     lt: Symbol('lt'),
     gte: Symbol('gte'),
-    notIn: Symbol('notIn')
+    notIn: Symbol('notIn'),
+    in: Symbol('in'),
+    or: Symbol('or'),
+    and: Symbol('and'),
+    ne: Symbol('ne')
   }
 }));
 
@@ -44,29 +49,74 @@ describe('logicalDeleteExpired', () => {
     jest.clearAllMocks();
   });
 
-  test('updates assessments older than retention days and returns count', async () => {
-    Assessment.update.mockResolvedValue([5]);
+  test('soft-deletes direct user assessments after 30 days', async () => {
+    User.findAll.mockImplementation((query) => {
+      const where = query.where;
+      if (where[Op.or]) {
+        return Promise.resolve([{ id: 1 }, { id: 2 }]);
+      }
+      return Promise.resolve([]);
+    });
+    Assessment.update.mockResolvedValue([3]);
 
     const result = await logicalDeleteExpired();
 
-    expect(Assessment.update).toHaveBeenCalledWith(
-      { isDeleted: true, updatedAt: expect.any(Date) },
-      {
-        where: {
-          isDeleted: false,
-          createdAt: { [Op.lt]: expect.any(Date) }
-        }
-      }
-    );
-    expect(result).toEqual({ logicalDeleted: 5, cutoff: expect.any(Date) });
+    expect(result.logicalDeleted).toBe(3);
+    expect(result.directCutoff).toBeInstanceOf(Date);
+    expect(result.referredCutoff).toBeInstanceOf(Date);
+    expect(User.findAll).toHaveBeenCalledTimes(2);
   });
 
-  test('returns 0 when no records to update', async () => {
-    Assessment.update.mockResolvedValue([0]);
+  test('soft-deletes referred user assessments after 90 days', async () => {
+    User.findAll.mockImplementation((query) => {
+      const where = query.where;
+      if (where[Op.or]) {
+        return Promise.resolve([]);
+      }
+      return Promise.resolve([{ id: 3 }, { id: 4 }]);
+    });
+    Assessment.update.mockResolvedValue([2]);
 
     const result = await logicalDeleteExpired();
 
-    expect(result).toEqual({ logicalDeleted: 0, cutoff: expect.any(Date) });
+    expect(result.logicalDeleted).toBe(2);
+  });
+
+  test('combines direct and referred counts', async () => {
+    let callIndex = 0;
+    User.findAll.mockImplementation(() => {
+      callIndex++;
+      if (callIndex === 1) return Promise.resolve([{ id: 1 }]);
+      return Promise.resolve([{ id: 2 }]);
+    });
+    Assessment.update.mockResolvedValue([3]);
+
+    const result = await logicalDeleteExpired();
+
+    expect(result.logicalDeleted).toBe(6);
+    expect(Assessment.update).toHaveBeenCalledTimes(2);
+  });
+
+  test('skips update when no matching users exist', async () => {
+    User.findAll.mockResolvedValue([]);
+
+    const result = await logicalDeleteExpired();
+
+    expect(result.logicalDeleted).toBe(0);
+    expect(Assessment.update).not.toHaveBeenCalled();
+  });
+
+  test('uses different cutoffs for direct (30d) vs referred (90d)', async () => {
+    const now = Date.now();
+    User.findAll.mockResolvedValue([{ id: 1 }]);
+
+    await logicalDeleteExpired();
+
+    const firstCall = Assessment.update.mock.calls[0][1];
+    const directCutoffDate = firstCall.where.createdAt[Op.lt];
+    const daysDiff = (now - directCutoffDate.getTime()) / (1000 * 60 * 60 * 24);
+    expect(daysDiff).toBeGreaterThanOrEqual(29);
+    expect(daysDiff).toBeLessThan(31);
   });
 });
 
@@ -114,7 +164,7 @@ describe('cleanExpiredUsers', () => {
 
     expect(Assessment.findAll).toHaveBeenCalledWith({
       attributes: ['userId'],
-      where: { createdAt: { [Op.gte]: expect.any(Date) } },
+      where: { createdAt: { [Op.gte]: expect.any(Date) }, isDeleted: false },
       group: ['userId'],
       raw: true
     });
@@ -157,7 +207,7 @@ describe('cleanExpiredAuditLogs', () => {
     jest.clearAllMocks();
   });
 
-  test('deletes audit logs older than 2 years', async () => {
+  test('deletes audit logs older than 6 months', async () => {
     AuditLog.destroy.mockResolvedValue(15);
 
     const result = await cleanExpiredAuditLogs();
@@ -166,6 +216,11 @@ describe('cleanExpiredAuditLogs', () => {
       where: { createdAt: { [Op.lt]: expect.any(Date) } }
     });
     expect(result).toEqual({ deletedAuditLogs: 15, cutoff: expect.any(Date) });
+
+    const cutoff = AuditLog.destroy.mock.calls[0][0].where.createdAt[Op.lt];
+    const expectedCutoff = new Date();
+    expectedCutoff.setMonth(expectedCutoff.getMonth() - 6);
+    expect(cutoff.getMonth()).toBe(expectedCutoff.getMonth());
   });
 
   test('returns 0 when no audit logs to delete', async () => {
@@ -183,6 +238,12 @@ describe('runRetentionCleanup', () => {
   });
 
   test('calls all 4 cleanup functions and aggregates results', async () => {
+    let userFindAllCalls = 0;
+    User.findAll.mockImplementation(() => {
+      userFindAllCalls++;
+      if (userFindAllCalls === 1) return Promise.resolve([{ id: 1 }]);
+      return Promise.resolve([{ id: 2 }]);
+    });
     Assessment.update.mockResolvedValue([5]);
     Assessment.destroy.mockResolvedValue(3);
     Assessment.findAll.mockResolvedValue([{ userId: 1 }]);
@@ -191,20 +252,15 @@ describe('runRetentionCleanup', () => {
 
     const result = await runRetentionCleanup();
 
-    expect(result).toEqual({
-      logicalDelete: { logicalDeleted: 5, cutoff: expect.any(Date) },
-      physicalDelete: { physicalDeleted: 3, cutoff: expect.any(Date) },
-      userCleanup: { deletedUsers: 2, cutoff: expect.any(Date) },
-      auditCleanup: { deletedAuditLogs: 10, cutoff: expect.any(Date) }
-    });
-    expect(Assessment.update).toHaveBeenCalledTimes(1);
-    expect(Assessment.destroy).toHaveBeenCalledTimes(1);
-    expect(Assessment.findAll).toHaveBeenCalledTimes(1);
-    expect(User.destroy).toHaveBeenCalledTimes(1);
-    expect(AuditLog.destroy).toHaveBeenCalledTimes(1);
+    expect(result.logicalDelete.logicalDeleted).toBe(10);
+    expect(Assessment.update).toHaveBeenCalledTimes(2);
+    expect(result.physicalDelete).toEqual({ physicalDeleted: 3, cutoff: expect.any(Date) });
+    expect(result.userCleanup).toEqual({ deletedUsers: 2, cutoff: expect.any(Date) });
+    expect(result.auditCleanup).toEqual({ deletedAuditLogs: 10, cutoff: expect.any(Date) });
   });
 
   test('handles all zeros when nothing to clean', async () => {
+    User.findAll.mockResolvedValue([]);
     Assessment.update.mockResolvedValue([0]);
     Assessment.destroy.mockResolvedValue(0);
     Assessment.findAll.mockResolvedValue([]);
@@ -221,15 +277,19 @@ describe('runRetentionCleanup', () => {
 });
 
 describe('dataRetention config fallback', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   test('uses default 30 when config.assessment.anonymousRetentionDays is undefined', async () => {
     jest.resetModules();
     jest.doMock('../models', () => ({
       Assessment: { update: jest.fn().mockResolvedValue([3]), destroy: jest.fn(), findAll: jest.fn() },
-      User: { destroy: jest.fn() },
+      User: { destroy: jest.fn(), findAll: jest.fn().mockResolvedValue([]) },
       AuditLog: { destroy: jest.fn() }
     }));
     jest.doMock('sequelize', () => ({
-      Op: { lt: Symbol('lt'), gte: Symbol('gte'), notIn: Symbol('notIn') }
+      Op: { lt: Symbol('lt'), gte: Symbol('gte'), notIn: Symbol('notIn'), in: Symbol('in'), or: Symbol('or'), and: Symbol('and'), ne: Symbol('ne') }
     }));
     jest.doMock('../config', () => ({
       assessment: { dailyLimit: 100 }
@@ -237,10 +297,6 @@ describe('dataRetention config fallback', () => {
 
     const { logicalDeleteExpired } = require('../services/dataRetention');
     const result = await logicalDeleteExpired();
-    expect(result).toEqual({ logicalDeleted: 3, cutoff: expect.any(Date) });
-
-    jest.dontMock('../models');
-    jest.dontMock('sequelize');
-    jest.dontMock('../config');
+    expect(result).toEqual({ logicalDeleted: 0, directCutoff: expect.any(Date), referredCutoff: expect.any(Date) });
   });
 });

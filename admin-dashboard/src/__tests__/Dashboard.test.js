@@ -28,6 +28,9 @@ describe('Dashboard.vue', () => {
     totalUsers: 150,
     authCodeStats: { total: 200, used: 80 },
     totalAssessments: 120,
+    shareConversionRate: 23.5,
+    shareUsers: 47,
+    directUsers: 103,
     recentUsers: [
       { username: 'user1', createdAt: '2024-01-15 10:30:00' },
       { username: 'user2', createdAt: '2024-01-14 09:20:00' }
@@ -99,7 +102,7 @@ describe('Dashboard.vue', () => {
     it('should render all stat cards', async () => {
       wrapper = await createWrapper()
       const statCards = wrapper.findAll('.stat-card')
-      expect(statCards).toHaveLength(4)
+      expect(statCards).toHaveLength(7)
     })
 
     it('should display correct stat values', async () => {
@@ -110,6 +113,9 @@ describe('Dashboard.vue', () => {
       expect(statValues[1].text()).toBe('200')
       expect(statValues[2].text()).toBe('80')
       expect(statValues[3].text()).toBe('120')
+      expect(statValues[4].text()).toBe('23.5%')
+      expect(statValues[5].text()).toBe('47')
+      expect(statValues[6].text()).toBe('103')
     })
 
     it('should display correct stat labels', async () => {
@@ -120,6 +126,9 @@ describe('Dashboard.vue', () => {
       expect(statLabels[1].text()).toBe('授权码总数')
       expect(statLabels[2].text()).toBe('已使用')
       expect(statLabels[3].text()).toBe('评测总数')
+      expect(statLabels[4].text()).toBe('分享转化率')
+      expect(statLabels[5].text()).toBe('分享用户数')
+      expect(statLabels[6].text()).toBe('直接用户数')
     })
 
     it('should render trends chart card', async () => {
@@ -227,6 +236,9 @@ describe('Dashboard.vue', () => {
       expect(wrapper.vm.stats.totalCodes).toBe(200)
       expect(wrapper.vm.stats.usedCodes).toBe(80)
       expect(wrapper.vm.stats.totalAssessments).toBe(120)
+      expect(wrapper.vm.stats.shareConversionRate).toBe(23.5)
+      expect(wrapper.vm.stats.shareUsers).toBe(47)
+      expect(wrapper.vm.stats.directUsers).toBe(103)
     })
 
     it('should handle empty stats response gracefully', async () => {

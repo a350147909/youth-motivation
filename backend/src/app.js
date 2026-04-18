@@ -12,7 +12,19 @@ const { runRetentionCleanup } = require('./services/dataRetention')
 const app = express()
 
 // 安全中间件
-app.use(helmet())
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      scriptSrc: ["'self'"],
+      imgSrc: ["'self'", 'data:'],
+      fontSrc: ["'self'"],
+      connectSrc: ["'self'"],
+      frameAncestors: ["'none'"]
+    }
+  }
+}))
 app.use(cors(config.cors))
 
 // 日志中间件

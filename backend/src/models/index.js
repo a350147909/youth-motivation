@@ -222,6 +222,13 @@ const Admin = sequelize.define('Admin', {
   },
   lastLoginAt: {
     type: DataTypes.DATE
+  },
+  loginAttempts: {
+    type: DataTypes.INTEGER,
+    defaultValue: 0
+  },
+  lockedUntil: {
+    type: DataTypes.DATE
   }
 }, {
   tableName: 'admins',

@@ -75,7 +75,8 @@ module.exports = {
     dailyLimit: 100, // 每日测评次数限制
     tempIdLimit: 10, // 临时ID会话限制
     ipLimit: 50, // IP每日限制
-    anonymousRetentionDays: 30 // 匿名数据保留天数
+    anonymousRetentionDays: 30, // 匿名数据保留天数
+    physicalRetentionDays: 90 // 物理删除保留天数
   },
   
   // 授权码配置

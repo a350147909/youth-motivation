@@ -32,7 +32,7 @@
           </form>
 
           <div class="form-hint">
-            <p>授权码为8-16位字母或数字组合</p>
+            <p>授权码为8-16位字母或数字组合，以E/T/P/C开头</p>
           </div>
         </div>
       </div>
@@ -61,14 +61,10 @@ const loading = ref(false)
 const error = ref('')
 
 const handleLookup = async () => {
-  const codeRegex = /^[a-zA-Z0-9]{8,16}$/
+  const codeRegex = /^[ETPC][a-zA-Z0-9]{7,15}$/
   
   if (!codeRegex.test(authCode.value)) {
-    if (authCode.value.length < 8) {
-      error.value = '授权码长度不足8位'
-    } else {
-      error.value = '授权码只能包含字母和数字'
-    }
+    error.value = '授权码格式不正确，请检查'
     return
   }
   
