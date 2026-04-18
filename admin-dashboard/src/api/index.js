@@ -47,6 +47,9 @@ export default {
   getDashboardTrends(params) {
     return api.get('/dashboard/trends', { params })
   },
+  getDistribution() {
+    return api.get('/dashboard/distribution')
+  },
   getAuthCodes(params) {
     return api.get('/auth-codes', { params })
   },

@@ -145,7 +145,7 @@ const handleImageLoad = (event) => {
 
 // Preload next question's image for child version
 watch(currentIndex, (newIndex) => {
-  if (version.value === 'child' && newIndex < questions.value.length - 1) {
+  if (version.value === 'child' && questions.value.length > 0 && newIndex < questions.value.length - 1) {
     const nextQuestion = questions.value[newIndex + 1]
     if (nextQuestion?.illustration) {
       const preloadImg = new Image()

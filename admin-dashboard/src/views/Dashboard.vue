@@ -69,6 +69,41 @@
     </el-row>
     <el-row :gutter="20" style="margin-top: 20px">
       <el-col :span="24">
+        <el-card>
+          <template #header>
+            <span>版本分布</span>
+          </template>
+          <el-row :gutter="20">
+            <el-col :span="6">
+              <div class="distribution-item">
+                <div class="distribution-value">{{ distribution.child || 0 }}</div>
+                <div class="distribution-label">儿童版</div>
+              </div>
+            </el-col>
+            <el-col :span="6">
+              <div class="distribution-item">
+                <div class="distribution-value">{{ distribution.teen || 0 }}</div>
+                <div class="distribution-label">青少年版</div>
+              </div>
+            </el-col>
+            <el-col :span="6">
+              <div class="distribution-item">
+                <div class="distribution-value">{{ distribution.parent || 0 }}</div>
+                <div class="distribution-label">家长版</div>
+              </div>
+            </el-col>
+            <el-col :span="6">
+              <div class="distribution-item">
+                <div class="distribution-value">{{ distribution.combo || 0 }}</div>
+                <div class="distribution-label">组合版</div>
+              </div>
+            </el-col>
+          </el-row>
+        </el-card>
+      </el-col>
+    </el-row>
+    <el-row :gutter="20" style="margin-top: 20px">
+      <el-col :span="24">
         <el-card class="chart-card">
           <template #header>
             <div class="trends-header">
@@ -146,6 +181,18 @@ const stats = ref({
 
 const dateRange = ref([])
 const trendsData = ref([])
+const distribution = ref({})
+
+const fetchDistribution = async () => {
+  try {
+    const res = await api.getDistribution()
+    if (res.code === 0 && res.data) {
+      distribution.value = res.data.versionDistribution || {}
+    }
+  } catch (e) {
+    logger.error('获取版本分布数据失败', e)
+  }
+}
 
 const fetchTrends = async () => {
   try {
@@ -186,6 +233,7 @@ onMounted(async () => {
       directUsers: data.directUsers || 0
     }
     await fetchTrends()
+    await fetchDistribution()
   } catch (e) {
     logger.error('获取仪表盘统计数据失败', e)
   }
@@ -242,5 +290,22 @@ onMounted(async () => {
   font-size: 12px;
   color: #909399;
   font-weight: 400;
+}
+
+.distribution-item {
+  text-align: center;
+  padding: 16px;
+}
+
+.distribution-value {
+  font-size: 28px;
+  font-weight: 600;
+  color: #409eff;
+}
+
+.distribution-label {
+  font-size: 14px;
+  color: #666;
+  margin-top: 8px;
 }
 </style>

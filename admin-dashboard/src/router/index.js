@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAdminStore } from '@/stores/admin'
+import { ElMessage } from 'element-plus'
 
 const routes = [
   {
@@ -55,6 +56,7 @@ router.beforeEach((to) => {
   } else if (to.path === '/login' && adminStore.isAuthenticated) {
     return '/'
   } else if (to.meta.requiresSuperAdmin && !adminStore.userInfo?.isSuperAdmin) {
+    ElMessage.error('您没有权限访问此页面')
     return '/'
   }
 })

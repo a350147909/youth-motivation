@@ -31,7 +31,7 @@ exports.login = async (req, res) => {
       const newAttempts = (admin.loginAttempts || 0) + 1
       const updateData = { loginAttempts: newAttempts }
       if (newAttempts >= 5) {
-        updateData.lockedUntil = new Date(Date.now() + 30 * 60 * 1000)
+        updateData.lockedUntil = new Date(Date.now() + 15 * 60 * 1000)
       }
       await admin.update(updateData)
 

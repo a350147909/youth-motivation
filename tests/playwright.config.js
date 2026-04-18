@@ -17,7 +17,7 @@ module.exports = defineConfig({
   retries: process.env.CI ? 2 : 2,
   
   /* Opt out of parallel tests on CI */
-  workers: process.env.CI ? 1 : 1,
+  workers: process.env.CI ? 1 : 8,
   
   /* Reporter to use */
   reporter: [

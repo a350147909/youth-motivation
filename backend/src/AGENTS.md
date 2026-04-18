@@ -34,10 +34,17 @@ backend/src/
 
 ## API ROUTES
 ### Public (`/api/v1/assessment/`)
-- `POST /verify` — Verify auth code
-- `POST /questions/:version` — Get questions (child/teen/parent)
-- `POST /submit` — Submit answers + get report
-- `GET /by-auth-code/:code` — Lookup assessment by auth code (for reclaimed reports)
+- `POST /auth/device` — Device fingerprint auth
+- `GET /questions/:version` — Get questions (child/teen/parent)
+- `POST /assessments` — Submit answers + get report
+- `GET /assessments/history` — Get assessment history
+- `GET /assessments/:id` — Get assessment result
+- `GET /assessments/:id/sibling` — Get sibling assessment
+- `GET /assessments/:id/can-unlock-combo` — Check combo unlock eligibility
+- `GET /assessments/:id/combo-report` — Get combo report
+- `POST /assessments/:id/share-image` — Generate share image
+- `POST /auth-codes/validate` — Validate auth code
+- `GET /assessments/by-auth-code/:code` — Lookup assessment by auth code (for reclaimed reports)
 
 ### Protected (`/api/v1/admin/`, JWT required)
 - `POST /login` — Admin auth
