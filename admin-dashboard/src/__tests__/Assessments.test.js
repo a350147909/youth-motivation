@@ -7,10 +7,17 @@ import Assessments from '../views/Assessments.vue'
 vi.mock('@/api', () => ({
   default: {
     getAssessments: vi.fn(),
+    getDeletedAssessments: vi.fn(),
     getAssessment: vi.fn(),
     deleteAssessment: vi.fn(),
     exportAssessments: vi.fn()
   }
+}))
+
+vi.mock('@/stores/admin', () => ({
+  useAdminStore: vi.fn(() => ({
+    userInfo: { isSuperAdmin: false }
+  }))
 }))
 
 vi.mock('@/utils/logger', () => ({
@@ -123,7 +130,7 @@ describe('Assessments.vue', () => {
           },
           'el-table': {
             template: '<div class="el-table" v-loading="vLoading"><slot /></div>',
-            props: ['data', 'vLoading']
+            props: ['data', 'vLoading', 'rowClassName']
           },
           'el-table-column': {
             template: '<div class="el-table-column"><slot :row="row" v-for="row in data" /></div>',
@@ -154,6 +161,11 @@ describe('Assessments.vue', () => {
           'el-descriptions-item': {
             template: '<div class="el-descriptions-item" :label="label"><slot /></div>',
             props: ['label']
+          },
+          'el-switch': {
+            template: '<div class="el-switch" :class="{ \'is-active\': modelValue }" @click="$emit(\'change\', !modelValue)"><slot /></div>',
+            props: ['modelValue', 'activeText', 'inactiveText'],
+            emits: ['update:modelValue', 'change']
           }
         }
       }
@@ -566,6 +578,74 @@ describe('Assessments.vue', () => {
       wrapper = await createWrapper()
       
       expect(wrapper.vm.loading).toBe(false)
+    })
+  })
+
+  describe('Deleted Assessments (Superadmin)', () => {
+    it('should not show deleted toggle for non-superadmin', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.vm.isSuperAdmin).toBe(false)
+      expect(wrapper.find('.deleted-toggle').exists()).toBe(false)
+    })
+
+    it('should show deleted toggle for superadmin', async () => {
+      const { useAdminStore } = await import('@/stores/admin')
+      useAdminStore.mockReturnValue({ userInfo: { isSuperAdmin: true } })
+      
+      wrapper = await createWrapper()
+      expect(wrapper.vm.isSuperAdmin).toBe(true)
+      expect(wrapper.find('.deleted-toggle').exists()).toBe(true)
+    })
+
+    it('should call getDeletedAssessments when toggle is enabled', async () => {
+      const { useAdminStore } = await import('@/stores/admin')
+      useAdminStore.mockReturnValue({ userInfo: { isSuperAdmin: true } })
+      api.getDeletedAssessments.mockResolvedValue({
+        code: 0,
+        data: { assessments: [{ id: 99, isDeleted: true }], total: 1 }
+      })
+      
+      wrapper = await createWrapper()
+      api.getAssessments.mockClear()
+      
+      wrapper.vm.showDeleted = true
+      wrapper.vm.handleToggleDeleted()
+      await flushPromises()
+      
+      expect(api.getDeletedAssessments).toHaveBeenCalled()
+      expect(api.getAssessments).not.toHaveBeenCalled()
+    })
+
+    it('should call getAssessments when toggle is disabled', async () => {
+      const { useAdminStore } = await import('@/stores/admin')
+      useAdminStore.mockReturnValue({ userInfo: { isSuperAdmin: true } })
+      
+      wrapper = await createWrapper()
+      api.getAssessments.mockClear()
+      api.getDeletedAssessments.mockClear()
+      
+      wrapper.vm.showDeleted = false
+      wrapper.vm.handleToggleDeleted()
+      await flushPromises()
+      
+      expect(api.getAssessments).toHaveBeenCalled()
+      expect(api.getDeletedAssessments).not.toHaveBeenCalled()
+    })
+
+    it('should reset page to 1 when toggling deleted view', async () => {
+      wrapper = await createWrapper()
+      wrapper.vm.pagination.page = 5
+      
+      wrapper.vm.handleToggleDeleted()
+      
+      expect(wrapper.vm.pagination.page).toBe(1)
+    })
+
+    it('should return correct row class for deleted rows', async () => {
+      wrapper = await createWrapper()
+      
+      expect(wrapper.vm.tableRowClassName({ row: { isDeleted: true } })).toBe('deleted-row')
+      expect(wrapper.vm.tableRowClassName({ row: { isDeleted: false } })).toBe('')
     })
   })
 })

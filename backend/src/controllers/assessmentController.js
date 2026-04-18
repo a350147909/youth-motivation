@@ -843,7 +843,7 @@ exports.getComboReport = async (req, res) => {
         isDeleted: false,
         score: { [Op.ne]: null },
         typeResult: { [Op.ne]: null },
-        authCodeId: { [Op.ne]: null }
+        authCodeId: currentAssessment.authCodeId
       },
       include: [{ model: AuthCode, as: 'authCode', required: false }],
       order: [[col('Assessment.created_at'), 'DESC']]

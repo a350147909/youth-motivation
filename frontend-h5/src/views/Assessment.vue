@@ -91,7 +91,7 @@ onMounted(async () => {
   store.resetAssessment()  // Ensure clean state on mount
   await store.fetchQuestions(version.value)
 
-  const saved = loadProgress()
+  const saved = loadProgress(version.value)
   if (saved && saved.version === version.value) {
     if (saved.answers && Object.keys(saved.answers).length > 0) {
       const confirmed = confirm('检测到未完成的测评，是否继续？')
@@ -143,13 +143,23 @@ const submitAssessment = async () => {
   submitting.value = true
   errorMessage.value = ''
   try {
-    const result = await store.submitAssessment()
-    clearProgress()
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('TIMEOUT')), 3000)
+    })
+    const result = await Promise.race([
+      store.submitAssessment(),
+      timeoutPromise
+    ])
+    clearProgress(version.value)
     router.push({ path: `/report/${result.assessmentId}`, query: route.query }).catch(() => {
       errorMessage.value = '提交失败，请重试'
     })
   } catch (error) {
-    errorMessage.value = '提交失败，请重试'
+    if (error.message === 'TIMEOUT') {
+      errorMessage.value = '提交超时，请检查网络后重试'
+    } else {
+      errorMessage.value = '提交失败，请重试'
+    }
   } finally {
     submitting.value = false
   }

@@ -65,6 +65,9 @@ export default {
   getAssessments(params) {
     return api.get('/assessments', { params })
   },
+  getDeletedAssessments(params) {
+    return api.get('/assessments/deleted', { params })
+  },
   getAssessment(id) {
     return api.get(`/assessments/${id}`)
   },

@@ -69,15 +69,45 @@
       <span class="auth-text">使用授权码查看报告</span>
       <span class="auth-arrow">→</span>
     </div>
+
+    <div class="share-invite-entry" @click="openShareInvite">
+      <span class="share-icon">📤</span>
+      <span class="share-text">邀请好友参加测评</span>
+      <span class="share-arrow">→</span>
+    </div>
+
+    <div class="share-modal-overlay" v-if="showShareModal" @click.self="showShareModal = false">
+      <div class="share-modal">
+        <div class="share-modal-header">
+          <span>邀请好友</span>
+          <button class="share-modal-close" @click="showShareModal = false">×</button>
+        </div>
+        <div class="share-modal-body" v-if="shareImage">
+          <img :src="shareImage" alt="邀请卡" class="share-preview" />
+        </div>
+        <div class="share-modal-body share-modal-loading" v-else>
+          <div class="spinner"></div>
+          <p>正在生成邀请卡...</p>
+        </div>
+        <div class="share-modal-footer" v-if="shareImage">
+          <button class="share-modal-btn" @click="downloadShareImage">保存图片</button>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAssessmentStore } from '../stores'
+import { generateShareImage, downloadImage } from '../utils/share-canvas'
 
 const router = useRouter()
 const assessmentStore = useAssessmentStore()
+
+const showShareModal = ref(false)
+const shareImage = ref(null)
 
 const startAssessment = (version) => {
   assessmentStore.resetAssessment()
@@ -90,6 +120,29 @@ const goToHistory = () => {
 
 const goToAuthLookup = () => {
   router.push('/auth-lookup')
+}
+
+const openShareInvite = async () => {
+  showShareModal.value = true
+  shareImage.value = null
+  try {
+    const url = `${window.location.origin}`
+    const imageData = await generateShareImage('child', {}, url, {
+      isLocked: true,
+      lockMessage: '快来参加学习动力测评吧！',
+      versionCode: 'E',
+      versionName: '邀请卡'
+    })
+    shareImage.value = imageData
+  } catch {
+    showShareModal.value = false
+  }
+}
+
+const downloadShareImage = () => {
+  if (shareImage.value) {
+    downloadImage(shareImage.value, '学习动力测评邀请卡.png')
+  }
 }
 </script>
 
@@ -291,5 +344,135 @@ const goToAuthLookup = () => {
     font-size: 16px;
     color: rgba(255, 255, 255, 0.5);
   }
+}
+
+.share-invite-entry {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 28px;
+  background: rgba(255, 255, 255, 0.15);
+  backdrop-filter: blur(10px);
+  border-radius: 50px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.25);
+    transform: translateY(-2px);
+  }
+
+  .share-icon {
+    font-size: 20px;
+  }
+
+  .share-text {
+    font-size: 14px;
+    color: white;
+    font-weight: 500;
+  }
+
+  .share-arrow {
+    font-size: 16px;
+    color: rgba(255, 255, 255, 0.7);
+  }
+}
+
+.share-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 20px;
+}
+
+.share-modal {
+  background: white;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 360px;
+  max-height: 90vh;
+  overflow-y: auto;
+
+  .share-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+
+    .share-modal-close {
+      background: none;
+      border: none;
+      font-size: 24px;
+      color: #999;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+  }
+
+  .share-modal-body {
+    padding: 16px;
+    display: flex;
+    justify-content: center;
+
+    .share-preview {
+      max-width: 100%;
+      border-radius: 8px;
+    }
+  }
+
+  .share-modal-loading {
+    flex-direction: column;
+    align-items: center;
+    padding: 40px 16px;
+    color: #666;
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid #eee;
+      border-top-color: #667eea;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 12px;
+    }
+  }
+
+  .share-modal-footer {
+    padding: 12px 20px 20px;
+
+    .share-modal-btn {
+      width: 100%;
+      padding: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: opacity 0.2s;
+
+      &:hover {
+        opacity: 0.9;
+      }
+    }
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }
 </style>

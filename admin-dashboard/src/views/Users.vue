@@ -91,6 +91,17 @@
       <div v-if="currentUser?.assessments?.length" class="assessments-section">
         <h4>测评记录</h4>
         <el-table :data="currentUser.assessments" style="width: 100%">
+          <el-table-column type="expand">
+            <template #default="{ row }">
+              <div v-if="row.answers" class="answers-expand">
+                <h5>答题详情</h5>
+                <pre class="answers-json">{{ formatAnswers(row.answers) }}</pre>
+              </div>
+              <div v-else class="answers-expand">
+                <span class="no-answers">暂无答题数据</span>
+              </div>
+            </template>
+          </el-table-column>
           <el-table-column prop="id" label="测评ID" width="100" />
           <el-table-column prop="version" label="版本" width="120" />
           <el-table-column prop="score" label="分数" width="100" />
@@ -164,6 +175,12 @@ function handleResetFilters() {
   handleFilterChange()
 }
 
+function formatAnswers(answers) {
+  if (!answers) return ''
+  if (typeof answers === 'string') return answers
+  return JSON.stringify(answers, null, 2)
+}
+
 async function handleView(row) {
   try {
     const res = await api.getUser(row.id)
@@ -216,5 +233,30 @@ onMounted(fetchUsers)
     padding-bottom: 10px;
     border-bottom: 1px solid #e4e7ed;
   }
+}
+
+.answers-expand {
+  padding: 10px 20px;
+
+  h5 {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: #606266;
+  }
+}
+
+.answers-json {
+  background-color: #f5f7fa;
+  padding: 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.no-answers {
+  color: #c0c4cc;
+  font-size: 13px;
 }
 </style>

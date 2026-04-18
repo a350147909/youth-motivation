@@ -67,7 +67,16 @@
         </el-form-item>
       </el-form>
 
-      <el-table v-loading="loading" :data="assessments" style="width: 100%">
+      <div v-if="isSuperAdmin" class="deleted-toggle">
+        <el-switch
+          v-model="showDeleted"
+          active-text="查看已删除"
+          inactive-text=""
+          @change="handleToggleDeleted"
+        />
+      </div>
+
+      <el-table v-loading="loading" :data="assessments" style="width: 100%" :row-class-name="tableRowClassName">
         <el-table-column prop="id" label="测评ID" width="100" />
         <el-table-column prop="userId" label="用户ID" width="100" />
         <el-table-column prop="visitorId" label="访客ID" width="200" />
@@ -78,6 +87,11 @@
         <el-table-column label="测评时间">
           <template #default="{ row }">
             {{ formatDateOrDefault(row.createdAt) }}
+          </template>
+        </el-table-column>
+        <el-table-column v-if="showDeleted" label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag v-if="row.isDeleted" type="info" size="small">已删除</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="200">
@@ -183,7 +197,10 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { formatDateOrDefault } from '@/utils/formatters'
 import { logger } from '@/utils/logger'
+import { useAdminStore } from '@/stores/admin'
 import api from '@/api'
+
+const adminStore = useAdminStore()
 
 const loading = ref(false)
 const assessments = ref([])
@@ -192,6 +209,7 @@ const deleteDialogVisible = ref(false)
 const currentAssessment = ref(null)
 const currentDeleteId = ref(null)
 const deleteLoading = ref(false)
+const showDeleted = ref(false)
 
 // 解析报告内容
 const reportContent = computed(() => {
@@ -226,6 +244,12 @@ const deleteForm = reactive({
   reason: ''
 })
 
+const isSuperAdmin = computed(() => adminStore.userInfo?.isSuperAdmin)
+
+function tableRowClassName({ row }) {
+  return row.isDeleted ? 'deleted-row' : ''
+}
+
 async function fetchAssessments() {
   loading.value = true
   try {
@@ -242,11 +266,12 @@ async function fetchAssessments() {
       params.endDate = filters.dateRange[1]?.toISOString()
     }
     
-    const res = await api.getAssessments(params)
+    const fetchFn = showDeleted.value ? api.getDeletedAssessments : api.getAssessments
+    const res = await fetchFn(params)
     assessments.value = res.data?.assessments || []
     pagination.total = res.data?.total || 0
   } catch (e) {
-    // Error handled by interceptor
+    logger.error('获取测评列表失败', e)
   } finally {
     loading.value = false
   }
@@ -263,6 +288,11 @@ function handleResetFilters() {
   filters.keyword = ''
   filters.dateRange = null
   handleFilterChange()
+}
+
+function handleToggleDeleted() {
+  pagination.page = 1
+  fetchAssessments()
 }
 
 async function handleView(row) {
@@ -346,6 +376,12 @@ onMounted(fetchAssessments)
   margin-bottom: 20px;
 }
 
+.deleted-toggle {
+  margin-bottom: 15px;
+  display: flex;
+  align-items: center;
+}
+
 .answers-json {
   background-color: #f5f7fa;
   padding: 10px;
@@ -400,5 +436,12 @@ onMounted(fetchAssessments)
   margin-top: 20px;
   padding-top: 20px;
   border-top: 1px solid #ebeef5;
+}
+</style>
+
+<style lang="scss">
+.el-table .deleted-row {
+  --el-table-tr-bg-color: #f5f5f5;
+  color: #999;
 }
 </style>

@@ -60,8 +60,8 @@ const loading = ref(false)
 const errorMessage = ref('')
 
 const handleSubmit = async () => {
-  // Validation: 8-16 alphanumeric characters
-  const codeRegex = /^[a-zA-Z0-9]{8,16}$/
+  // Validation: 8-16 alphanumeric characters starting with E/T/P/C
+  const codeRegex = /^[ETPC][a-zA-Z0-9]{7,15}$/
   
   if (!codeRegex.test(code.value)) {
     if (code.value.length < 8) {

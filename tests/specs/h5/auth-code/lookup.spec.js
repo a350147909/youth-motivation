@@ -185,7 +185,7 @@ test.describe('授权码查询测试', () => {
     await authLookupPage.goto();
 
     // First trigger an error with unused code
-    const unusedCode = 'UNUSED12345678';
+    const unusedCode = 'ENOTEXIST12345';
     await authLookupPage.enterAuthCode(unusedCode);
     await authLookupPage.submit();
     await page.waitForTimeout(2000);

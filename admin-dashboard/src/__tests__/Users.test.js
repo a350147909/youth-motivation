@@ -58,7 +58,7 @@ describe('Users.vue', () => {
     createdAt: '2024-01-15 10:30:00',
     lastActiveAt: '2024-01-20 14:20:00',
     assessments: [
-      { id: 101, version: 'E', score: 85, typeResult: 'task_driven', createdAt: '2024-01-15 10:35:00' }
+      { id: 101, version: 'E', score: 85, typeResult: 'task_driven', createdAt: '2024-01-15 10:35:00', answers: { q1: 'A', q2: 'B' } }
     ]
   }
 
@@ -444,6 +444,52 @@ describe('Users.vue', () => {
       wrapper = await createWrapper()
 
       expect(wrapper.vm.loading).toBe(false)
+    })
+  })
+
+  describe('formatAnswers', () => {
+    it('should format object answers as JSON string', async () => {
+      wrapper = await createWrapper()
+      const result = wrapper.vm.formatAnswers({ q1: 'A', q2: 'B' })
+      expect(result).toBe(JSON.stringify({ q1: 'A', q2: 'B' }, null, 2))
+    })
+
+    it('should return empty string for null answers', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.vm.formatAnswers(null)).toBe('')
+    })
+
+    it('should return empty string for undefined answers', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.vm.formatAnswers(undefined)).toBe('')
+    })
+
+    it('should return string answers as-is', async () => {
+      wrapper = await createWrapper()
+      expect(wrapper.vm.formatAnswers('already a string')).toBe('already a string')
+    })
+  })
+
+  describe('Answers Display', () => {
+    it('should include answers in user assessment data', async () => {
+      api.getUser.mockResolvedValue({
+        code: 0,
+        data: mockUserDetail
+      })
+      wrapper = await createWrapper()
+
+      await wrapper.vm.handleView(mockUsers[0])
+      await flushPromises()
+
+      expect(wrapper.vm.currentUser.assessments[0].answers).toEqual({ q1: 'A', q2: 'B' })
+    })
+
+    it('should format answers for display', async () => {
+      wrapper = await createWrapper()
+      const assessment = { answers: { q1: 'A' } }
+      const formatted = wrapper.vm.formatAnswers(assessment.answers)
+      expect(formatted).toContain('"q1"')
+      expect(formatted).toContain('"A"')
     })
   })
 })

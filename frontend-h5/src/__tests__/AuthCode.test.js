@@ -81,20 +81,20 @@ describe('AuthCode.vue', () => {
       wrapper = createWrapper()
       authService.validateAuthCode.mockResolvedValue({ data: { valid: true } })
       
-      await wrapper.find('input').setValue('VALIDCODE')
+      await wrapper.find('input').setValue('EVILIDCODE')
       await wrapper.find('form').trigger('submit')
       
-      expect(authService.validateAuthCode).toHaveBeenCalledWith('VALIDCODE', 'test-assessment-id')
+      expect(authService.validateAuthCode).toHaveBeenCalledWith('EVILIDCODE', 'test-assessment-id')
     })
 
     it('should accept codes with both letters and numbers', async () => {
       wrapper = createWrapper()
       authService.validateAuthCode.mockResolvedValue({ data: { valid: true } })
       
-      await wrapper.find('input').setValue('CODE12345')
+      await wrapper.find('input').setValue('ECODE12345')
       await wrapper.find('form').trigger('submit')
       
-      expect(authService.validateAuthCode).toHaveBeenCalledWith('CODE12345', 'test-assessment-id')
+      expect(authService.validateAuthCode).toHaveBeenCalledWith('ECODE12345', 'test-assessment-id')
     })
   })
 
@@ -103,11 +103,11 @@ describe('AuthCode.vue', () => {
       wrapper = createWrapper()
       authService.validateAuthCode.mockResolvedValue({ data: { valid: true } })
       
-      await wrapper.find('input').setValue('AUTHCODE8')
+      await wrapper.find('input').setValue('EAUTHCODE8')
       await wrapper.find('form').trigger('submit')
       
       expect(authService.validateAuthCode).toHaveBeenCalledTimes(1)
-      expect(authService.validateAuthCode).toHaveBeenCalledWith('AUTHCODE8', 'test-assessment-id')
+      expect(authService.validateAuthCode).toHaveBeenCalledWith('EAUTHCODE8', 'test-assessment-id')
     })
 
     it('should emit success event when validation succeeds', async () => {
@@ -115,7 +115,7 @@ describe('AuthCode.vue', () => {
       const successData = { valid: true, assessmentId: 'test-assessment-id' }
       authService.validateAuthCode.mockResolvedValue({ data: successData })
       
-      await wrapper.find('input').setValue('AUTHCODE8')
+      await wrapper.find('input').setValue('EAUTHCODE8')
       await wrapper.find('form').trigger('submit')
       
       expect(wrapper.emitted('success')).toBeTruthy()
@@ -127,7 +127,7 @@ describe('AuthCode.vue', () => {
       const error = { response: { status: 404, data: { message: '授权码不存在' } } }
       authService.validateAuthCode.mockRejectedValue(error)
       
-      await wrapper.find('input').setValue('INVALIDCD')
+      await wrapper.find('input').setValue('EINVALIDCD')
       await wrapper.find('form').trigger('submit')
       
       await wrapper.vm.$nextTick()
@@ -141,7 +141,7 @@ describe('AuthCode.vue', () => {
       const error = { response: { status: 410, data: { message: '授权码已过期' } } }
       authService.validateAuthCode.mockRejectedValue(error)
       
-      await wrapper.find('input').setValue('EXPIREDCD')
+      await wrapper.find('input').setValue('TEXPIREDCD')
       await wrapper.find('form').trigger('submit')
       
       await wrapper.vm.$nextTick()
@@ -154,7 +154,7 @@ describe('AuthCode.vue', () => {
       const error = { response: { status: 409, data: { message: '授权码已被使用' } } }
       authService.validateAuthCode.mockRejectedValue(error)
       
-      await wrapper.find('input').setValue('USEDCODE12')
+      await wrapper.find('input').setValue('EUSEDCODE12')
       await wrapper.find('form').trigger('submit')
       
       await wrapper.vm.$nextTick()
@@ -166,7 +166,7 @@ describe('AuthCode.vue', () => {
       wrapper = createWrapper()
       authService.validateAuthCode.mockRejectedValue(new Error('网络错误'))
       
-      await wrapper.find('input').setValue('NETERROR12')
+      await wrapper.find('input').setValue('ENETERROR12')
       await wrapper.find('form').trigger('submit')
       
       await wrapper.vm.$nextTick()
@@ -180,7 +180,7 @@ describe('AuthCode.vue', () => {
       wrapper = createWrapper()
       authService.validateAuthCode.mockImplementation(() => new Promise(() => {}))
       
-      await wrapper.find('input').setValue('LOADING12')
+      await wrapper.find('input').setValue('ELOADING12')
       await wrapper.find('form').trigger('submit')
       
       await wrapper.vm.$nextTick()
@@ -194,7 +194,7 @@ describe('AuthCode.vue', () => {
       wrapper = createWrapper()
       authService.validateAuthCode.mockResolvedValue({ data: { valid: true } })
       
-      await wrapper.find('input').setValue('COMPLETE12')
+      await wrapper.find('input').setValue('ECOMPLETE12')
       await wrapper.find('form').trigger('submit')
       
       await wrapper.vm.$nextTick()

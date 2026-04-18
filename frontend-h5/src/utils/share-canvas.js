@@ -16,25 +16,25 @@ const THEMES = {
   child: {
     primary: '#FF6B35',
     secondary: '#FFD93D',
-    bg: '#FFFFFF',
+    bg: '#FFF9F0',
     typeColor: '#FF6B35'
   },
   teen: {
     primary: '#3B82F6',
     secondary: '#06B6D4',
-    bg: '#FFFFFF',
+    bg: '#1E293B',
     typeColor: '#3B82F6'
   },
   parent: {
     primary: '#1E3A5F',
     secondary: '#0D9488',
-    bg: '#F5F5F5',
+    bg: '#F3F4F6',
     typeColor: '#1E3A5F'
   },
   combo: {
     primary: '#1E3A5F',
     secondary: '#FF6B35',
-    bg: '#F5F5F5',
+    bg: '#F3F4F6',
     typeColor: '#1E3A5F'
   }
 }

@@ -801,7 +801,7 @@ const toggleAuthSection = () => {
 }
 
 const handleAuthSubmit = async () => {
-  const codeRegex = /^[a-zA-Z0-9]{8,16}$/
+  const codeRegex = /^[ETPC][a-zA-Z0-9]{7,15}$/
   
   if (!codeRegex.test(authCode.value)) {
     if (authCode.value.length < 8) {
@@ -972,7 +972,7 @@ const handleShare = async () => {
 
     const result = {
       typeName: resultTypeName,
-      score: mergedResult.value.score || 0,
+      score: mergedResult.value.score ?? 0,
       portrait: mergedResult.value.portrait || mergedResult.value.typeDescription || '通过测评了解你的学习动力类型'
     }
 

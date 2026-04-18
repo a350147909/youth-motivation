@@ -351,6 +351,53 @@ exports.getAssessments = async (req, res) => {
   }
 }
 
+// 获取已删除测评记录列表（仅超级管理员）
+exports.getDeletedAssessments = async (req, res) => {
+  try {
+    const { page = 1, pageSize = 50, version, type, startDate, endDate } = req.query
+    const where = { isDeleted: true }
+    
+    if (version) where.version = version
+    if (type) where.typeResult = type
+    if (startDate && endDate) {
+      where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] }
+    }
+
+    const { count, rows } = await Assessment.findAndCountAll({
+      where,
+      limit: parseInt(pageSize),
+      offset: (parseInt(page) - 1) * parseInt(pageSize),
+      order: [[col('Assessment.created_at'), 'DESC']],
+      subQuery: false,
+      include: [
+        { model: User, as: 'user', required: false },
+        { model: AuthCode, as: 'authCode', required: false }
+      ]
+    })
+
+    res.json(formatResponse(0, 'success', {
+      total: count,
+      page: parseInt(page),
+      pageSize: parseInt(pageSize),
+      assessments: rows.map(a => ({
+        id: a.id,
+        userId: a.userId,
+        visitorId: a.user?.visitorId,
+        version: a.version,
+        versionName: versionKeyNames[a.version],
+        score: a.score,
+        typeResult: a.typeResult,
+        typeName: getTypeName(a.version, a.typeResult) || a.typeResult,
+        authCode: a.authCode?.code,
+        createdAt: a.createdAt
+      }))
+    }))
+  } catch (error) {
+    logger.error('Get deleted assessments error:', error)
+    res.status(500).json(formatResponse(500, '服务器内部错误'))
+  }
+}
+
 // 删除测评记录（逻辑删除）
 exports.deleteAssessment = async (req, res) => {
   try {
@@ -542,6 +589,7 @@ exports.getUserAssessments = async (req, res) => {
         typeResult: a.typeResult,
         typeName: getTypeName(a.version, a.typeResult) || a.typeResult,
         authCode: a.authCode?.code,
+        answers: a.answers,
         createdAt: a.createdAt
       }))
     }))

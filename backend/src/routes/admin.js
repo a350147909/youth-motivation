@@ -36,6 +36,7 @@ router.get('/users/:id/assessments', validateAdminToken, adminController.getUser
 
 // 测评记录管理
 router.get('/assessments', validateAdminToken, adminController.getAssessments)
+router.get('/assessments/deleted', validateAdminToken, requireSuperAdmin, adminController.getDeletedAssessments)
 router.get('/assessments/:id', validateAdminToken, adminController.getAssessment)
 router.delete('/assessments/:id', validateAdminToken, adminController.deleteAssessment)
 
