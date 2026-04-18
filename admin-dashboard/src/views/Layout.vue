@@ -47,7 +47,9 @@
         </div>
       </header>
       <main class="content">
-        <router-view />
+        <transition name="fade" mode="out-in">
+          <router-view />
+        </transition>
       </main>
     </div>
 
@@ -261,5 +263,16 @@ async function handleChangePassword() {
   padding: 24px;
   background: #f5f7fa;
   overflow-y: auto;
+}
+
+/* Page transition to reduce layout jitter during navigation */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.2s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
 }
 </style>

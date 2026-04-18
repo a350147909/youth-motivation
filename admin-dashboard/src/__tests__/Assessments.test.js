@@ -624,7 +624,7 @@ describe('Assessments.vue', () => {
     it('should not show deleted toggle for non-superadmin', async () => {
       wrapper = await createWrapper()
       expect(wrapper.vm.isSuperAdmin).toBe(false)
-      expect(wrapper.find('.deleted-toggle').exists()).toBe(false)
+      expect(wrapper.find('.deleted-toggle').isVisible()).toBe(false)
     })
 
     it('should show deleted toggle for superadmin', async () => {

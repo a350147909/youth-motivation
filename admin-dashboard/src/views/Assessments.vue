@@ -67,7 +67,7 @@
         </el-form-item>
       </el-form>
 
-      <div v-if="isSuperAdmin" class="deleted-toggle">
+      <div v-show="isSuperAdmin" class="deleted-toggle">
         <el-switch
           v-model="showDeleted"
           active-text="查看已删除"
@@ -91,18 +91,18 @@
         </el-table-column>
         <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag v-if="showDeleted && row.isDeleted" type="info" size="small">已删除</el-tag>
+            <el-tag v-show="showDeleted && row.isDeleted" type="info" size="small">已删除</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="200">
           <template #default="{ row }">
-            <el-button v-if="!showDeleted" type="primary" size="small" @click="handleView(row)">
+            <el-button v-show="!showDeleted" type="primary" size="small" @click="handleView(row)">
               查看
             </el-button>
-            <el-button v-if="showDeleted && row.isDeleted" type="warning" size="small" @click="handleRestore(row)">
+            <el-button v-show="showDeleted && row.isDeleted" type="warning" size="small" @click="handleRestore(row)">
               恢复
             </el-button>
-            <el-button v-if="!showDeleted" type="danger" size="small" @click="handleDelete(row)">
+            <el-button v-show="!showDeleted" type="danger" size="small" @click="handleDelete(row)">
               删除
             </el-button>
           </template>
