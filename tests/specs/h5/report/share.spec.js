@@ -219,7 +219,7 @@ test.describe('报告分享测试', () => {
     });
   });
 
-  test('未解锁报告分享限制', async ({ page }) => {
+  test('未解锁报告生成邀请卡分享图', async ({ page }) => {
     const assessmentId = await completeAssessment(page, 'child');
     expect(assessmentId).toBeTruthy();
 
@@ -228,39 +228,30 @@ test.describe('报告分享测试', () => {
 
     // DO NOT unlock - stay on locked report
 
+    // Per PRD §5.1.2: share button is always visible regardless of auth status.
+    // For locked reports, clicking generates an invitation card (skeleton layout),
+    // NOT the full report result image.
     const shareButton = page.locator('button:has-text("生成分享图")');
-    const shareButtonVisible = await shareButton.isVisible().catch(() => false);
+    await expect(shareButton).toBeVisible();
+    await expect(shareButton).toBeEnabled();
 
-    if (shareButtonVisible) {
-      const isDisabled = await shareButton.isDisabled().catch(() => false);
+    await shareButton.click();
+    await page.waitForTimeout(3000);
 
-      if (isDisabled) {
-        // Button is disabled - test passes
-        expect(isDisabled).toBe(true);
-      } else {
-        // Button is enabled - click and verify error or modal doesn't open
-        let dialogMessage = null;
-        page.on('dialog', async dialog => {
-          dialogMessage = dialog.message();
-          await dialog.dismiss();
-        });
+    // Share modal should open with invitation card image
+    const shareModal = page.locator('.modal-overlay');
+    await expect(shareModal).toBeVisible();
 
-        await shareButton.click();
-        await page.waitForTimeout(2000);
+    const shareImage = shareModal.locator('img');
+    await expect(shareImage).toBeVisible();
 
-        // Check if share modal opened (for unlocked report)
-        const shareModal = page.locator('.modal-overlay');
-        const modalVisible = await shareModal.isVisible().catch(() => false);
+    // Verify image has non-zero dimensions (actual content was generated)
+    const naturalWidth = await shareImage.evaluate((img) => img.naturalWidth);
+    expect(naturalWidth).toBeGreaterThan(0);
 
-        // For locked report, either dialog should appear OR modal should not show unlocked content
-        const hasErrorDialog = dialogMessage !== null;
-        const modalNotVisible = !modalVisible;
-
-        expect(hasErrorDialog || modalNotVisible).toBe(true);
-      }
-    } else {
-      // Button is hidden - test passes
-      expect(shareButtonVisible).toBe(false);
-    }
+    await page.screenshot({
+      path: '.sisyphus/evidence/report_locked_share_invitation_card.png',
+      fullPage: true
+    });
   });
 });
