@@ -195,6 +195,7 @@ test.describe('测评记录管理测试', () => {
 
     await assessmentsPage.deleteAssessment(0, 'admin123');
     await page.waitForTimeout(1000);
+    await page.waitForSelector('.el-dialog:has-text("删除确认")', { state: 'hidden', timeout: 10000 });
 
     await assessmentsPage.toggleDeletedView();
     await page.waitForTimeout(1000);
@@ -205,23 +206,37 @@ test.describe('测评记录管理测试', () => {
     const headers = await page.locator('.el-table__header th').allTextContents();
     expect(headers).toContain('状态');
 
-    const firstRowButtons = await deletedRows[0].locator('button').allTextContents();
-    expect(firstRowButtons).not.toContain('查看');
-    expect(firstRowButtons).not.toContain('删除');
-    expect(firstRowButtons).toContain('恢复');
+    const firstRowButtons = await deletedRows[0].locator('button:visible').allTextContents();
+    const trimmedButtons = firstRowButtons.map(b => b.trim());
+    expect(trimmedButtons).toContain('查看');
+    expect(trimmedButtons).not.toContain('删除');
+    expect(trimmedButtons).toContain('恢复');
 
     await page.screenshot({ path: '.sisyphus/evidence/assessments-deleted-view.png' });
+
+    // 验证已删除记录可以查看详情
+    await assessmentsPage.viewAssessmentDetail(0);
+    await page.waitForSelector('.el-dialog:has-text("测评详情")', { timeout: 10000 });
+
+    const dialogTitle = await page.locator('.el-dialog:has-text("测评详情") .el-dialog__title').textContent();
+    expect(dialogTitle).toBe('测评详情');
+
+    const dialogContent = await page.locator('.el-dialog:has-text("测评详情")').textContent();
+    expect(dialogContent).toContain('测评ID');
+
+    await assessmentsPage.closeAssessmentDetail();
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-deleted-detail-view.png' });
 
     await assessmentsPage.restoreAssessment(0);
     await page.waitForTimeout(1000);
 
-    const normalRows = await assessmentsPage.getAssessmentList();
-    expect(normalRows.length).toBeGreaterThan(0);
+    const restoredRows = await assessmentsPage.getAssessmentList();
 
-    const normalRowButtons = await normalRows[0].locator('button').allTextContents();
-    expect(normalRowButtons).toContain('查看');
-    expect(normalRowButtons).toContain('删除');
-    expect(normalRowButtons).not.toContain('恢复');
+    const restoredRowButtons = await restoredRows[0].locator('button:visible').allTextContents();
+    const trimmedRestoredButtons = restoredRowButtons.map(b => b.trim());
+    expect(trimmedRestoredButtons).toContain('查看');
+    expect(trimmedRestoredButtons).not.toContain('删除');
+    expect(trimmedRestoredButtons).toContain('恢复');
 
     await page.screenshot({ path: '.sisyphus/evidence/assessments-restored.png' });
   });
@@ -295,5 +310,47 @@ test.describe('测评记录管理测试', () => {
     expect(resetRows.length).toBeGreaterThanOrEqual(0);
 
     await page.screenshot({ path: '.sisyphus/evidence/assessments-keyword-search.png' });
+  });
+
+  test('已删除列表中关键词搜索功能正常', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const assessmentRows = await assessmentsPage.getAssessmentList();
+    if (assessmentRows.length === 0) {
+      await page.screenshot({ path: '.sisyphus/evidence/assessments-no-data-deleted-search.png' });
+      return;
+    }
+
+    await assessmentsPage.deleteAssessment(0, 'admin123');
+    await page.waitForTimeout(1000);
+    await page.waitForSelector('.el-dialog:has-text("删除确认")', { state: 'hidden', timeout: 10000 });
+
+    await assessmentsPage.toggleDeletedView();
+    await page.waitForTimeout(1000);
+
+    const deletedRowsBeforeSearch = await assessmentsPage.getAssessmentList();
+    if (deletedRowsBeforeSearch.length === 0) {
+      await page.screenshot({ path: '.sisyphus/evidence/assessments-no-deleted-records.png' });
+      return;
+    }
+
+    await assessmentsPage.search('TEST_NONEXISTENT_KEYWORD_99999');
+
+    const filteredRows = await assessmentsPage.getAssessmentList();
+    expect(filteredRows.length).toBe(0);
+
+    await assessmentsPage.resetFilters();
+
+    const resetRows = await assessmentsPage.getAssessmentList();
+    expect(resetRows.length).toBeGreaterThan(0);
+
+    await assessmentsPage.restoreAssessment(0);
+    await page.waitForTimeout(1000);
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-deleted-keyword-search.png' });
   });
 });

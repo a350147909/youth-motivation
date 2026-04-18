@@ -472,18 +472,20 @@ describe('Assessments.vue', () => {
       expect(ElMessage.success).toHaveBeenCalledWith('恢复成功')
     })
 
-    it('should set showDeleted to false and refetch after restore', async () => {
+    it('should refetch deleted assessments after restore without switching view', async () => {
       api.restoreAssessment.mockResolvedValue({ code: 0 })
       wrapper = await createWrapper()
       
       wrapper.vm.showDeleted = true
+      api.getDeletedAssessments.mockClear()
       api.getAssessments.mockClear()
       
       await wrapper.vm.handleRestore({ id: 1, isDeleted: true })
       await flushPromises()
       
-      expect(wrapper.vm.showDeleted).toBe(false)
-      expect(api.getAssessments).toHaveBeenCalled()
+      expect(wrapper.vm.showDeleted).toBe(true)
+      expect(api.getDeletedAssessments).toHaveBeenCalled()
+      expect(api.getAssessments).not.toHaveBeenCalled()
     })
 
     it('should show error message when restore fails', async () => {
@@ -701,6 +703,32 @@ describe('Assessments.vue', () => {
       await flushPromises()
       
       expect(wrapper.vm.assessments[0].isDeleted).toBe(true)
+    })
+
+    it('should apply keyword filter when viewing deleted assessments', async () => {
+      const { useAdminStore } = await import('@/stores/admin')
+      useAdminStore.mockReturnValue({ userInfo: { isSuperAdmin: true } })
+      api.getDeletedAssessments.mockResolvedValue({
+        code: 0,
+        data: { assessments: [{ id: 99, isDeleted: true }], total: 1 }
+      })
+      
+      wrapper = await createWrapper()
+      wrapper.vm.showDeleted = true
+      wrapper.vm.handleToggleDeleted()
+      await flushPromises()
+      
+      api.getDeletedAssessments.mockClear()
+      api.getAssessments.mockClear()
+      wrapper.vm.filters.keyword = 'test-user'
+      wrapper.vm.handleFilterChange()
+      await flushPromises()
+      
+      expect(api.getDeletedAssessments).toHaveBeenCalledWith(expect.objectContaining({
+        keyword: 'test-user',
+        page: 1
+      }))
+      expect(api.getAssessments).not.toHaveBeenCalled()
     })
   })
 })

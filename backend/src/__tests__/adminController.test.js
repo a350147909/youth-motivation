@@ -881,6 +881,76 @@ describe('adminController.getAssessment', () => {
 });
 
 // ============================================================
+// getDeletedAssessments
+// ============================================================
+describe('adminController.getDeletedAssessments', () => {
+  test('成功获取已删除测评记录列表', async () => {
+    const mockRows = [
+      {
+        id: 1,
+        userId: 'uuid-1',
+        version: 'child',
+        score: 30,
+        typeResult: 'task_driven',
+        isDeleted: true,
+        createdAt: new Date(),
+        user: { visitorId: 'visitor-1' },
+        authCode: { code: 'E-ABC123' }
+      }
+    ];
+    Assessment.findAndCountAll.mockResolvedValue({ count: 1, rows: mockRows });
+
+    const req = createMockReq({ query: { page: '1', pageSize: '50' }, admin: { isSuperAdmin: true } });
+    const res = createMockRes();
+
+    await adminController.getDeletedAssessments(req, res);
+
+    expect(res.json).toHaveBeenCalled();
+    const callArgs = res.json.mock.calls[0][0];
+    expect(callArgs.code).toBe(0);
+    expect(callArgs.data.total).toBe(1);
+    expect(callArgs.data.assessments).toHaveLength(1);
+    expect(callArgs.data.assessments[0].isDeleted).toBe(true);
+    expect(callArgs.data.assessments[0].versionName).toBe('儿童版');
+  });
+
+  test('带 keyword 搜索已删除测评记录', async () => {
+    Assessment.findAndCountAll.mockResolvedValue({ count: 0, rows: [] });
+
+    const req = createMockReq({
+      query: { keyword: 'TEST-USER', page: '1', pageSize: '50' },
+      admin: { isSuperAdmin: true }
+    });
+    const res = createMockRes();
+
+    await adminController.getDeletedAssessments(req, res);
+
+    expect(Assessment.findAndCountAll).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          isDeleted: true,
+          [Op.or]: expect.arrayContaining([
+            expect.objectContaining({ userId: { [Op.like]: '%TEST-USER%' } })
+          ])
+        })
+      })
+    );
+  });
+
+  test('服务器内部错误 - 返回500', async () => {
+    Assessment.findAndCountAll.mockRejectedValue(new Error('DB error'));
+
+    const req = createMockReq({ admin: { isSuperAdmin: true } });
+    const res = createMockRes();
+
+    await adminController.getDeletedAssessments(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
+    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+  });
+});
+
+// ============================================================
 // deleteAssessment
 // ============================================================
 describe('adminController.deleteAssessment', () => {

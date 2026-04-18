@@ -341,7 +341,6 @@ async function handleRestore(row) {
   try {
     await api.restoreAssessment(row.id)
     ElMessage.success('恢复成功')
-    showDeleted.value = false
     fetchAssessments()
   } catch (e) {
     logger.error('恢复测评失败', e)
