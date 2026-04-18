@@ -446,7 +446,7 @@ exports.getAssessments = async (req, res) => {
 // 获取已删除测评记录列表（仅超级管理员）
 exports.getDeletedAssessments = async (req, res) => {
   try {
-    const { page = 1, pageSize = 50, version, type, typeResult, startDate, endDate } = req.query
+    const { page = 1, pageSize = 50, version, type, typeResult, startDate, endDate, keyword } = req.query
     const where = { isDeleted: true }
     
     if (version) where.version = version
@@ -454,6 +454,15 @@ exports.getDeletedAssessments = async (req, res) => {
     if (deletedTypeFilter) where.typeResult = deletedTypeFilter
     if (startDate && endDate) {
       where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] }
+    }
+
+    if (keyword) {
+      where[Op.or] = [
+        { userId: { [Op.like]: `%${keyword}%` } },
+        { id: { [Op.like]: `%${keyword}%` } },
+        { '$user.visitor_id$': { [Op.like]: `%${keyword}%` } },
+        { '$authCode.code$': { [Op.like]: `%${keyword}%` } }
+      ]
     }
 
     const { count, rows } = await Assessment.findAndCountAll({
