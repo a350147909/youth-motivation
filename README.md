@@ -32,11 +32,14 @@ cd admin-dashboard && npm install && npm run dev  # http://localhost:3002
 #### 单元测试
 
 ```bash
-# 后端测试 (Jest + Supertest)
+# 后端测试 (Jest + Supertest) — 11 files, 534 tests
 cd backend && npm test
 
-# H5 前端测试 (Vitest)
+# H5 前端测试 (Vitest) — 10 files, 164 tests
 cd frontend-h5 && npm run test
+
+# 后台管理测试 (Vitest) — 12 files, 230 tests
+cd admin-dashboard && npm run test
 ```
 
 #### E2E 测试 (Playwright)
@@ -81,6 +84,7 @@ youth-motivation-assessment/
 │   │   ├── api-spec.md               # API接口规范
 │   │   ├── database-design.md        # 数据库设计文档
 │   │   ├── deployment.md             # 部署手册
+│   │   ├── test-strategy.md          # 测试策略文档
 │   │   └── user-guide.md             # 用户操作手册
 │   ├── 📁 product/                   # 产品/需求文档
 │   │   ├── PRD_需求规格说明书.md      # 需求规格说明书
@@ -97,20 +101,23 @@ youth-motivation-assessment/
 │   ├── 📁 assets/                    # 设计资源/图片素材
 │   │   └── 📁 child-assessment-images/
 │   │       └── ...                   # 儿童版配套图片
-│   └── 📁 superpowers/               # 开发规范与计划
-│       ├── 📁 specs/                 # 技术/设计规范
-│       └── 📁 plans/                 # 实施计划
+│   ├── 📁 superpowers/               # 开发规范与计划
+│   │   ├── 📁 specs/                 # 技术/设计规范
+│   │   └── 📁 plans/                 # 实施计划
+│   ├── BACKLOG.md                    # 开发待办清单
+│   └── README.md                     # 文档分类索引
 ├── 📁 backend/                       # 后端服务
 │   ├── src/
 │   │   ├── config/                   # 配置文件
 │   │   ├── controllers/              # 控制器
+│   │   ├── data/                     # 报告文案 & 测评元数据
 │   │   ├── middleware/               # 中间件
 │   │   ├── models/                   # 数据模型
 │   │   ├── routes/                   # 路由
 │   │   ├── services/                 # 业务逻辑
 │   │   ├── utils/                    # 工具函数
 │   │   └── app.js                    # 应用入口
-│   ├── tests/                        # 测试文件
+│   ├── scripts/                      # 运维脚本（测试数据清理等）
 │   ├── package.json
 │   └── Dockerfile
 ├── 📁 frontend-h5/                   # H5前端
@@ -129,6 +136,7 @@ youth-motivation-assessment/
 │   ├── src/
 │   │   ├── api/                      # API接口
 │   │   ├── components/               # 组件
+│   │   ├── composables/              # 组合式函数
 │   │   ├── views/                    # 页面
 │   │   ├── router/                   # 路由
 │   │   ├── stores/                   # 状态管理
@@ -136,7 +144,7 @@ youth-motivation-assessment/
 │   ├── package.json
 │   └── Dockerfile
 ├── 📁 database/                      # 数据库
-│   ├── migrations/                   # 迁移文件
+│   ├── migrations/                   # 迁移文件（001-003）
 │   ├── seeds/                        # 种子数据
 │   └── schema.sql                    # 完整表结构
 ├── 📁 docker/                        # Docker配置
@@ -150,6 +158,8 @@ youth-motivation-assessment/
 │   ├── fixtures/                     # 测试数据
 │   ├── utils/                        # 测试工具
 │   └── scripts/                      # 独立工具脚本
+├── AGENTS.md                         # AI 开发助手知识库
+└── README.md                         # 本文件
 ```
 
 ## 核心功能模块
@@ -164,6 +174,7 @@ youth-motivation-assessment/
 - T码（青少年版）- 9.9元
 - P码（家长版）- 9.9元
 - C码（组合版）- 19.9元
+- 授权码查询（按前缀 E/T/P/C 检索历史报告）
 
 ### 3. 报告系统
 - 单版本报告（儿童3种 + 青少年3种 + 家长4种 = 10种）
@@ -174,7 +185,13 @@ youth-motivation-assessment/
 - 数据统计（总览、趋势、分布）
 - 授权码管理（生成、导出、查看）
 - 用户管理（列表、详情）
-- 测评记录管理
+- 测评记录管理（含超级管理员恢复已删除记录）
+- 管理员账户管理（分级权限：超级管理员 / 普通管理员）
+- 登录安全（5次失败锁定15分钟、25分钟空闲预警 / 30分钟自动登出）
+
+### 5. 数据管理
+- 数据保留策略（匿名化 + 定时清理）
+- 部署时需按顺序执行数据库迁移（`database/migrations/001` ~ `003`）
 
 ## 部署架构
 
@@ -200,9 +217,11 @@ youth-motivation-assessment/
 ## 安全策略
 - JWT Token认证（后台管理）
 - 设备指纹（用户端）
-- 接口限流（60次/分钟）
+- 接口限流（生产60次/分钟，开发600次/分钟）
 - SQL注入防护（参数化查询）
 - XSS防护（输入过滤+输出转义）
+- 管理员登录防暴力破解（5次失败锁定15分钟）
+- 管理后台空闲超时（25分钟预警，30分钟自动登出）
 
 ## 开发规范
 
@@ -211,8 +230,9 @@ youth-motivation-assessment/
 - 前后端开发约定
 - 数据库设计规范
 - **测试要求**：功能/接口变更必须同步新增单元测试和 Playwright 用例
-- **提交门禁**：提交前需通过 ESLint、单元测试和 Playwright 套件
+- **提交门禁**：提交前需通过 ESLint、单元测试；推送前需通过全部测试
 - Sequelize 字段映射规范（camelCase ↔ snake_case）
+- 调试输出：后端用 `src/utils/logger.js`，前端用 `@/utils/logger`，禁止直接 `console.log`
 
 ## 文档同步规范
 
@@ -235,8 +255,6 @@ youth-motivation-assessment/
 ### Development Environment
 
 - **No HTTPS**: Development environment does not use HTTPS. CORS_ORIGIN must match exactly (no wildcard relaxation).
-
-- **Missing Scripts**: This README references `scripts/setup.sh` and `scripts/deploy.sh` for deployment automation. These scripts do not currently exist on disk.
 
 ### Code Quality
 
