@@ -103,6 +103,10 @@ docker run -d \
 ```bash
 docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 < database/schema.sql
 docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 youth_motivation < database/seeds/seed.sql
+
+# Run migrations (in order)
+docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 youth_motivation < database/migrations/001_cleanup_duplicate_indexes.sql
+docker exec -i mysql mysql -uroot -p$MYSQL_ROOT_PASSWORD --default-character-set=utf8mb4 youth_motivation < database/migrations/003_add_login_attempts.sql
 ```
 
 ### 2. 后端部署
@@ -231,6 +235,10 @@ ALTER DATABASE youth_motivation CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 
 -- schema.sql 已包含所有必要索引，无需额外创建
 -- 如需清理重复索引，参考 database/migrations/001_cleanup_duplicate_indexes.sql
+
+-- 执行迁移脚本（按编号顺序）
+-- 001: 清理重复索引
+-- 003: 添加管理员登录安全字段（login_attempts, locked_until）
 ```
 
 ---
@@ -530,4 +538,4 @@ docker-compose down -v
 ---
 
 *文档版本: v1.0*
-*最后更新: 2026-04-10*
+*最后更新: 2026-04-18*

@@ -144,6 +144,8 @@ CREATE TABLE admins (
     is_super_admin TINYINT(1) DEFAULT 0 COMMENT '是否为超级管理员',
     is_active TINYINT(1) DEFAULT 1 COMMENT '是否启用',
     last_login_at TIMESTAMP NULL COMMENT '最后登录时间',
+    login_attempts INT NOT NULL DEFAULT 0 COMMENT '连续登录失败次数',
+    locked_until DATETIME NULL COMMENT '账户锁定截止时间',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     UNIQUE KEY uk_username (username),
@@ -154,6 +156,8 @@ CREATE TABLE admins (
 **字段说明**:
 - `is_super_admin`: 超级管理员标志，仅超级管理员可以创建新管理员账号
 - 默认第一个管理员账号（admin/admin123）为超级管理员
+- `login_attempts`: 连续登录失败次数，登录成功后重置为0
+- `locked_until`: 账户锁定截止时间，超过此时间后自动解锁（NULL表示未锁定）
 
 ---
 
@@ -237,3 +241,7 @@ admins ||--o{ audit_logs : creates
 ### 2026-04-12 - v2.6更新
 - **auth_codes表**: 新增 `child_used_at` 和 `parent_used_at` 字段，用于C码（组合版授权码）分别记录儿童/青少年版和家长版的使用时间
 - **admins表**: 新增 `is_super_admin` 字段，用于区分超级管理员和普通管理员，仅超级管理员可创建新管理员账号
+
+### 2026-04-18 - v2.7更新
+- **admins表**: 新增 `login_attempts` 和 `locked_until` 字段，用于管理员登录安全机制（连续失败锁定）
+- **迁移脚本**: `database/migrations/003_add_login_attempts.sql`

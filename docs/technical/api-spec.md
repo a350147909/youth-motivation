@@ -982,6 +982,29 @@ Authorization: Bearer {accessToken}
 }
 ```
 
+#### PUT /admin/assessments/:id/restore
+恢复已逻辑删除的测评记录（仅超级管理员可用）
+
+**路径参数**:
+- `id`: 测评ID
+
+**请求头**:
+```
+Authorization: Bearer {accessToken}
+```
+
+**响应**:
+```json
+{
+  "code": 0,
+  "message": "success"
+}
+```
+
+**错误码**:
+- 403: 权限不足，仅超级管理员可恢复测评记录
+- 404: 测评记录不存在或未被删除
+
 ---
 
 ### 数据导出
