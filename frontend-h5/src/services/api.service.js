@@ -56,7 +56,11 @@ api.interceptors.response.use(
 )
 
 export const authService = {
-  deviceAuth: (visitorId) => api.post('/auth/device', { visitorId }),
+  deviceAuth: (visitorId, source) => {
+    const data = { visitorId }
+    if (source) data.source = source
+    return api.post('/auth/device', data)
+  },
   validateAuthCode: (code, assessmentId) =>
     api.post('/auth-codes/validate', { code, assessmentId })
 }

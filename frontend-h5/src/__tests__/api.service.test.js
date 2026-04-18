@@ -86,6 +86,14 @@ describe('api.service', () => {
       expect(result.data.token).toBe('new-token')
     })
 
+    it('should call POST /auth/device with visitorId and source', async () => {
+      mock.onPost('/auth/device', { visitorId: 'visitor-abc', source: 'share' }).reply(200, {
+        token: 'new-token'
+      })
+      const result = await authService.deviceAuth('visitor-abc', 'share')
+      expect(result.data.token).toBe('new-token')
+    })
+
     it('should call POST /auth-codes/validate with code and assessmentId', async () => {
       mock.onPost('/auth-codes/validate', { code: 'CODE123', assessmentId: 'assess-1' }).reply(200, {
         valid: true

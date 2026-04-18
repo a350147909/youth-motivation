@@ -38,7 +38,7 @@ exports.deviceAuth = async (req, res) => {
         visitorId,
         ip,
         userAgent,
-        source: req.query.source || 'direct'
+        source: req.body.source || req.query.source || 'direct'
       })
     } else {
       await user.update({ lastActiveAt: new Date(), ip, userAgent })

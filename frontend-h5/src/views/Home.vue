@@ -126,7 +126,7 @@ const openShareInvite = async () => {
   showShareModal.value = true
   shareImage.value = null
   try {
-    const url = `${window.location.origin}`
+    const url = `${window.location.origin}?source=share`
     const imageData = await generateShareImage('child', {}, url, {
       isLocked: true,
       lockMessage: '快来参加学习动力测评吧！',

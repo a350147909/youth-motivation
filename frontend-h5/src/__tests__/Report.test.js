@@ -264,7 +264,7 @@ describe('Report.vue', () => {
       expect(generateShareImage).toHaveBeenCalledWith(
         'child',
         expect.objectContaining({ typeName: mockResult.typeName }),
-        'http://localhost/report/test-assessment-id',
+        'http://localhost/report/test-assessment-id?source=share',
         expect.objectContaining({ versionCode: 'E', versionName: '儿童版' })
       )
     })
@@ -292,7 +292,7 @@ describe('Report.vue', () => {
       expect(generateShareImage).toHaveBeenCalledWith(
         'combo',
         expect.any(Object),
-        'http://localhost/report/test-assessment-id?combo=true&siblingId=sib-123&siblingVersion=parent',
+        'http://localhost/report/test-assessment-id?source=share&combo=true&siblingId=sib-123&siblingVersion=parent',
         expect.objectContaining({ versionCode: 'C', versionName: '组合版' })
       )
     })
@@ -317,7 +317,7 @@ describe('Report.vue', () => {
       expect(generateShareImage).toHaveBeenCalledWith(
         'combo',
         expect.objectContaining({ typeName: '教练支持型', portrait: expect.any(String) }),
-        'http://localhost/report/test-assessment-id?combo=true',
+        'http://localhost/report/test-assessment-id?source=share&combo=true',
         expect.objectContaining({ comboSecondType: '任务驱动型探险家', versionCode: 'C' })
       )
     })

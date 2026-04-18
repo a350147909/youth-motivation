@@ -306,6 +306,16 @@ describe('useAuthStore', () => {
       expect(result).toEqual(mockResponse)
     })
 
+    it('should pass source parameter when provided', async () => {
+      mockFns.post.mockResolvedValue({
+        data: { data: { visitorToken: 'new-token-456' } }
+      })
+
+      await store.initDeviceAuth('visitor-abc', 'share')
+
+      expect(mockFns.post).toHaveBeenCalledWith('/auth/device', { visitorId: 'visitor-abc', source: 'share' })
+    })
+
     it('should throw error on auth failure', async () => {
       mockFns.post.mockRejectedValue(new Error('Auth failed'))
       await expect(store.initDeviceAuth('visitor-abc')).rejects.toThrow()

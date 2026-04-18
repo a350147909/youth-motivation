@@ -254,4 +254,27 @@ test.describe('报告分享测试', () => {
       fullPage: true
     });
   });
+
+  test('通过分享链接进入的用户 source 字段为 share', async ({ page, context }) => {
+    const [request] = await Promise.all([
+      page.waitForRequest(req => req.url().includes('/auth/device')),
+      page.goto(`${H5_BASE_URL}?source=share`)
+    ]);
+
+    const postData = request.postDataJSON();
+    expect(postData).toBeTruthy();
+    expect(postData.source).toBe('share');
+  });
+
+  test('直接访问不携带 source 字段', async ({ page, context }) => {
+    const [request] = await Promise.all([
+      page.waitForRequest(req => req.url().includes('/auth/device')),
+      page.goto(H5_BASE_URL)
+    ]);
+
+    const postData = request.postDataJSON();
+    expect(postData).toBeTruthy();
+    expect(postData.visitorId).toBeTruthy();
+    expect(postData.source).toBeUndefined();
+  });
 });

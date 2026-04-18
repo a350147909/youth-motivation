@@ -978,6 +978,7 @@ const handleShare = async () => {
 
     // Generate QR code locally pointing to this report page
     const queryParams = new URLSearchParams()
+    queryParams.set('source', 'share')
     if (shouldShareCombo) queryParams.set('combo', 'true')
     if (route.query?.siblingId) queryParams.set('siblingId', route.query.siblingId)
     if (route.query?.siblingVersion) queryParams.set('siblingVersion', route.query.siblingVersion)

@@ -16,7 +16,8 @@ async function initApp() {
   try {
     const visitorId = await getVisitorId()
     const authStore = useAuthStore()
-    await authStore.initDeviceAuth(visitorId)
+    const source = new URLSearchParams(window.location.search).get('source') || undefined
+    await authStore.initDeviceAuth(visitorId, source)
   } catch {
     // Allowed
   }

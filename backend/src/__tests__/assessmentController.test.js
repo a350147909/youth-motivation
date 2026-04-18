@@ -133,7 +133,22 @@ describe('deviceAuth', () => {
     );
   });
 
-  it('should use source from query param', async () => {
+  it('should use source from req.body', async () => {
+    User.findOne.mockResolvedValue(null);
+    User.create.mockResolvedValue({ id: 1, visitorId: 'abc123' });
+
+    const req = mockReq({ body: { visitorId: 'abc123', source: 'share' }, query: {}, ip: '1.2.3.4', headers: { 'user-agent': 'test' } });
+    validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
+
+    const res = mockRes();
+    await controller.deviceAuth(req, res);
+
+    expect(User.create).toHaveBeenCalledWith(
+      expect.objectContaining({ source: 'share' })
+    );
+  });
+
+  it('should fallback to req.query.source when req.body.source is absent', async () => {
     User.findOne.mockResolvedValue(null);
     User.create.mockResolvedValue({ id: 1, visitorId: 'abc123' });
 

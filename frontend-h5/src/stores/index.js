@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import api from '../services/api.service'
+import api, { authService } from '../services/api.service'
 import { storageGet, storageSet } from '../utils/storage'
 
 export const useAssessmentStore = defineStore('assessment', {
@@ -107,8 +107,8 @@ export const useAuthStore = defineStore('auth', {
   }),
 
   actions: {
-    async initDeviceAuth(visitorId) {
-      const response = await api.post('/auth/device', { visitorId })
+    async initDeviceAuth(visitorId, source) {
+      const response = await authService.deviceAuth(visitorId, source)
       const { visitorToken } = response.data.data
       this.visitorToken = visitorToken
       this.isAuthenticated = true
