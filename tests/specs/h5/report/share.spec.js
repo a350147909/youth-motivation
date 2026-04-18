@@ -20,7 +20,7 @@ async function completeAssessment(page, version = 'child') {
 
   for (let i = 0; i < questionCount; i++) {
     await page.click('.option:first-child');
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(700);
   }
 
   await assessmentPage.submit();
@@ -105,7 +105,7 @@ test.describe('报告分享测试', () => {
     await reportPage.goto(childAssessmentId);
     await reportPage.unlock(authCode);
 
-    await page.waitForTimeout(2000);
+    await page.waitForURL(url => url.toString().includes('combo=true'), { timeout: 10000 });
 
     const currentUrl = page.url();
     expect(currentUrl).toContain('combo=true');

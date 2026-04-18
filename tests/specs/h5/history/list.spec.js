@@ -27,8 +27,8 @@ async function completeAssessment(page, version = 'child') {
   for (let i = 0; i < questionCount; i++) {
     // Click the first option for each question
     await page.click('.option:first-child');
-    // Wait for auto-advance (300ms delay in the app)
-    await page.waitForTimeout(600);
+    // Wait for auto-advance animation to complete (300ms delay + buffer)
+    await page.waitForTimeout(700);
   }
 
   await assessmentPage.submit();
@@ -251,8 +251,7 @@ test.describe('历史记录页面测试', () => {
     await homePage.goto();
     await homePage.gotoHistory();
 
-    // Wait for history to load
-    await page.waitForTimeout(800);
+    await page.waitForSelector('.history-item-wrapper', { timeout: 10000 });
 
     // Get history items
     const historyItems = await historyPage.getHistoryList();

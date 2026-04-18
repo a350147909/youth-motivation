@@ -22,6 +22,7 @@ class LoginPage {
     await this.page.fill('input[placeholder="用户名"]', uname)
     await this.page.fill('input[placeholder="密码"]', pwd)
     await this.page.click('button.login-button')
+    await this.page.waitForLoadState('networkidle')
     await this.page.waitForSelector('aside', { timeout: 30000 })
   }
 

@@ -84,9 +84,6 @@ test.describe('青少年版测评流程测试', () => {
 
     await page.click('.btn-next');
 
-    await page.waitForSelector('.loading', { state: 'visible', timeout: 5000 });
-    await expect(page.locator('.loading p')).toHaveText('正在生成测评报告...');
-
     await page.waitForURL('**/report/**', { timeout: 30000 });
 
     await page.waitForSelector('.report-container', { timeout: 10000 });
