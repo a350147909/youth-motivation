@@ -1925,6 +1925,8 @@ admins ||--o{ audit_logs : creates
 
 ## 十一、接口需求
 
+> **说明**：本节为产品视角的接口功能清单（路径 + 功能描述），仅用于定义系统需提供的能力边界。详细的接口规范（请求参数、响应格式、错误码等）见 [API接口设计文档](../technical/api-spec.md)。
+
 ### 11.1 用户端API
 
 **认证相关**:
@@ -1944,8 +1946,6 @@ admins ||--o{ audit_logs : creates
 
 **授权码相关**:
 - `POST /auth-codes/validate` - 验证授权码
-  - 请求: `{ code: "E1234ABCD5678", assessment_id: "xxx" }`
-  - 响应: `{ valid: true, version: "child" }` 或错误信息
 
 ### 11.2 管理后台API
 
