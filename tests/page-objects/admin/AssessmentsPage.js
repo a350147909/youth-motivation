@@ -91,6 +91,19 @@ class AssessmentsPage {
     }
   }
 
+  async toggleDeletedView() {
+    await this.page.click('.deleted-toggle .el-switch')
+    await this.page.waitForTimeout(500)
+  }
+
+  async restoreAssessment(index) {
+    const rows = await this.getAssessmentList()
+    if (rows.length > index) {
+      await rows[index].locator('button:has-text("恢复")').click()
+      await this.page.waitForSelector('.el-message--success', { timeout: 10000 })
+    }
+  }
+
   async exportExcel() {
     await this.page.click('button:has-text("导出")')
     await this.page.waitForTimeout(1000)

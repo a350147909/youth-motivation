@@ -180,6 +180,52 @@ test.describe('测评记录管理测试', () => {
     await page.screenshot({ path: '.sisyphus/evidence/assessments-delete-dialog.png' });
   });
 
+  test('超级管理员可以查看已删除的测评记录', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+
+    const assessmentRows = await assessmentsPage.getAssessmentList();
+    if (assessmentRows.length === 0) {
+      await page.screenshot({ path: '.sisyphus/evidence/assessments-no-data-deleted-view.png' });
+      return;
+    }
+
+    await assessmentsPage.deleteAssessment(0, 'admin123');
+    await page.waitForTimeout(1000);
+
+    await assessmentsPage.toggleDeletedView();
+    await page.waitForTimeout(1000);
+
+    const deletedRows = await assessmentsPage.getAssessmentList();
+    expect(deletedRows.length).toBeGreaterThan(0);
+
+    const headers = await page.locator('.el-table__header th').allTextContents();
+    expect(headers).toContain('状态');
+
+    const firstRowButtons = await deletedRows[0].locator('button').allTextContents();
+    expect(firstRowButtons).not.toContain('查看');
+    expect(firstRowButtons).not.toContain('删除');
+    expect(firstRowButtons).toContain('恢复');
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-deleted-view.png' });
+
+    await assessmentsPage.restoreAssessment(0);
+    await page.waitForTimeout(1000);
+
+    const normalRows = await assessmentsPage.getAssessmentList();
+    expect(normalRows.length).toBeGreaterThan(0);
+
+    const normalRowButtons = await normalRows[0].locator('button').allTextContents();
+    expect(normalRowButtons).toContain('查看');
+    expect(normalRowButtons).toContain('删除');
+    expect(normalRowButtons).not.toContain('恢复');
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments-restored.png' });
+  });
+
   test('导出测评记录到Excel', async ({ page }) => {
     await loginPage.goto();
     await loginPage.login();

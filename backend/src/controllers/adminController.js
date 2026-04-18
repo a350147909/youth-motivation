@@ -482,6 +482,7 @@ exports.getDeletedAssessments = async (req, res) => {
         typeResult: a.typeResult,
         typeName: getTypeName(a.version, a.typeResult) || a.typeResult,
         authCode: a.authCode?.code,
+        isDeleted: a.isDeleted,
         createdAt: a.createdAt
       }))
     }))
@@ -738,7 +739,7 @@ exports.getAssessment = async (req, res) => {
       ]
     })
 
-    if (!assessment || assessment.isDeleted) {
+    if (!assessment || (assessment.isDeleted && !req.admin.isSuperAdmin)) {
       return res.status(404).json(formatResponse(404, '测评记录不存在'))
     }
 

@@ -10,6 +10,7 @@ vi.mock('@/api', () => ({
     getDeletedAssessments: vi.fn(),
     getAssessment: vi.fn(),
     deleteAssessment: vi.fn(),
+    restoreAssessment: vi.fn(),
     exportAssessments: vi.fn()
   }
 }))
@@ -458,6 +459,44 @@ describe('Assessments.vue', () => {
     })
   })
 
+  describe('Restore', () => {
+    it('should call restoreAssessment and show success message', async () => {
+      api.restoreAssessment.mockResolvedValue({ code: 0 })
+      wrapper = await createWrapper()
+      
+      wrapper.vm.showDeleted = true
+      await wrapper.vm.handleRestore({ id: 1, isDeleted: true })
+      await flushPromises()
+      
+      expect(api.restoreAssessment).toHaveBeenCalledWith(1)
+      expect(ElMessage.success).toHaveBeenCalledWith('恢复成功')
+    })
+
+    it('should set showDeleted to false and refetch after restore', async () => {
+      api.restoreAssessment.mockResolvedValue({ code: 0 })
+      wrapper = await createWrapper()
+      
+      wrapper.vm.showDeleted = true
+      api.getAssessments.mockClear()
+      
+      await wrapper.vm.handleRestore({ id: 1, isDeleted: true })
+      await flushPromises()
+      
+      expect(wrapper.vm.showDeleted).toBe(false)
+      expect(api.getAssessments).toHaveBeenCalled()
+    })
+
+    it('should show error message when restore fails', async () => {
+      api.restoreAssessment.mockRejectedValue(new Error('Restore failed'))
+      wrapper = await createWrapper()
+      
+      await wrapper.vm.handleRestore({ id: 1, isDeleted: true })
+      await flushPromises()
+      
+      expect(ElMessage.error).toHaveBeenCalledWith('恢复失败')
+    })
+  })
+
   describe('Export', () => {
     let originalCreateElement
     let originalAppendChild
@@ -646,6 +685,22 @@ describe('Assessments.vue', () => {
       
       expect(wrapper.vm.tableRowClassName({ row: { isDeleted: true } })).toBe('deleted-row')
       expect(wrapper.vm.tableRowClassName({ row: { isDeleted: false } })).toBe('')
+    })
+
+    it('should include isDeleted in deleted assessment data', async () => {
+      const { useAdminStore } = await import('@/stores/admin')
+      useAdminStore.mockReturnValue({ userInfo: { isSuperAdmin: true } })
+      api.getDeletedAssessments.mockResolvedValue({
+        code: 0,
+        data: { assessments: [{ id: 99, isDeleted: true }], total: 1 }
+      })
+      
+      wrapper = await createWrapper()
+      wrapper.vm.showDeleted = true
+      wrapper.vm.handleToggleDeleted()
+      await flushPromises()
+      
+      expect(wrapper.vm.assessments[0].isDeleted).toBe(true)
     })
   })
 })

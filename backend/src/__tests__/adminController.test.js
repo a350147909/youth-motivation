@@ -820,7 +820,7 @@ describe('adminController.getAssessment', () => {
     expect(res.json).toHaveBeenCalledWith(formatResponse(404, '测评记录不存在'));
   });
 
-  test('已删除的测评记录 - 返回404', async () => {
+  test('已删除的测评记录 - 普通管理员返回404', async () => {
     const mockAssessment = {
       id: 1,
       isDeleted: 1
@@ -834,6 +834,37 @@ describe('adminController.getAssessment', () => {
 
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith(formatResponse(404, '测评记录不存在'));
+  });
+
+  test('已删除的测评记录 - 超级管理员可以查看', async () => {
+    const mockAssessment = {
+      id: 1,
+      userId: 1,
+      version: 'child',
+      score: 85,
+      typeResult: 'task_driven',
+      isDeleted: 1,
+      createdAt: '2024-01-15T10:30:00.000Z',
+      user: { visitorId: 'VIS001' },
+      authCode: { code: 'E12345678' }
+    };
+    Assessment.findByPk.mockResolvedValue(mockAssessment);
+
+    const req = createMockReq({ params: { id: '1' }, admin: { adminId: 1, isSuperAdmin: true } });
+    const res = createMockRes();
+
+    await adminController.getAssessment(req, res);
+
+    expect(res.status).not.toHaveBeenCalledWith(404);
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 0,
+        data: expect.objectContaining({
+          id: 1,
+          isDeleted: 1
+        })
+      })
+    );
   });
 
   test('服务器内部错误 - 返回500', async () => {
