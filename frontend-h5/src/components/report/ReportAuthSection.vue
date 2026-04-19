@@ -29,37 +29,59 @@
 
 <script setup>
 import { ref } from 'vue'
+import { authService } from '../../services/api.service'
 import AuthCodeInput from '../AuthCodeInput.vue'
 
-defineProps({
-  theme: {
+const props = defineProps({
+  assessmentId: {
     type: String,
-    default: ''
+    required: true
   },
-  loading: {
-    type: Boolean,
-    default: false
-  },
-  error: {
+  theme: {
     type: String,
     default: ''
   }
 })
 
-const emit = defineEmits(['submit'])
+const emit = defineEmits(['success'])
 
 const showExpanded = ref(false)
+const loading = ref(false)
+const error = ref('')
 
 const toggle = () => {
   showExpanded.value = !showExpanded.value
+  if (!showExpanded.value) {
+    error.value = ''
+  }
 }
 
 const expand = () => {
   showExpanded.value = true
 }
 
-const handleSubmit = (code) => {
-  emit('submit', code)
+const handleSubmit = async (code) => {
+  loading.value = true
+  error.value = ''
+
+  try {
+    const response = await authService.validateAuthCode(code, props.assessmentId)
+    emit('success', response?.data?.data)
+  } catch (err) {
+    const errorMsg = err.response?.data?.message || err.message || '验证失败'
+
+    if (err.response?.status === 404) {
+      error.value = '授权码不存在'
+    } else if (err.response?.status === 409) {
+      error.value = '授权码已被使用'
+    } else if (err.response?.status === 410) {
+      error.value = '授权码已过期'
+    } else {
+      error.value = errorMsg
+    }
+  } finally {
+    loading.value = false
+  }
 }
 
 defineExpose({ expand, toggle })

@@ -68,61 +68,49 @@
       <ReportAuthSection
         ref="authSectionRef"
         v-if="!isAuthorized"
+        :assessment-id="props.assessmentId"
         :theme="themeClass"
-        :loading="authLoading"
-        :error="authError"
-        @submit="handleAuthSubmit"
+        @success="handleAuthSuccess"
       />
       </template><!-- end report content for current/sibling tab -->
 
       <!-- Combo Inline Report (shown when combo tab is active in C-code mode) -->
       <div v-if="isComboMode && activeTab === 'combo'" class="combo-inline-content">
-        <div v-if="loadingCombo" class="combo-loading">
-          <LoadingSpinner :theme="buttonTheme" size="md" />
-          <p>正在加载组合报告...</p>
-        </div>
         <ComboReport
-          v-else-if="isAuthorized && comboData"
-          :combo-data="comboData"
+          v-if="isAuthorized"
+          ref="comboReportRef"
+          :assessment-id="props.assessmentId"
           :theme="themeClass"
-          :child-theme="childTheme"
-          :parent-theme="parentTheme"
-          :child-icon="childIcon"
-          :parent-icon="parentIcon"
+          :current-version="currentVersion"
+          :merged-result="mergedResult"
+          :sibling-result="siblingResult"
+          :sibling-assessment="siblingAssessment"
           mode="inline"
+          @update:comboData="comboData = $event"
         />
       </div>
 
       <!-- Combo Report Section (non-combo mode: show button to open modal) -->
-      <div v-if="!isComboMode && showComboButton" class="combo-section" :class="themeClass">
-        <div class="combo-card" :class="themeClass">
-          <div class="combo-icon">👨‍👩‍👧</div>
-          <h3 class="combo-title">亲子组合报告</h3>
-          <p class="combo-desc">解锁专属亲子组合分析，了解家长与孩子之间的动力匹配</p>
-          <BaseButton 
-            :theme="buttonTheme" 
-            variant="primary" 
-            size="md" 
-            @click="handleViewCombo"
-            :loading="loadingCombo"
-          >
-            <span class="btn-icon">🔓</span>
-            <span>查看亲子组合报告</span>
-          </BaseButton>
-        </div>
-      </div>
+      <ComboPromoSection
+        :show="!isComboMode && showComboButton"
+        :theme="themeClass"
+        :button-theme="buttonTheme"
+        @view-combo="handleViewCombo"
+      />
 
       <!-- Combo Report Modal -->
       <BaseModal :visible="showComboModal" title="亲子组合报告" @close="showComboModal = false">
         <ComboReport
-          v-if="isAuthorized && comboData"
-          :combo-data="comboData"
+          v-if="isAuthorized"
+          ref="comboReportRef"
+          :assessment-id="props.assessmentId"
           :theme="themeClass"
-          :child-theme="childTheme"
-          :parent-theme="parentTheme"
-          :child-icon="childIcon"
-          :parent-icon="parentIcon"
+          :current-version="currentVersion"
+          :merged-result="mergedResult"
+          :sibling-result="siblingResult"
+          :sibling-assessment="siblingAssessment"
           mode="modal"
+          @update:comboData="comboData = $event"
         />
         <div v-else class="combo-loading">
           <LoadingSpinner :theme="buttonTheme" size="md" />
@@ -131,62 +119,21 @@
       </BaseModal>
 
       <!-- Combo Guidance Card (C-code: incomplete sibling version) -->
-      <div v-if="showComboGuidance && missingVersions.length > 0" class="combo-guidance" :class="themeClass">
-        <div class="guidance-icon">🔐</div>
-        <h3 class="guidance-title">解锁亲子组合报告</h3>
-        <p class="guidance-desc">
-          您的C码已解锁当前版本报告。<br>
-          完成以下任一版本测评后，即可查看亲子组合分析报告。
-        </p>
-        <div class="guidance-progress">
-          <div class="progress-item completed">
-            <span class="progress-icon">{{ getVersionIcon(currentVersion) }}</span>
-            <span class="progress-label">{{ getVersionLabel(currentVersion) }}</span>
-            <span class="progress-status">已完成 ✓</span>
-          </div>
-          <div v-for="item in missingVersions" :key="item.version" class="progress-item pending">
-            <span class="progress-icon">{{ item.icon }}</span>
-            <span class="progress-label">{{ item.label }}</span>
-            <span class="progress-status">待完成</span>
-          </div>
-        </div>
-        <div class="guidance-actions">
-          <BaseButton
-            v-for="item in missingVersions"
-            :key="item.version"
-            :theme="item.theme"
-            variant="primary"
-            size="md"
-            @click="goToAssessment(item.version)"
-          >
-            <span class="btn-icon">{{ item.icon }}</span>
-            <span>去做{{ item.label }}测评</span>
-          </BaseButton>
-        </div>
-      </div>
+      <ComboGuidanceSection
+        :show="showComboGuidance"
+        :theme="themeClass"
+        :current-version="currentVersion"
+        :missing-versions="missingVersions"
+        @go-to-assessment="goToAssessment"
+      />
 
       <!-- Actions -->
-      <div class="report-actions">
-        <BaseButton 
-          :theme="buttonTheme" 
-          variant="primary" 
-          size="lg" 
-          @click="handleShare"
-          :loading="generatingImage"
-        >
-          <span class="btn-icon">📸</span>
-          <span>生成分享图</span>
-        </BaseButton>
-        <BaseButton 
-          :theme="buttonTheme" 
-          variant="secondary" 
-          size="lg" 
-          @click="handleBack"
-        >
-          <span class="btn-icon">←</span>
-          <span>返回首页</span>
-        </BaseButton>
-      </div>
+      <ReportActions
+        :theme="buttonTheme"
+        :loading="generatingImage"
+        @share="handleShare"
+        @back="handleBack"
+      />
 
       <!-- Loading State -->
       <div v-if="loading" class="loading-overlay">
@@ -199,10 +146,10 @@
         :visible="showShareModal"
         :share-image-url="shareImageUrl"
         :theme="buttonTheme"
-        :can-share-native="canShareNative"
+        :assessment-id="props.assessmentId"
+        :type-name="mergedResult.typeName"
+        :score="mergedResult.score"
         @close="showShareModal = false"
-        @download="downloadShareImage"
-        @share-native="shareNative"
       />
     </div>
   </div>
@@ -212,9 +159,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { assessmentService } from '../services/api.service'
-import { authService } from '../services/api.service'
 import { useAssessmentStore } from '../stores'
-import BaseButton from '../components/base/BaseButton.vue'
 import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
 import ReportTabs from '../components/base/ReportTabs.vue'
@@ -222,9 +167,12 @@ import ReportHeader from '../components/report/ReportHeader.vue'
 import ReportSummary from '../components/report/ReportSummary.vue'
 import ReportSection from '../components/report/ReportSection.vue'
 import ReportAuthSection from '../components/report/ReportAuthSection.vue'
+import ReportActions from '../components/report/ReportActions.vue'
 import ComboReport from '../components/report/ComboReport.vue'
+import ComboPromoSection from '../components/report/ComboPromoSection.vue'
+import ComboGuidanceSection from '../components/report/ComboGuidanceSection.vue'
 import ShareModal from '../components/report/ShareModal.vue'
-import { generateShareImage, downloadImage, shareImage, canShare } from '../utils/share-canvas.js'
+import { generateShareImage } from '../utils/share-canvas.js'
 import { sessionStorageGet, sessionStorageRemove } from '../utils/storage'
 
 const props = defineProps({
@@ -252,13 +200,6 @@ function getVersionIcon(version) {
   return icons[version] || '🧭'
 }
 
-function getVersionLabel(version) {
-  const labels = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-  return labels[version] || '儿童版'
-}
-
-
-
 function getVersionReportLabel(version) {
   const labels = { child: '孩子报告', teen: '青少年报告', parent: '家长报告' }
   return labels[version] || '孩子报告'
@@ -273,13 +214,11 @@ const localResult = ref({})
 const canViewCombo = ref(false)
 const siblingAssessment = ref(null)
 const showComboModal = ref(false)
-const loadingCombo = ref(false)
 const comboData = ref(null)
+const comboReportRef = ref(null)
 
 // Authorization code state
 const isAuthorized = ref(false)
-const authLoading = ref(false)
-const authError = ref('')
 const authSectionRef = ref(null)
 
 // Combo tab state (C-code mode)
@@ -433,8 +372,6 @@ const displayedData = computed(() => {
   return mergedResult.value
 })
 
-const canShareNative = computed(() => canShare())
-
 // Computed: Show combo button if can view combo and there's a sibling assessment
 const showComboButton = computed(() => {
   return canViewCombo.value && siblingAssessment.value !== null
@@ -502,35 +439,6 @@ const showComboGuidance = computed(() => {
   return true
 })
 
-// Computed: Child theme for combo report
-const childTheme = computed(() => {
-  if (currentVersion.value === 'child' || currentVersion.value === 'teen') {
-    return themeClass.value
-  }
-  // In C-code mode, use siblingResult; otherwise use siblingAssessment from store
-  const sibVersion = siblingResult.value?.version || siblingAssessment.value?.version
-  return sibVersion === 'child' ? 'adventure' : 'challenge'
-})
-
-// Computed: Parent theme for combo report
-const parentTheme = computed(() => {
-  if (currentVersion.value === 'parent') {
-    return themeClass.value
-  }
-  return 'professional'
-})
-
-// Computed: Child icon for combo report
-const childIcon = computed(() => {
-  const version = currentVersion.value === 'child' || currentVersion.value === 'teen' 
-    ? currentVersion.value 
-    : (siblingAssessment.value?.version || 'child')
-  return version === 'child' ? '🧭' : '🏆'
-})
-
-// Computed: Parent icon for combo report
-const parentIcon = computed(() => '📊')
-
 // Methods
 const fetchReport = async () => {
   if (!props.assessmentId) return
@@ -587,145 +495,42 @@ const checkSiblingAssessment = async () => {
 // Authorization code handlers
 const toggleAuthSection = () => {
   authSectionRef.value?.toggle()
-  authError.value = ''
 }
 
-const handleAuthSubmit = async (code) => {
-  authLoading.value = true
-  authError.value = ''
-  
-  try {
-    const response = await authService.validateAuthCode(code, props.assessmentId)
-    // Re-fetch report after successful validation
-    await fetchReport()
+const handleAuthSuccess = async (unlockData) => {
+  // Re-fetch report after successful validation
+  await fetchReport()
 
-    // If C-code unlock, redirect to combo mode and add siblingId for combo view
-    const unlockData = response?.data?.data
-    if (unlockData?.version === 'C' && (unlockData?.unlockType === 'single' || unlockData?.unlockType === 'combo')) {
-      const newQuery = { ...route.query, combo: 'true' }
-      // If sibling exists (both complete), include siblingId for combo view
-      if (unlockData?.comboStatus?.siblingAssessmentId) {
-        // First unlock (checking same assessment's sibling)
-        newQuery.siblingId = unlockData.comboStatus.siblingAssessmentId
-        newQuery.siblingVersion = unlockData.comboStatus.siblingVersion === 'child_or_teen' 
-          ? 'child' : unlockData.comboStatus.siblingVersion
-      } else if (unlockData?.comboReport) {
-        // Second unlock (comboReport has childAssessmentId and parentAssessmentId)
-        const currentVersion = localResult.value?.version || route.params.version
-        if (currentVersion === 'parent') {
-          newQuery.siblingId = unlockData.comboReport.childAssessmentId
-          newQuery.siblingVersion = 'child'
-        } else {
-          newQuery.siblingId = unlockData.comboReport.parentAssessmentId
-          newQuery.siblingVersion = 'parent'
-        }
+  // If C-code unlock, redirect to combo mode and add siblingId for combo view
+  if (unlockData?.version === 'C' && (unlockData?.unlockType === 'single' || unlockData?.unlockType === 'combo')) {
+    const newQuery = { ...route.query, combo: 'true' }
+    // If sibling exists (both complete), include siblingId for combo view
+    if (unlockData?.comboStatus?.siblingAssessmentId) {
+      // First unlock (checking same assessment's sibling)
+      newQuery.siblingId = unlockData.comboStatus.siblingAssessmentId
+      newQuery.siblingVersion = unlockData.comboStatus.siblingVersion === 'child_or_teen'
+        ? 'child' : unlockData.comboStatus.siblingVersion
+    } else if (unlockData?.comboReport) {
+      // Second unlock (comboReport has childAssessmentId and parentAssessmentId)
+      const version = localResult.value?.version || route.params.version
+      if (version === 'parent') {
+        newQuery.siblingId = unlockData.comboReport.childAssessmentId
+        newQuery.siblingVersion = 'child'
+      } else {
+        newQuery.siblingId = unlockData.comboReport.parentAssessmentId
+        newQuery.siblingVersion = 'parent'
       }
-      await router.replace({ query: newQuery })
-      await fetchReport()
     }
-  } catch (error) {
-    const errorMsg = error.response?.data?.message || error.message || '验证失败'
-    
-    if (error.response?.status === 404) {
-      authError.value = '授权码不存在'
-    } else if (error.response?.status === 409) {
-      authError.value = '授权码已被使用'
-    } else if (error.response?.status === 410) {
-      authError.value = '授权码已过期'
-    } else {
-      authError.value = errorMsg
-    }
-  } finally {
-    authLoading.value = false
+    await router.replace({ query: newQuery })
+    await fetchReport()
   }
 }
 
-const handleViewCombo = async () => {
-  loadingCombo.value = true
-  // Only show modal in normal flow, not in C-code tab mode (uses inline display)
+const handleViewCombo = () => {
   if (!isComboMode.value) {
     showComboModal.value = true
   }
-  
-  try {
-    // Fetch combo report data from API
-    const comboReportData = await assessmentStore.getComboReport(props.assessmentId)
-    
-    // Map English type codes to Chinese type names
-    const childTypeMap = {
-      'task_driven': '任务驱动型',
-      'interest_driven': '兴趣驱动型',
-      'value_driven': '价值驱动型'
-    }
-    const parentTypeMap = {
-      'supervisor': '监工型',
-      'emotional': '悲情型',
-      'laissez_faire': '放任无力型',
-      'coach': '教练支持型'
-    }
-    
-    // Transform backend response to frontend expected format
-    comboData.value = {
-      childType: childTypeMap[comboReportData.childAssessment?.type] || comboReportData.childAssessment?.type || '',
-      parentType: parentTypeMap[comboReportData.parentAssessment?.type] || comboReportData.parentAssessment?.type || '',
-      analysis: comboReportData.comboReport?.matchDescription || '',
-      suggestions: comboReportData.comboReport?.childAdvice?.tips || [],
-      actionTips: comboReportData.comboReport?.parentAdvice?.tips || []
-    }
-  } catch {
-    // In C-code mode, build comboData from local data (mergedResult + siblingResult)
-    if (isComboMode.value && siblingResult.value) {
-      const currentType = mergedResult.value.typeName || '未知类型'
-      const sibType = siblingResult.value.typeName || '未知类型'
-      const isParentView = currentVersion.value === 'parent'
-      comboData.value = {
-        childType: isParentView ? sibType : currentType,
-        parentType: isParentView ? currentType : sibType,
-        analysis: `您当前查看的是${currentType}与${sibType}的组合分析报告。\n\n建议家长根据孩子的动力类型特点，调整自己的教育方式，建立更好的亲子沟通模式。`,
-        suggestions: [
-          '了解孩子的动力来源，针对性激发学习兴趣',
-          '建立良好的亲子沟通渠道，定期交流想法',
-          '根据孩子的特点调整教育期望，避免过度压力',
-          '创造支持性的家庭环境，让孩子敢于尝试'
-        ],
-        actionTips: [
-          '每天留出15分钟与孩子进行深度交流',
-          '关注孩子的情绪变化，及时给予支持',
-          '与孩子一起制定合理的学习目标',
-          '用鼓励代替批评，建立孩子的自信心'
-        ]
-      }
-    } else {
-      // Normal flow fallback
-      comboData.value = generateFallbackComboData()
-    }
-  } finally {
-    loadingCombo.value = false
-  }
-}
-
-const generateFallbackComboData = () => {
-  const currentType = mergedResult.value.typeName || '未知类型'
-  const siblingType = siblingResult.value?.typeName || siblingAssessment.value?.typeName || '未知类型'
-  const isParentView = currentVersion.value === 'parent'
-  
-  return {
-    childType: isParentView ? siblingType : currentType,
-    parentType: isParentView ? currentType : siblingType,
-    analysis: `您当前查看的是${currentType}与${siblingType}的组合分析报告。\n\n建议家长根据孩子的动力类型特点，调整自己的教育方式，建立更好的亲子沟通模式。`,
-    suggestions: [
-      '了解孩子的动力来源，针对性激发学习兴趣',
-      '建立良好的亲子沟通渠道，定期交流想法',
-      '根据孩子的特点调整教育期望，避免过度压力',
-      '创造支持性的家庭环境，让孩子敢于尝试'
-    ],
-    actionTips: [
-      '每天留出15分钟与孩子进行深度交流',
-      '关注孩子的情绪变化，及时给予支持',
-      '与孩子一起制定合理的学习目标',
-      '用鼓励代替批评，建立孩子的自信心'
-    ]
-  }
+  comboReportRef.value?.loadComboData()
 }
 
 const handleShare = async () => {
@@ -815,28 +620,6 @@ const handleShare = async () => {
   }
 }
 
-const downloadShareImage = () => {
-  if (shareImageUrl.value) {
-    downloadImage(shareImageUrl.value, `assessment-result-${props.assessmentId}.png`)
-  }
-}
-
-const shareNative = async () => {
-  if (shareImageUrl.value) {
-    try {
-      await shareImage(shareImageUrl.value, {
-        title: '我的学习动力测评结果',
-        text: `我是${mergedResult.value.typeName || '探索者'}，得分${mergedResult.value.score || 0}分，快来看看你的类型！`,
-        filename: `assessment-result-${props.assessmentId}.png`
-      })
-    } catch (error) {
-      if (error.name !== 'AbortError') {
-        // Share failed - silently ignore
-      }
-    }
-  }
-}
-
 const handleBack = () => {
   router.push('/')
 }
@@ -852,8 +635,8 @@ const switchTab = async (tab) => {
   if (tab === 'sibling' && !siblingResult.value) {
     await fetchSiblingReport()
   }
-  if (tab === 'combo' && !comboData.value) {
-    await handleViewCombo()
+  if (tab === 'combo' && !comboReportRef.value?.comboData) {
+    await comboReportRef.value?.loadComboData()
   }
 }
 
@@ -938,283 +721,6 @@ $professional-text: var(--theme-professional-text, #1E293B);
   max-width: 480px;
   margin: 0 auto;
   padding-bottom: 40px;
-}
-
-// Actions
-.report-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin-top: 32px;
-
-  :deep(.base-button) {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .btn-icon {
-    margin-right: 4px;
-  }
-}
-
-// Combo Section
-.combo-section {
-  margin: 32px 0;
-  animation: slideUp 0.5s ease;
-}
-
-.combo-card {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 24px;
-  padding: 32px 24px;
-  text-align: center;
-  color: white;
-  box-shadow: 0 8px 30px rgba(102, 126, 234, 0.3);
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: -50%;
-    left: -50%;
-    width: 200%;
-    height: 200%;
-    background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
-    animation: shimmer 3s ease-in-out infinite;
-  }
-
-  &.adventure {
-    background: linear-gradient(135deg, #FF6B35 0%, #FFD93D 100%);
-    box-shadow: 0 8px 30px rgba(255, 107, 53, 0.3);
-  }
-
-  &.challenge {
-    background: linear-gradient(135deg, #3B82F6 0%, #06B6D4 100%);
-    box-shadow: 0 8px 30px rgba(59, 130, 246, 0.3);
-  }
-
-  &.professional {
-    background: linear-gradient(135deg, #1E3A5F 0%, #0D9488 100%);
-    box-shadow: 0 8px 30px rgba(30, 58, 95, 0.3);
-  }
-
-  .combo-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-    position: relative;
-    z-index: 1;
-  }
-
-  .combo-title {
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    position: relative;
-    z-index: 1;
-  }
-
-  .combo-desc {
-    font-size: 14px;
-    line-height: 1.6;
-    opacity: 0.9;
-    margin-bottom: 20px;
-    position: relative;
-    z-index: 1;
-  }
-
-  .base-button {
-    position: relative;
-    z-index: 1;
-    background: white !important;
-    color: #667eea !important;
-    font-weight: 600;
-
-    &:hover {
-      background: #f8fafc !important;
-    }
-  }
-}
-
-@keyframes shimmer {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(180deg); }
-}
-
-// Combo Guidance Card (C-code: incomplete sibling)
-.combo-guidance {
-  margin: 32px 0;
-  padding: 32px 24px;
-  border-radius: 24px;
-  text-align: center;
-  animation: slideUp 0.5s ease;
-  position: relative;
-  overflow: hidden;
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    opacity: 0.06;
-    background: repeating-linear-gradient(
-      45deg,
-      transparent,
-      transparent 10px,
-      currentColor 10px,
-      currentColor 20px
-    );
-    pointer-events: none;
-  }
-
-  &.adventure {
-    background: linear-gradient(135deg, #FFF7ED 0%, #FFEDD5 100%);
-    border: 2px dashed $adventure-primary;
-    color: $adventure-text;
-  }
-
-  &.challenge {
-    background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
-    border: 2px dashed $challenge-primary;
-    color: $challenge-text;
-  }
-
-  &.professional {
-    background: linear-gradient(135deg, #F0FDFA 0%, #CCFBF1 100%);
-    border: 2px dashed $professional-primary;
-    color: $professional-text;
-  }
-
-  .guidance-icon {
-    font-size: 48px;
-    margin-bottom: 16px;
-  }
-
-  .guidance-title {
-    font-size: 20px;
-    font-weight: 700;
-    margin-bottom: 12px;
-    position: relative;
-
-    .adventure & { color: $adventure-primary; }
-    .challenge & { color: $challenge-primary; }
-    .professional & { color: $professional-primary; }
-  }
-
-  .guidance-desc {
-    font-size: 14px;
-    line-height: 1.8;
-    margin-bottom: 20px;
-    opacity: 0.85;
-    position: relative;
-  }
-
-  .guidance-progress {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin-bottom: 24px;
-    position: relative;
-
-    .progress-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      border-radius: 12px;
-      font-size: 15px;
-
-      .progress-icon {
-        font-size: 24px;
-        width: 36px;
-        height: 36px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 10px;
-      }
-
-      .progress-label {
-        font-weight: 600;
-        flex: 1;
-        text-align: left;
-      }
-
-      .progress-status {
-        font-size: 13px;
-        font-weight: 500;
-      }
-
-      &.completed {
-        background: rgba(16, 185, 129, 0.1);
-
-        .progress-icon {
-          background: rgba(16, 185, 129, 0.15);
-        }
-
-        .progress-status {
-          color: #10B981;
-        }
-      }
-
-      &.pending {
-        background: rgba(156, 163, 175, 0.1);
-
-        .progress-icon {
-          background: rgba(156, 163, 175, 0.15);
-        }
-
-        .progress-status {
-          color: #9CA3AF;
-        }
-      }
-    }
-  }
-
-  .base-button {
-    position: relative;
-  }
-
-  // Dual action buttons container for parent version showing both child and teen options
-  .guidance-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    position: relative;
-
-    // On larger mobile screens, show side by side
-    @media (min-width: 380px) {
-      flex-direction: row;
-
-      .base-button {
-        flex: 1;
-        min-width: 0; // Allow flex item to shrink below min-content
-      }
-    }
-
-    // Theme-specific button styling - BaseButton uses theme-* classes
-    .base-button {
-      &.theme-adventure {
-        background: linear-gradient(135deg, #FF8C42 0%, #FF6B35 100%);
-        border-color: #FF8C42;
-        color: white;
-      }
-
-      &.theme-challenge {
-        background: linear-gradient(135deg, #4A90D9 0%, #3B82F6 100%);
-        border-color: #4A90D9;
-        color: white;
-      }
-
-      &.theme-professional {
-        background: linear-gradient(135deg, #2C3E50 0%, #1E3A5F 100%);
-        border-color: #2C3E50;
-        color: white;
-      }
-    }
-  }
 }
 
 // Combo Inline Content (C-code tab display)

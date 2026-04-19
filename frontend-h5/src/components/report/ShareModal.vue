@@ -8,7 +8,7 @@
         <BaseButton
           :theme="theme"
           variant="primary"
-          @click="$emit('download')"
+          @click="downloadShareImage"
         >
           <span class="btn-icon">💾</span>
           <span>下载图片</span>
@@ -17,7 +17,7 @@
           v-if="canShareNative"
           :theme="theme"
           variant="secondary"
-          @click="$emit('shareNative')"
+          @click="shareNative"
         >
           <span class="btn-icon">📤</span>
           <span>分享</span>
@@ -30,8 +30,9 @@
 <script setup>
 import BaseModal from '../base/BaseModal.vue'
 import BaseButton from '../base/BaseButton.vue'
+import { downloadImage, shareImage, canShare } from '../../utils/share-canvas.js'
 
-defineProps({
+const props = defineProps({
   visible: {
     type: Boolean,
     default: false
@@ -44,13 +45,43 @@ defineProps({
     type: String,
     default: ''
   },
-  canShareNative: {
-    type: Boolean,
-    default: false
+  assessmentId: {
+    type: String,
+    default: ''
+  },
+  typeName: {
+    type: String,
+    default: ''
+  },
+  score: {
+    type: Number,
+    default: 0
   }
 })
 
-defineEmits(['close', 'download', 'shareNative'])
+const canShareNative = canShare()
+
+const downloadShareImage = () => {
+  if (props.shareImageUrl) {
+    downloadImage(props.shareImageUrl, `assessment-result-${props.assessmentId}.png`)
+  }
+}
+
+const shareNative = async () => {
+  if (props.shareImageUrl) {
+    try {
+      await shareImage(props.shareImageUrl, {
+        title: '我的学习动力测评结果',
+        text: `我是${props.typeName || '探索者'}，得分${props.score || 0}分，快来看看你的类型！`,
+        filename: `assessment-result-${props.assessmentId}.png`
+      })
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        // Share failed - silently ignore
+      }
+    }
+  }
+}
 </script>
 
 <style lang="scss" scoped>
