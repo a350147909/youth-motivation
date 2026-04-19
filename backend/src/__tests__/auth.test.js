@@ -4,7 +4,12 @@ const { User, Admin } = require('../models');
 
 jest.mock('../utils/helpers', () => ({
   verifyToken: jest.fn(),
-  verifyVisitorToken: jest.fn()
+  verifyVisitorToken: jest.fn(),
+  formatResponse: jest.fn((code, message, data = null) => {
+    const response = { code, message }
+    if (data !== null) response.data = data
+    return response
+  })
 }));
 
 jest.mock('../models', () => ({

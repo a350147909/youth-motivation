@@ -358,8 +358,7 @@ describe('dailyDeviceLimiter', () => {
     expect(res.statusCode).toBe(429);
     expect(res.body).toEqual({
       code: 429,
-      message: '今日测评次数已达上限，请明天再试',
-      error: 'RATE_LIMIT_EXCEEDED'
+      message: '今日测评次数已达上限，请明天再试'
     });
     expect(next).not.toHaveBeenCalled();
   });
@@ -415,8 +414,7 @@ describe('dailyDeviceLimiter', () => {
     expect(res.statusCode).toBe(429);
     expect(res.body).toEqual({
       code: 429,
-      message: '今日测评次数已达上限，请明天再试',
-      error: 'RATE_LIMIT_EXCEEDED'
+      message: '今日测评次数已达上限，请明天再试'
     });
     expect(next).not.toHaveBeenCalled();
   });
@@ -446,8 +444,7 @@ describe('dailyDeviceLimiter', () => {
     expect(res.statusCode).toBe(429);
     expect(res.body).toEqual({
       code: 429,
-      message: '当前会话测评次数已达上限',
-      error: 'RATE_LIMIT_EXCEEDED'
+      message: '当前会话测评次数已达上限'
     });
     expect(next).not.toHaveBeenCalled();
   });

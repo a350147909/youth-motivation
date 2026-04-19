@@ -176,19 +176,14 @@ describe('deviceAuth', () => {
     );
   });
 
-  it('should return 500 on unexpected error', async () => {
+  it('should throw on unexpected error (handled by asyncHandler)', async () => {
     User.findOne.mockRejectedValue(new Error('DB down'));
 
     const req = mockReq({ body: { visitorId: 'abc123' }, query: {}, ip: '1.2.3.4', headers: { 'user-agent': 'test' } });
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
     const res = mockRes();
-    await controller.deviceAuth(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(
-      expect.objectContaining({ code: 500 })
-    );
+    await expect(controller.deviceAuth(req, res)).rejects.toThrow('DB down');
   });
 });
 
@@ -259,14 +254,12 @@ describe('getQuestions', () => {
     );
   });
 
-  it('should return 500 on database error', async () => {
+  it('should throw on database error (handled by asyncHandler)', async () => {
     Question.findAll.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ params: { version: 'child' } });
     const res = mockRes();
-    await controller.getQuestions(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.getQuestions(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -367,7 +360,7 @@ describe('submitAssessment', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  it('should return 500 on database error', async () => {
+  it('should throw on database error (handled by asyncHandler)', async () => {
     calculateChildResult.mockReturnValue({ score: 20, type: 'task_driven', typeName: 'test' });
     Assessment.create.mockRejectedValue(new Error('DB error'));
 
@@ -378,9 +371,7 @@ describe('submitAssessment', () => {
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
     const res = mockRes();
-    await controller.submitAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.submitAssessment(req, res)).rejects.toThrow('DB error');
   });
 
   it('should return empty portrait for unknown type (fallback branch)', async () => {
@@ -477,14 +468,12 @@ describe('getAssessment', () => {
     );
   });
 
-  it('should return 500 on database error', async () => {
+  it('should throw on database error (handled by asyncHandler)', async () => {
     Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
-    await controller.getAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.getAssessment(req, res)).rejects.toThrow('DB error');
   });
 
   it('should map typeResult to correct typeName for child version', async () => {
@@ -962,7 +951,7 @@ describe('validateAuthCode', () => {
     expect(res.status).toHaveBeenCalledWith(404);
   });
 
-  it('should return 500 on unexpected error', async () => {
+  it('should throw on unexpected error (handled by asyncHandler)', async () => {
     AuthCode.findOne.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({
@@ -972,9 +961,7 @@ describe('validateAuthCode', () => {
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
 
     const res = mockRes();
-    await controller.validateAuthCode(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.validateAuthCode(req, res)).rejects.toThrow('DB error');
   });
 
   it('C code on different assessment, original not found → 404', async () => {
@@ -1058,14 +1045,12 @@ describe('getAssessmentHistory', () => {
     );
   });
 
-  it('should return 500 on database error', async () => {
+  it('should throw on database error (handled by asyncHandler)', async () => {
     Assessment.findAll.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
-    await controller.getAssessmentHistory(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.getAssessmentHistory(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1124,14 +1109,12 @@ describe('getSiblingAssessment', () => {
     );
   });
 
-  it('should return 500 on database error', async () => {
+  it('should throw on database error (handled by asyncHandler)', async () => {
     Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
-    await controller.getSiblingAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.getSiblingAssessment(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1236,14 +1219,12 @@ describe('canUnlockCombo', () => {
     );
   });
 
-  it('should return 500 on database error', async () => {
+  it('should throw on database error (handled by asyncHandler)', async () => {
     Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
-    await controller.canUnlockCombo(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.canUnlockCombo(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1398,14 +1379,12 @@ describe('getComboReport', () => {
     expect(res.status).toHaveBeenCalledWith(500);
   });
 
-  it('should return 500 on unexpected error', async () => {
+  it('should throw on unexpected error (handled by asyncHandler)', async () => {
     Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ params: { id: '1' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
-    await controller.getComboReport(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.getComboReport(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1484,14 +1463,12 @@ describe('generateShareImage', () => {
     );
   });
 
-  it('should return 500 on database error', async () => {
+  it('should throw on database error (handled by asyncHandler)', async () => {
     Assessment.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ params: { id: '1' }, query: {} , user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
-    await controller.generateShareImage(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.generateShareImage(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2741,14 +2718,12 @@ describe('getAssessmentByAuthCode', () => {
     expect(responseData.siblingReport.reportContent).toBeUndefined();
   });
 
-  it('should return 500 on database error in getAssessmentByAuthCode', async () => {
+  it('should throw on database error in getAssessmentByAuthCode (handled by asyncHandler)', async () => {
     AuthCode.findOne.mockRejectedValue(new Error('DB error'));
 
     const req = mockReq({ params: { code: 'E12345678' }, user: { id: 1, visitorId: 'v1' }, visitorId: 'v1' });
     const res = mockRes();
-    await controller.getAssessmentByAuthCode(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.getAssessmentByAuthCode(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2762,7 +2737,7 @@ describe('validateAuthCode catch blocks', () => {
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
   });
 
-  it('should return 500 when database error in C-code validation', async () => {
+  it('should throw when database error in C-code validation (handled by asyncHandler)', async () => {
     AuthCode.findOne.mockResolvedValue({ id: 20, code: 'C12345678', version: 'C', status: 'used', assessmentId: 1 });
     Assessment.findOne.mockRejectedValue(new Error('DB error'));
 
@@ -2771,9 +2746,7 @@ describe('validateAuthCode catch blocks', () => {
       user: { id: 1, visitorId: 'v1' }, visitorId: 'v1'
     });
     const res = mockRes();
-    await controller.validateAuthCode(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
+    await expect(controller.validateAuthCode(req, res)).rejects.toThrow('DB error');
   });
 });
 

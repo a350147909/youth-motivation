@@ -2,6 +2,8 @@ const { rateLimit, ipKeyGenerator } = require('express-rate-limit')
 const { RateLimit: RateLimitModel } = require('../models')
 const config = require('../config')
 const logger = require('../utils/logger')
+const { formatResponse } = require('../utils/helpers')
+const { HTTP_STATUS } = require('../constants')
 
 /**
  * 通用接口限流：单IP 60次/分钟
@@ -10,7 +12,7 @@ const logger = require('../utils/logger')
 const generalLimiter = rateLimit({
   windowMs: config.rateLimit.windowMs,
   limit: config.rateLimit.max,
-  message: { code: 429, message: '操作过于频繁，请稍后再试', error: 'RATE_LIMIT_EXCEEDED' },
+  message: formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '操作过于频繁，请稍后再试'),
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
@@ -26,7 +28,7 @@ const generalLimiter = rateLimit({
 const authCodeLimiter = rateLimit({
   windowMs: config.rateLimit.authCode.windowMs,
   limit: config.rateLimit.authCode.max,
-  message: { code: 429, message: '操作过于频繁，请稍后再试', error: 'RATE_LIMIT_EXCEEDED' },
+  message: formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '操作过于频繁，请稍后再试'),
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
@@ -42,7 +44,7 @@ const authCodeLimiter = rateLimit({
 const submitAssessmentLimiter = rateLimit({
   windowMs: config.rateLimit.submitAssessment.windowMs,
   limit: config.rateLimit.submitAssessment.max,
-  message: { code: 429, message: '今日测评次数已达上限，请明天再试', error: 'RATE_LIMIT_EXCEEDED' },
+  message: formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '今日测评次数已达上限，请明天再试'),
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
@@ -58,7 +60,7 @@ const submitAssessmentLimiter = rateLimit({
 const adminLoginLimiter = rateLimit({
   windowMs: config.rateLimit.adminLogin.windowMs,
   limit: config.rateLimit.adminLogin.max,
-  message: { code: 429, message: '登录失败次数过多，请5分钟后再试', error: 'TOO_MANY_LOGIN_ATTEMPTS' },
+  message: formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '登录失败次数过多，请5分钟后再试'),
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
@@ -76,7 +78,7 @@ const adminLoginLimiter = rateLimit({
 const tempIdIpLimiter = rateLimit({
   windowMs: config.rateLimit.tempIdIp.windowMs,
   limit: config.assessment.ipLimit || config.rateLimit.tempIdIp.max,
-  message: { code: 429, message: '今日测评次数已达上限，请明天再试', error: 'RATE_LIMIT_EXCEEDED' },
+  message: formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '今日测评次数已达上限，请明天再试'),
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
@@ -136,7 +138,7 @@ async function checkDailyLimit(keyType, keyValue, limit) {
 function dailyDeviceLimiter(req, res, next) {
   const visitorId = req.visitorId
   if (!visitorId) {
-    return res.status(401).json({ code: 401, message: '未提供认证Token' })
+    return res.status(HTTP_STATUS.UNAUTHORIZED).json(formatResponse(HTTP_STATUS.UNAUTHORIZED, '未提供认证Token'))
   }
 
   // 判断是否是临时ID
@@ -152,18 +154,14 @@ function dailyDeviceLimiter(req, res, next) {
       checkDailyLimit('temp', visitorId, config.assessment.tempIdLimit || 10)
     ]).then(([ipResult, tempResult]) => {
       if (!ipResult.allowed) {
-        return res.status(429).json({
-          code: 429,
-          message: '今日测评次数已达上限，请明天再试',
-          error: 'RATE_LIMIT_EXCEEDED'
-        })
+        return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json(
+          formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '今日测评次数已达上限，请明天再试')
+        )
       }
       if (!tempResult.allowed) {
-        return res.status(429).json({
-          code: 429,
-          message: '当前会话测评次数已达上限',
-          error: 'RATE_LIMIT_EXCEEDED'
-        })
+        return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json(
+          formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '当前会话测评次数已达上限')
+        )
       }
       next()
     }).catch(() => {
@@ -172,11 +170,9 @@ function dailyDeviceLimiter(req, res, next) {
   } else {
     checkDailyLimit(keyType, visitorId, limit).then(result => {
       if (!result.allowed) {
-        return res.status(429).json({
-          code: 429,
-          message: '今日测评次数已达上限，请明天再试',
-          error: 'RATE_LIMIT_EXCEEDED'
-        })
+        return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json(
+          formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '今日测评次数已达上限，请明天再试')
+        )
       }
       next()
     }).catch(() => {

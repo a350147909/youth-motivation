@@ -201,16 +201,13 @@ describe('adminController.login', () => {
     }));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Admin.findOne.mockRejectedValue(new Error('DB connection failed'));
 
     const req = createMockReq({ body: { username: 'admin', password: 'pass' } });
     const res = createMockRes();
 
-    await adminController.login(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.login(req, res)).rejects.toThrow('DB connection failed');
   });
 });
 
@@ -287,16 +284,13 @@ describe('adminController.getOverview', () => {
     expect(callArgs.data.shareConversionRate).toBe(30.0);
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.count.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq();
     const res = createMockRes();
 
-    await adminController.getOverview(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getOverview(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -344,16 +338,13 @@ describe('adminController.getTrends', () => {
     );
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.findAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq();
     const res = createMockRes();
 
-    await adminController.getTrends(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getTrends(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -404,7 +395,7 @@ describe('adminController.generateAuthCodes', () => {
     }));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     generateAuthCode.mockReturnValue('E-TESTCODE123');
     AuthCode.findOne.mockRejectedValue(new Error('DB error'));
 
@@ -413,10 +404,7 @@ describe('adminController.generateAuthCodes', () => {
     });
     const res = createMockRes();
 
-    await adminController.generateAuthCodes(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.generateAuthCodes(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -480,16 +468,13 @@ describe('adminController.getAuthCodes', () => {
     expect(res.json.mock.calls[0][0].code).toBe(0);
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     AuthCode.findAndCountAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq();
     const res = createMockRes();
 
-    await adminController.getAuthCodes(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getAuthCodes(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -553,16 +538,13 @@ describe('adminController.deleteAuthCode', () => {
     expect(mockAuthCode.destroy).not.toHaveBeenCalled();
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     AuthCode.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
-    await adminController.deleteAuthCode(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.deleteAuthCode(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -636,16 +618,13 @@ describe('adminController.getUsers', () => {
     );
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     User.findAndCountAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq();
     const res = createMockRes();
 
-    await adminController.getUsers(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getUsers(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -693,16 +672,13 @@ describe('adminController.getUser', () => {
     expect(res.json).toHaveBeenCalledWith(formatResponse(404, '用户不存在'));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     User.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
-    await adminController.getUser(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getUser(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -761,16 +737,13 @@ describe('adminController.getAssessments', () => {
     );
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.findAndCountAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq();
     const res = createMockRes();
 
-    await adminController.getAssessments(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getAssessments(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -867,16 +840,13 @@ describe('adminController.getAssessment', () => {
     );
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
-    await adminController.getAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getAssessment(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -937,16 +907,13 @@ describe('adminController.getDeletedAssessments', () => {
     );
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.findAndCountAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ admin: { isSuperAdmin: true } });
     const res = createMockRes();
 
-    await adminController.getDeletedAssessments(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getDeletedAssessments(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1018,7 +985,7 @@ describe('adminController.deleteAssessment', () => {
     expect(res.json).toHaveBeenCalledWith(formatResponse(404, '测评记录不存在'));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Admin.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({
@@ -1027,10 +994,7 @@ describe('adminController.deleteAssessment', () => {
     });
     const res = createMockRes();
 
-    await adminController.deleteAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.deleteAssessment(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1320,16 +1284,13 @@ describe('adminController.restoreAssessment', () => {
     expect(mockAssessment.update).not.toHaveBeenCalled();
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
-    await adminController.restoreAssessment(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.restoreAssessment(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1418,16 +1379,13 @@ describe('adminController.exportAssessments', () => {
     expect(res.send).toHaveBeenCalledWith(expect.any(Buffer));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.findAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ query: {}, admin: { adminId: 1 } });
     const res = createMockRes();
 
-    await adminController.exportAssessments(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '导出失败'));
+    await expect(adminController.exportAssessments(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1522,16 +1480,13 @@ describe('adminController.exportAuthCodes', () => {
     );
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     AuthCode.findAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ query: {}, admin: { adminId: 1 } });
     const res = createMockRes();
 
-    await adminController.exportAuthCodes(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '导出失败'));
+    await expect(adminController.exportAuthCodes(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -1680,16 +1635,13 @@ describe('adminController.exportUserData', () => {
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     User.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' }, query: {} });
     const res = createMockRes();
 
-    await adminController.exportUserData(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '导出失败'));
+    await expect(adminController.exportUserData(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2171,16 +2123,13 @@ describe('adminController.getDistribution', () => {
     expect(callArgs.data.scoreDistribution).toEqual({});
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Assessment.findAll.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq();
     const res = createMockRes();
 
-    await adminController.getDistribution(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getDistribution(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2257,16 +2206,13 @@ describe('adminController.getUserAssessments', () => {
     expect(Assessment.findAndCountAll).not.toHaveBeenCalled();
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     User.findByPk.mockRejectedValue(new Error('DB error'));
 
-    const req = createMockReq({ params: { id: 'uuid-1' } });
+    const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
-    await adminController.getUserAssessments(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getUserAssessments(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2491,29 +2437,28 @@ describe('adminController.logout - 审计日志', () => {
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
   });
 
-  test('登出失败 - 返回500', async () => {
+  test('登出失败 - 抛出异常', async () => {
     AuditLog.create.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ ip: '127.0.0.1' });
     const res = createMockRes();
 
-    await adminController.logout(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.logout(req, res)).rejects.toThrow('DB error');
   });
 });
 
-test('服务器内部错误 - 返回500', async () => {
-  Admin.findAll.mockRejectedValue(new Error('DB error'));
+// ============================================================
+// getAdmins
+// ============================================================
+describe('adminController.getAdmins', () => {
+  test('服务器内部错误 - 抛出异常', async () => {
+    Admin.findAll.mockRejectedValue(new Error('DB error'));
 
-  const req = createMockReq({ admin: { adminId: 1 } });
-  const res = createMockRes();
+    const req = createMockReq();
+    const res = createMockRes();
 
-  await adminController.getAdmins(req, res);
-
-  expect(res.status).toHaveBeenCalledWith(500);
-  expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.getAdmins(req, res)).rejects.toThrow('DB error');
+  });
 });
 
 // ============================================================
@@ -2642,7 +2587,7 @@ describe('adminController.createAdmin', () => {
     }));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     const mockSuperAdmin = { id: 1, username: 'superadmin', isSuperAdmin: true };
     Admin.findByPk.mockResolvedValue(mockSuperAdmin);
     Admin.findOne.mockRejectedValue(new Error('DB error'));
@@ -2653,10 +2598,7 @@ describe('adminController.createAdmin', () => {
     });
     const res = createMockRes();
 
-    await adminController.createAdmin(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.createAdmin(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2742,19 +2684,15 @@ describe('adminController.changeOwnPassword', () => {
     }));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Admin.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({
-      admin: { adminId: 1 },
-      body: { oldPassword: 'oldpass', newPassword: 'newpass' }
+      body: { oldPassword: 'admin123', newPassword: 'newPassword123!' }
     });
     const res = createMockRes();
 
-    await adminController.changeOwnPassword(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.changeOwnPassword(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2855,7 +2793,7 @@ describe('adminController.deleteAdmin', () => {
     expect(res.json).toHaveBeenCalledWith(formatResponse(400, '不能删除超级管理员'));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Admin.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({
@@ -2864,10 +2802,7 @@ describe('adminController.deleteAdmin', () => {
     });
     const res = createMockRes();
 
-    await adminController.deleteAdmin(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.deleteAdmin(req, res)).rejects.toThrow('DB error');
   });
 });
 
@@ -2954,7 +2889,7 @@ describe('adminController.changeAdminPassword', () => {
     }));
   });
 
-  test('服务器内部错误 - 返回500', async () => {
+  test('服务器内部错误 - 抛出异常', async () => {
     Admin.findByPk.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({
@@ -2964,10 +2899,7 @@ describe('adminController.changeAdminPassword', () => {
     });
     const res = createMockRes();
 
-    await adminController.changeAdminPassword(req, res);
-
-    expect(res.status).toHaveBeenCalledWith(500);
-    expect(res.json).toHaveBeenCalledWith(formatResponse(500, '服务器内部错误'));
+    await expect(adminController.changeAdminPassword(req, res)).rejects.toThrow('DB error');
   });
 });
 

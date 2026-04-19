@@ -8,6 +8,9 @@ const config = require('./config')
 const logger = require('./utils/logger')
 const { sequelize } = require('./models')
 const { runRetentionCleanup } = require('./services/dataRetention')
+const { formatResponse } = require('./utils/helpers')
+const { HTTP_STATUS, ERROR_MESSAGES } = require('./constants')
+const { errorHandler } = require('./middleware/errorHandler')
 
 const app = express()
 
@@ -38,7 +41,7 @@ app.use(express.urlencoded({ extended: true }))
 const limiter = rateLimit({
   windowMs: config.rateLimit.windowMs,
   limit: config.rateLimit.max,
-  message: { code: 429, message: config.rateLimit.message }
+  message: formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, config.rateLimit.message)
 })
 app.use('/api/', limiter)
 
@@ -53,13 +56,12 @@ app.get('/health', (req, res) => {
 
 // 404处理
 app.use((req, res) => {
-  res.status(404).json({ code: 404, message: '接口不存在' })
+  res.status(HTTP_STATUS.NOT_FOUND).json(
+    formatResponse(HTTP_STATUS.NOT_FOUND, ERROR_MESSAGES.API_NOT_FOUND || '接口不存在')
+  )
 })
 
-// 错误处理
-app.use((err, req, res, _next) => {
-  res.status(500).json({ code: 500, message: '服务器内部错误' })
-})
+app.use(errorHandler)
 
 // 启动服务器
 const PORT = config.port
