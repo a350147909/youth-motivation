@@ -1,4 +1,9 @@
-const { calculateChildResult, calculateTeenResult, calculateParentResult, generateAuthCode, hashPassword, verifyPassword, generateReport, formatResponse, generateTokens, verifyToken } = require('../utils/helpers');
+const { calculateChildResult, calculateTeenResult, calculateParentResult } = require('../services/scoringService')
+const { generateAuthCode } = require('../utils/helpers')
+const { hashPassword, verifyPassword } = require('../utils/crypto')
+const { generateReport } = require('../services/reportService')
+const { formatResponse } = require('../utils/helpers')
+const { generateTokens, verifyToken } = require('../utils/jwt')
 
 describe('计分逻辑测试', () => {
   describe('儿童版计分 (15题)', () => {
@@ -578,9 +583,9 @@ describe('分支覆盖: 无效答案隐含else分支 + JWT config fallback', () 
     jest.doMock('../config', () => ({
       jwt: { secret: 'test-secret-key-for-jwt-testing-minimum-32-chars' }
     }));
-    const helpersWithFallback = require('../utils/helpers');
+    const { generateTokens: generateTokensFallback } = require('../utils/jwt');
     const payload = { adminId: 2, username: 'fallback_test' };
-    const tokens = helpersWithFallback.generateTokens(payload);
+    const tokens = generateTokensFallback(payload);
     expect(tokens.accessToken).toBeDefined();
     expect(tokens.refreshToken).toBeDefined();
     jest.dontMock('../config');

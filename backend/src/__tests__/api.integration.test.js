@@ -32,18 +32,28 @@ jest.mock('../models', () => ({
   }
 }));
 
-jest.mock('../utils/helpers', () => {
-  const original = jest.requireActual('../utils/helpers');
-  return {
-    ...original,
-    signVisitorToken: jest.fn(),
-    verifyVisitorToken: jest.fn(),
-    calculateChildResult: jest.fn(),
-    calculateTeenResult: jest.fn(),
-    calculateParentResult: jest.fn(),
-    generateReport: jest.fn()
-  };
-});
+jest.mock('../utils/helpers', () => ({
+  formatResponse: jest.fn((code, message, data = null) => {
+    const response = { code, message }
+    if (data !== null) response.data = data
+    return response
+  })
+}));
+
+jest.mock('../utils/jwt', () => ({
+  signVisitorToken: jest.fn(visitorId => visitorId),
+  verifyVisitorToken: jest.fn()
+}));
+
+jest.mock('../services/scoringService', () => ({
+  calculateChildResult: jest.fn(),
+  calculateTeenResult: jest.fn(),
+  calculateParentResult: jest.fn()
+}));
+
+jest.mock('../services/reportService', () => ({
+  generateReport: jest.fn()
+}));
 
 jest.mock('../data/reports', () => ({
   getComboReport: jest.fn()
@@ -110,11 +120,10 @@ const { User, AuthCode, Assessment, Question } = require('../models');
 const {
   calculateChildResult,
   calculateTeenResult,
-  calculateParentResult,
-  generateReport,
-  signVisitorToken,
-  verifyVisitorToken
-} = require('../utils/helpers');
+  calculateParentResult
+} = require('../services/scoringService');
+const { generateReport } = require('../services/reportService');
+const { signVisitorToken, verifyVisitorToken } = require('../utils/jwt');
 const { getComboReport } = require('../data/reports');
 
 function createTestApp() {

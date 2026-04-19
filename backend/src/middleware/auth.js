@@ -1,4 +1,5 @@
-const { verifyToken, verifyVisitorToken, formatResponse } = require('../utils/helpers')
+const { verifyToken, verifyVisitorToken } = require('../utils/jwt')
+const { formatResponse } = require('../utils/helpers')
 const { User, Admin } = require('../models')
 const logger = require('../utils/logger')
 const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants')

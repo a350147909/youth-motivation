@@ -1,10 +1,13 @@
 const { validateVisitorToken, validateAdminToken, requireSuperAdmin } = require('../middleware/auth');
-const { verifyToken, verifyVisitorToken } = require('../utils/helpers');
+const { verifyToken, verifyVisitorToken } = require('../utils/jwt');
 const { User, Admin } = require('../models');
 
-jest.mock('../utils/helpers', () => ({
+jest.mock('../utils/jwt', () => ({
   verifyToken: jest.fn(),
-  verifyVisitorToken: jest.fn(),
+  verifyVisitorToken: jest.fn()
+}));
+
+jest.mock('../utils/helpers', () => ({
   formatResponse: jest.fn((code, message, data = null) => {
     const response = { code, message }
     if (data !== null) response.data = data

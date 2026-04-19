@@ -3,10 +3,10 @@ const { col, Op } = require('sequelize')
 const {
   calculateChildResult,
   calculateTeenResult,
-  calculateParentResult,
-  generateReport,
-  signVisitorToken
-} = require('../utils/helpers')
+  calculateParentResult
+} = require('./scoringService')
+const { generateReport } = require('./reportService')
+const { signVisitorToken } = require('../utils/jwt')
 const { versionCodeNames, getTypeName, getPortrait } = require('../data/assessmentMeta')
 const { getComboReport: getComboReportData } = require('../data/reports')
 const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants')

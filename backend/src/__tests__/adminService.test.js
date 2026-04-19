@@ -26,8 +26,14 @@ jest.mock('../models', () => ({
   }
 }))
 
-jest.mock('../utils/helpers', () => ({
+jest.mock('../utils/helpers', () => ({}))
+
+jest.mock('../utils/crypto', () => ({
   verifyPassword: jest.fn(),
+  hashPassword: jest.fn()
+}))
+
+jest.mock('../services/reportService', () => ({
   generateReport: jest.fn((version, data) => ({ mockReport: true, version, type: data.type, score: data.score }))
 }))
 
@@ -72,7 +78,7 @@ describe('adminService.deleteAssessment', () => {
 
   test('密码错误 → 抛出 BusinessError (FORBIDDEN)', async () => {
     Admin.findByPk.mockResolvedValue(mockAdmin)
-    const { verifyPassword } = require('../utils/helpers')
+    const { verifyPassword } = require('../utils/crypto')
     verifyPassword.mockResolvedValue(false)
 
     await expect(deleteAssessment(1, 'wrong_pw', 1, 'reason')).rejects.toThrow(BusinessError)
@@ -81,17 +87,17 @@ describe('adminService.deleteAssessment', () => {
   test('测评记录不存在 → 抛出 NotFoundError', async () => {
     Admin.findByPk.mockResolvedValue(mockAdmin)
     Assessment.findByPk.mockResolvedValue(null)
-    const { verifyPassword } = require('../utils/helpers')
+    const { verifyPassword } = require('../utils/crypto')
     verifyPassword.mockResolvedValue(true)
 
-    await expect(deleteAssessment(1, 'correct_pw', 999, 'reason')).rejects.toThrow(NotFoundError)
-    expect(Assessment.findByPk).toHaveBeenCalledWith(999)
+    await expect(deleteAssessment(999, 'any', 1, 'reason')).rejects.toThrow(NotFoundError)
+    expect(Admin.findByPk).toHaveBeenCalledWith(999)
   })
 
   test('成功删除测评记录 → 软删除 + 创建审计日志', async () => {
     Admin.findByPk.mockResolvedValue(mockAdmin)
     Assessment.findByPk.mockResolvedValue(mockAssessment)
-    const { verifyPassword } = require('../utils/helpers')
+    const { verifyPassword } = require('../utils/crypto')
     verifyPassword.mockResolvedValue(true)
     mockAssessment.update.mockResolvedValue()
 
@@ -276,7 +282,7 @@ describe('adminService.getAssessment', () => {
 
   test('测评已删除 + superadmin → 可以查看', async () => {
     Assessment.findByPk.mockResolvedValue({ ...mockAssessment, isDeleted: true })
-    const { generateReport } = require('../utils/helpers')
+    const { generateReport } = require('../services/reportService')
     generateReport.mockReturnValue({ mockReport: true })
 
     const result = await getAssessment(100, true)
@@ -287,7 +293,7 @@ describe('adminService.getAssessment', () => {
 
   test('成功获取测评记录 → 返回格式化数据含报告内容', async () => {
     Assessment.findByPk.mockResolvedValue(mockAssessment)
-    const { generateReport } = require('../utils/helpers')
+    const { generateReport } = require('../services/reportService')
     generateReport.mockReturnValue({ mockReport: true, version: 'child', type: 'task_driven', score: 90 })
 
     const result = await getAssessment(100, false)

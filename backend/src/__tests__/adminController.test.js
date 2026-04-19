@@ -1,7 +1,9 @@
 const { validationResult } = require('express-validator');
 const { Admin, AuditLog, User, Assessment, AuthCode } = require('../models');
 const { col, Op } = require('sequelize');
-const { generateTokens, verifyPassword, hashPassword, formatResponse, generateAuthCode } = require('../utils/helpers');
+const { formatResponse, generateAuthCode } = require('../utils/helpers');
+const { verifyPassword, hashPassword } = require('../utils/crypto');
+const { generateTokens } = require('../utils/jwt');
 
 // Mock express-validator
 jest.mock('express-validator', () => ({
@@ -48,11 +50,7 @@ jest.mock('../models', () => ({
   }
 }));
 
-// Mock helpers
 jest.mock('../utils/helpers', () => ({
-  generateTokens: jest.fn(),
-  verifyPassword: jest.fn(),
-  hashPassword: jest.fn(),
   formatResponse: jest.fn((code, message, data) => {
     const r = { code, message };
     if (data !== null && data !== undefined) r.data = data;
@@ -62,6 +60,15 @@ jest.mock('../utils/helpers', () => ({
   generateReport: jest.fn()
 }));
 
+jest.mock('../utils/crypto', () => ({
+  verifyPassword: jest.fn(),
+  hashPassword: jest.fn()
+}));
+
+jest.mock('../utils/jwt', () => ({
+  generateTokens: jest.fn()
+}));
+
 // Mock exportService
 jest.mock('../services/exportService', () => ({
   exportAssessments: jest.fn(),
@@ -69,19 +76,31 @@ jest.mock('../services/exportService', () => ({
   exportUserData: jest.fn()
 }));
 
-// Mock adminService at module level — replaces beforeAll/afterAll mutation pattern.
-// Real adminService (from requireActual) uses the mocked models/helpers above.
-// Only the 8 refactored methods are overridden with jest.fn(); all other methods
-// retain their real implementations, enabling full controller+service integration testing.
-jest.mock('../services/adminService', () => {
-  const actual = jest.requireActual('../services/adminService');
+jest.mock('../services/statsService', () => jest.requireActual('../services/statsService'));
+
+jest.mock('../services/authCodeService', () => {
+  const actual = jest.requireActual('../services/authCodeService');
+  return {
+    ...actual,
+    deleteAuthCode: jest.fn()
+  };
+});
+
+jest.mock('../services/assessmentManagementService', () => {
+  const actual = jest.requireActual('../services/assessmentManagementService');
   return {
     ...actual,
     deleteAssessment: jest.fn(),
     restoreAssessment: jest.fn(),
-    deleteAuthCode: jest.fn(),
     getUser: jest.fn(),
     getAssessment: jest.fn()
+  };
+});
+
+jest.mock('../services/adminService', () => {
+  const actual = jest.requireActual('../services/adminService');
+  return {
+    ...actual
   };
 });
 
@@ -89,7 +108,8 @@ jest.mock('../services/adminService', () => {
 const adminController = require('../controllers/adminController');
 
 // Import services for test assertions and method replacement
-const adminService = require('../services/adminService');
+const authCodeService = require('../services/authCodeService');
+const assessmentManagementService = require('../services/assessmentManagementService');
 const exportService = require('../services/exportService');
 const { NotFoundError, BusinessError } = require('../middleware/errorHandler');
 
@@ -515,19 +535,19 @@ describe('adminController.deleteAuthCode', () => {
   });
 
   test('成功删除未使用的授权码', async () => {
-    adminService.deleteAuthCode.mockResolvedValue(undefined);
+    authCodeService.deleteAuthCode.mockResolvedValue(undefined);
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
     await adminController.deleteAuthCode(req, res);
 
-    expect(adminService.deleteAuthCode).toHaveBeenCalledWith('1', 1);
+    expect(authCodeService.deleteAuthCode).toHaveBeenCalledWith('1', 1);
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
   });
 
   test('授权码不存在 - 返回404', async () => {
-    adminService.deleteAuthCode.mockRejectedValue(new NotFoundError('授权码不存在'));
+    authCodeService.deleteAuthCode.mockRejectedValue(new NotFoundError('授权码不存在'));
 
     const req = createMockReq({ params: { id: '999' } });
     const res = createMockRes();
@@ -539,7 +559,7 @@ describe('adminController.deleteAuthCode', () => {
   });
 
   test('已使用的授权码无法删除 - 返回400', async () => {
-    adminService.deleteAuthCode.mockRejectedValue(new BusinessError('已使用的授权码无法删除'));
+    authCodeService.deleteAuthCode.mockRejectedValue(new BusinessError('已使用的授权码无法删除'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -551,7 +571,7 @@ describe('adminController.deleteAuthCode', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    adminService.deleteAuthCode.mockRejectedValue(new Error('DB error'));
+    authCodeService.deleteAuthCode.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -659,14 +679,14 @@ describe('adminController.getUser', () => {
       createdAt: expect.any(Date),
       lastActiveAt: expect.any(Date)
     };
-    adminService.getUser.mockResolvedValue(mockUserData);
+    assessmentManagementService.getUser.mockResolvedValue(mockUserData);
 
     const req = createMockReq({ params: { id: 'uuid-1' } });
     const res = createMockRes();
 
     await adminController.getUser(req, res);
 
-    expect(adminService.getUser).toHaveBeenCalledWith('uuid-1');
+    expect(assessmentManagementService.getUser).toHaveBeenCalledWith('uuid-1');
     expect(res.json).toHaveBeenCalled();
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
@@ -675,7 +695,7 @@ describe('adminController.getUser', () => {
   });
 
   test('用户不存在 - 返回404', async () => {
-    adminService.getUser.mockRejectedValue(new NotFoundError('用户不存在'));
+    assessmentManagementService.getUser.mockRejectedValue(new NotFoundError('用户不存在'));
 
     const req = createMockReq({ params: { id: 'nonexistent' } });
     const res = createMockRes();
@@ -687,7 +707,7 @@ describe('adminController.getUser', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    adminService.getUser.mockRejectedValue(new Error('DB error'));
+    assessmentManagementService.getUser.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -785,14 +805,14 @@ describe('adminController.getAssessment', () => {
       isDeleted: false,
       createdAt: new Date()
     };
-    adminService.getAssessment.mockResolvedValue(mockData);
+    assessmentManagementService.getAssessment.mockResolvedValue(mockData);
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
     await adminController.getAssessment(req, res);
 
-    expect(adminService.getAssessment).toHaveBeenCalledWith('1', undefined);
+    expect(assessmentManagementService.getAssessment).toHaveBeenCalledWith('1', undefined);
     expect(res.json).toHaveBeenCalled();
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
@@ -803,7 +823,7 @@ describe('adminController.getAssessment', () => {
   });
 
   test('测评记录不存在 - 返回404', async () => {
-    adminService.getAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
+    assessmentManagementService.getAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
 
     const req = createMockReq({ params: { id: '999' } });
     const res = createMockRes();
@@ -815,7 +835,7 @@ describe('adminController.getAssessment', () => {
   });
 
   test('已删除的测评记录 - 普通管理员返回404', async () => {
-    adminService.getAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
+    assessmentManagementService.getAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -842,14 +862,14 @@ describe('adminController.getAssessment', () => {
       isDeleted: 1,
       createdAt: '2024-01-15T10:30:00.000Z'
     };
-    adminService.getAssessment.mockResolvedValue(mockData);
+    assessmentManagementService.getAssessment.mockResolvedValue(mockData);
 
     const req = createMockReq({ params: { id: '1' }, admin: { adminId: 1, isSuperAdmin: true } });
     const res = createMockRes();
 
     await adminController.getAssessment(req, res);
 
-    expect(adminService.getAssessment).toHaveBeenCalledWith('1', true);
+    expect(assessmentManagementService.getAssessment).toHaveBeenCalledWith('1', true);
     expect(res.status).not.toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -863,7 +883,7 @@ describe('adminController.getAssessment', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    adminService.getAssessment.mockRejectedValue(new Error('DB error'));
+    assessmentManagementService.getAssessment.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -948,7 +968,7 @@ describe('adminController.deleteAssessment', () => {
   });
 
   test('成功逻辑删除测评记录', async () => {
-    adminService.deleteAssessment.mockResolvedValue(undefined);
+    assessmentManagementService.deleteAssessment.mockResolvedValue(undefined);
 
     const req = createMockReq({
       params: { id: '1' },
@@ -958,12 +978,12 @@ describe('adminController.deleteAssessment', () => {
 
     await adminController.deleteAssessment(req, res);
 
-    expect(adminService.deleteAssessment).toHaveBeenCalledWith(1, 'admin123', '1', 'test cleanup');
+    expect(assessmentManagementService.deleteAssessment).toHaveBeenCalledWith(1, 'admin123', '1', 'test cleanup');
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
   });
 
   test('密码验证失败 - 返回403', async () => {
-    adminService.deleteAssessment.mockRejectedValue(new BusinessError('密码验证失败', 403));
+    assessmentManagementService.deleteAssessment.mockRejectedValue(new BusinessError('密码验证失败', 403));
 
     const req = createMockReq({
       params: { id: '1' },
@@ -978,7 +998,7 @@ describe('adminController.deleteAssessment', () => {
   });
 
   test('测评记录不存在 - 返回404', async () => {
-    adminService.deleteAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
+    assessmentManagementService.deleteAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
 
     const req = createMockReq({
       params: { id: '999' },
@@ -993,7 +1013,7 @@ describe('adminController.deleteAssessment', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    adminService.deleteAssessment.mockRejectedValue(new Error('DB error'));
+    assessmentManagementService.deleteAssessment.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({
       params: { id: '1' },
@@ -1023,14 +1043,14 @@ describe('adminController.restoreAssessment', () => {
       isDeleted: false,
       createdAt: new Date()
     };
-    adminService.restoreAssessment.mockResolvedValue(mockData);
+    assessmentManagementService.restoreAssessment.mockResolvedValue(mockData);
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
     await adminController.restoreAssessment(req, res);
 
-    expect(adminService.restoreAssessment).toHaveBeenCalledWith('1', 1);
+    expect(assessmentManagementService.restoreAssessment).toHaveBeenCalledWith('1', 1);
     expect(res.json).toHaveBeenCalled();
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
@@ -1261,7 +1281,7 @@ describe('adminController.restoreAssessment', () => {
   });
 
   test('测评记录不存在 - 返回404', async () => {
-    adminService.restoreAssessment.mockRejectedValue(new NotFoundError('记录不存在或未被删除'));
+    assessmentManagementService.restoreAssessment.mockRejectedValue(new NotFoundError('记录不存在或未被删除'));
 
     const req = createMockReq({ params: { id: '999' } });
     const res = createMockRes();
@@ -1273,7 +1293,7 @@ describe('adminController.restoreAssessment', () => {
   });
 
   test('测评记录未被删除 - 返回404', async () => {
-    adminService.restoreAssessment.mockRejectedValue(new NotFoundError('记录不存在或未被删除'));
+    assessmentManagementService.restoreAssessment.mockRejectedValue(new NotFoundError('记录不存在或未被删除'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -1285,7 +1305,7 @@ describe('adminController.restoreAssessment', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    adminService.restoreAssessment.mockRejectedValue(new Error('DB error'));
+    assessmentManagementService.restoreAssessment.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -1614,7 +1634,7 @@ describe('adminController - branch coverage', () => {
   });
 
   test('getAssessment: assessment with invalid typeResult triggers || fallback', async () => {
-    adminService.getAssessment.mockResolvedValue({
+    assessmentManagementService.getAssessment.mockResolvedValue({
       id: 1, userId: 1, visitorId: 'v1',
       version: 'teen', versionName: '青少年版', score: 20,
       typeResult: 'invalid_type', typeName: 'invalid_type',
