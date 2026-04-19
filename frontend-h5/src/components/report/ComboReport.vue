@@ -216,9 +216,9 @@ defineExpose({ comboData, loading, loadComboData })
 </script>
 
 <style lang="scss" scoped>
-$adventure-primary: var(--theme-adventure-primary, #FF6B35);
-$challenge-primary: var(--theme-challenge-primary, #3B82F6);
-$professional-primary: var(--theme-professional-primary, #1E3A5F);
+$adventure-primary: #FF6B35;
+$challenge-primary: #3B82F6;
+$professional-primary: #1E3A5F;
 
 .combo-report-content {
   padding: 8px;

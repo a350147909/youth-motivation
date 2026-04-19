@@ -88,9 +88,9 @@ defineExpose({ expand, toggle })
 </script>
 
 <style lang="scss" scoped>
-$adventure-primary: var(--theme-adventure-primary, #FF6B35);
-$challenge-primary: var(--theme-challenge-primary, #3B82F6);
-$professional-primary: var(--theme-professional-primary, #1E3A5F);
+$adventure-primary: #FF6B35;
+$challenge-primary: #3B82F6;
+$professional-primary: #1E3A5F;
 
 .auth-section {
   margin: 24px 0;
@@ -146,7 +146,7 @@ $professional-primary: var(--theme-professional-primary, #1E3A5F);
   }
 
   &.challenge {
-    background: linear-gradient(135deg, $challenge-primary 0%, var(--theme-challenge-secondary, #06B6D4) 100%);
+    background: linear-gradient(135deg, $challenge-primary 0%, #06B6D4 100%);
     box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
     &:hover { box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4); }
   }

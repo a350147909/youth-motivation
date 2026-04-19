@@ -70,12 +70,12 @@ function getVersionLabel(version) {
 </script>
 
 <style lang="scss" scoped>
-$adventure-primary: var(--theme-adventure-primary, #FF6B35);
-$challenge-primary: var(--theme-challenge-primary, #3B82F6);
-$professional-primary: var(--theme-professional-primary, #1E3A5F);
-$adventure-text: var(--theme-adventure-text, #5D4E37);
-$challenge-text: var(--theme-challenge-text, #F8FAFC);
-$professional-text: var(--theme-professional-text, #1E293B);
+$adventure-primary: #FF6B35;
+$challenge-primary: #3B82F6;
+$professional-primary: #1E3A5F;
+$adventure-text: #5D4E37;
+$challenge-text: #F8FAFC;
+$professional-text: #1E293B;
 
 .combo-guidance {
   margin: 32px 0;

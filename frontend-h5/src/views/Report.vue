@@ -683,20 +683,20 @@ watch(() => props.assessmentId, (newId) => {
 
 <style lang="scss" scoped>
 // Theme tokens
-$adventure-primary: var(--theme-adventure-primary, #FF6B35);
-$adventure-secondary: var(--theme-adventure-secondary, #FFD93D);
-$adventure-bg: var(--theme-adventure-bg, #FFF9F0);
-$adventure-text: var(--theme-adventure-text, #5D4E37);
+$adventure-primary: #FF6B35;
+$adventure-secondary: #FFD93D;
+$adventure-bg: #FFF9F0;
+$adventure-text: #5D4E37;
 
-$challenge-primary: var(--theme-challenge-primary, #3B82F6);
-$challenge-secondary: var(--theme-challenge-secondary, #06B6D4);
-$challenge-bg: var(--theme-challenge-bg, #1E293B);
-$challenge-text: var(--theme-challenge-text, #F8FAFC);
+$challenge-primary: #3B82F6;
+$challenge-secondary: #06B6D4;
+$challenge-bg: #1E293B;
+$challenge-text: #F8FAFC;
 
-$professional-primary: var(--theme-professional-primary, #1E3A5F);
-$professional-secondary: var(--theme-professional-secondary, #0D9488);
-$professional-bg: var(--theme-professional-bg, #F3F4F6);
-$professional-text: var(--theme-professional-text, #1E293B);
+$professional-primary: #1E3A5F;
+$professional-secondary: #0D9488;
+$professional-bg: #F3F4F6;
+$professional-text: #1E293B;
 
 // Page container
 .report-page {

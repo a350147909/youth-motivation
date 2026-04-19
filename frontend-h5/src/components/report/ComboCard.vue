@@ -23,9 +23,9 @@ defineProps({
 </script>
 
 <style lang="scss" scoped>
-$adventure-primary: var(--theme-adventure-primary, #FF6B35);
-$challenge-primary: var(--theme-challenge-primary, #3B82F6);
-$professional-primary: var(--theme-professional-primary, #1E3A5F);
+$adventure-primary: #FF6B35;
+$challenge-primary: #3B82F6;
+$professional-primary: #1E3A5F;
 
 .type-item {
   display: flex;
@@ -51,7 +51,7 @@ $professional-primary: var(--theme-professional-primary, #1E3A5F);
   }
 
   &.challenge {
-    background: linear-gradient(135deg, $challenge-primary 0%, var(--theme-challenge-secondary, #06B6D4) 100%);
+    background: linear-gradient(135deg, $challenge-primary 0%, #06B6D4 100%);
     color: white;
   }
 
