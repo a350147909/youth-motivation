@@ -530,7 +530,6 @@ const handleViewCombo = () => {
   if (!isComboMode.value) {
     showComboModal.value = true
   }
-  comboReportRef.value?.loadComboData()
 }
 
 const handleShare = async () => {
@@ -634,9 +633,6 @@ const switchTab = async (tab) => {
   activeTab.value = tab
   if (tab === 'sibling' && !siblingResult.value) {
     await fetchSiblingReport()
-  }
-  if (tab === 'combo' && !comboReportRef.value?.comboData) {
-    await comboReportRef.value?.loadComboData()
   }
 }
 

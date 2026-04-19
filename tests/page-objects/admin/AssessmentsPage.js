@@ -85,7 +85,7 @@ class AssessmentsPage {
     if (rows.length > index) {
       await rows[index].locator('button:has-text("删除")').click()
       await this.page.waitForSelector('.el-dialog', { timeout: 10000 })
-      await this.page.fill('.el-dialog input[placeholder="请输入密码确认删除"]', adminPassword)
+      await this.page.fill('.el-dialog input[placeholder="请输入密码确认操作"]', adminPassword)
       await this.page.click('.el-dialog button:has-text("确认删除")')
       await this.page.waitForSelector('.el-message--success', { timeout: 10000 })
     }

@@ -69,7 +69,7 @@ async function cleanupTestAssessments(page, visitorId = null) {
     if (await deleteBtn.isVisible()) {
       await deleteBtn.click({ force: true })
       await page.waitForSelector('.el-dialog', { timeout: 5000 })
-      await page.fill('input[placeholder="请输入密码确认删除"]', 'admin123')
+      await page.fill('input[placeholder="请输入密码确认操作"]', 'admin123')
       await page.click('.el-dialog button:has-text("确认删除")', { force: true })
       await page.waitForTimeout(1500)
     } else {

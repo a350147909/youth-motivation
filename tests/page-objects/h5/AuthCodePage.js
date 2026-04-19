@@ -14,20 +14,20 @@ class AuthCodePage {
   }
 
   async enterCode(code) {
-    await this.page.fill('.auth-form input', code)
+    await this.page.fill('.auth-code-input-form input', code)
   }
 
   async enterAuthCode(code) {
-    await this.page.fill('.auth-form input', code)
+    await this.page.fill('.auth-code-input-form input', code)
   }
 
   async submitCode() {
-    await this.page.click('.auth-form button[type="submit"]')
+    await this.page.click('.auth-code-input-form button[type="submit"]')
     await this.page.waitForTimeout(2000)
   }
 
   async submit() {
-    await this.page.click('.auth-form button[type="submit"]')
+    await this.page.click('.auth-code-input-form button[type="submit"]')
     await this.page.waitForTimeout(2000)
   }
 }

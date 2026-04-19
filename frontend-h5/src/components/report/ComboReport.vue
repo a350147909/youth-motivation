@@ -56,7 +56,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useAssessmentStore } from '../../stores'
 import ComboCard from './ComboCard.vue'
 import LoadingSpinner from '../base/LoadingSpinner.vue'
@@ -98,7 +98,7 @@ const emit = defineEmits(['update:comboData'])
 const assessmentStore = useAssessmentStore()
 
 const comboData = ref(null)
-const loading = ref(false)
+const loading = ref(true)
 
 const childTheme = computed(() => {
   if (props.currentVersion === 'child' || props.currentVersion === 'teen') {
@@ -213,6 +213,11 @@ const loadComboData = async () => {
 }
 
 defineExpose({ comboData, loading, loadComboData })
+
+// Auto-load combo data on mount to prevent null reference errors
+onMounted(() => {
+  loadComboData()
+})
 </script>
 
 <style lang="scss" scoped>

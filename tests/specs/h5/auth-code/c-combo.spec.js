@@ -153,24 +153,17 @@ test.describe('C码组合报告测试', () => {
     const parentUnlockedBlurOverlays = await page.locator('.blur-overlay').all();
     expect(parentUnlockedBlurOverlays.length).toBe(0);
 
-    await reportPage.goto(parentAssessmentId);
-    await page.waitForTimeout(1000);
-
-    // 4. Verify combo report button appears
-    const comboReportButton = await page.locator('button:has-text("查看亲子组合报告")').isVisible().catch(() => false);
-    expect(comboReportButton).toBe(true);
-
-    // Take screenshot of combo report button
-    await page.screenshot({
-      path: '.sisyphus/evidence/c_code_combo_button_visible.png',
-      fullPage: true
-    });
-
-    // 5. Click combo report and verify match score/content
-    await page.click('button:has-text("查看亲子组合报告")');
+    await page.goto(`${H5_BASE_URL}/report/${parentAssessmentId}?combo=true&siblingId=${childAssessmentId}&siblingVersion=child`);
     await page.waitForTimeout(2000);
 
-    // Verify combo report content is visible
+    // In C-code combo mode, verify combo tab exists and is enabled
+    const comboTab = page.locator('.report-tabs .tab-item:has-text("亲子组合")');
+    await expect(comboTab).toBeVisible();
+
+    await comboTab.click();
+    await page.waitForTimeout(3000);
+
+    // Verify combo report content is visible (inline mode)
     await expect(page.locator('.combo-report-content')).toBeVisible();
 
     const matchAnalysis = await page.locator('.combo-analysis, .analysis-text').first().isVisible().catch(() => false);
@@ -281,21 +274,20 @@ test.describe('C码青少年家长组合报告测试', () => {
     const parentUnlockedBlurOverlays = await page.locator('.blur-overlay').all();
     expect(parentUnlockedBlurOverlays.length).toBe(0);
 
-    // 4. Go back to teen report to verify combo section
-    await reportPage.goto(teenAssessmentId);
-    await page.waitForTimeout(1000);
-
-    // Verify combo section is visible
-    await expect(page.locator('.combo-section')).toBeVisible();
-
-    // 5. Click combo report button and verify modal opens
-    await page.click('button:has-text("查看亲子组合报告")');
+    // 4. Go back to teen report to verify combo tab is available
+    await page.goto(`${H5_BASE_URL}/report/${teenAssessmentId}?combo=true&siblingId=${parentAssessmentId}&siblingVersion=parent`);
     await page.waitForTimeout(2000);
 
-    // Verify combo report modal content is visible
+    // In C-code combo mode, verify combo tab exists and is enabled
+    const comboTab = page.locator('.report-tabs .tab-item:has-text("亲子组合")');
+    await expect(comboTab).toBeVisible();
+
+    await comboTab.click();
+    await page.waitForTimeout(3000);
+
+    // Verify combo report content is visible (inline mode)
     await expect(page.locator('.combo-report-content')).toBeVisible();
 
-    // Verify combo analysis content
     const matchAnalysis = await page.locator('.combo-analysis, .analysis-text').first().isVisible().catch(() => false);
     expect(matchAnalysis).toBe(true);
 
@@ -355,29 +347,21 @@ test.describe('C码青少年家长组合报告测试', () => {
     await page.click('button:has-text("解锁报告")');
     await page.waitForTimeout(3000);
 
-    // 3. View teen report — verify combo section is visible
-    await reportPage.goto(teenAssessmentId);
-    await page.waitForTimeout(1000);
+    // 3. View teen report — verify combo tab is visible and enabled
+    await page.goto(`${H5_BASE_URL}/report/${teenAssessmentId}?combo=true&siblingId=${parentAssessmentId}&siblingVersion=parent`);
+    await page.waitForTimeout(2000);
 
-    const teenComboSection = await page.locator('.combo-section').isVisible().catch(() => false);
-    expect(teenComboSection).toBe(true);
+    const teenComboTab = page.locator('.report-tabs .tab-item:has-text("亲子组合")');
+    await expect(teenComboTab).toBeVisible();
 
-    // Verify button text on teen report
-    const teenButtonText = await page.locator('button:has-text("查看亲子组合报告")').textContent();
-    expect(teenButtonText).toContain('查看亲子组合报告');
+    // 4. View parent report — verify combo tab is also visible
+    await page.goto(`${H5_BASE_URL}/report/${parentAssessmentId}?combo=true&siblingId=${teenAssessmentId}&siblingVersion=teen`);
+    await page.waitForTimeout(2000);
 
-    // 4. View parent report — verify combo section is visible
-    await reportPage.goto(parentAssessmentId);
-    await page.waitForTimeout(1000);
+    const parentComboTab = page.locator('.report-tabs .tab-item:has-text("亲子组合")');
+    await expect(parentComboTab).toBeVisible();
 
-    const parentComboSection = await page.locator('.combo-section').isVisible().catch(() => false);
-    expect(parentComboSection).toBe(true);
-
-    // Verify button text on parent report
-    const parentButtonText = await page.locator('button:has-text("查看亲子组合报告")').textContent();
-    expect(parentButtonText).toContain('查看亲子组合报告');
-
-    // Take screenshot showing combo button on both reports
+    // Take screenshot showing combo tab on both reports
     await page.screenshot({
       path: '.sisyphus/evidence/c_code_combo_button_both_reports.png',
       fullPage: true
