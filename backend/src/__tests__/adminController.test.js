@@ -62,8 +62,36 @@ jest.mock('../utils/helpers', () => ({
   generateReport: jest.fn()
 }));
 
+// Mock exportService
+jest.mock('../services/exportService', () => ({
+  exportAssessments: jest.fn(),
+  exportAuthCodes: jest.fn(),
+  exportUserData: jest.fn()
+}));
+
+// Mock adminService at module level — replaces beforeAll/afterAll mutation pattern.
+// Real adminService (from requireActual) uses the mocked models/helpers above.
+// Only the 8 refactored methods are overridden with jest.fn(); all other methods
+// retain their real implementations, enabling full controller+service integration testing.
+jest.mock('../services/adminService', () => {
+  const actual = jest.requireActual('../services/adminService');
+  return {
+    ...actual,
+    deleteAssessment: jest.fn(),
+    restoreAssessment: jest.fn(),
+    deleteAuthCode: jest.fn(),
+    getUser: jest.fn(),
+    getAssessment: jest.fn()
+  };
+});
+
 // Import controller AFTER mocks
 const adminController = require('../controllers/adminController');
+
+// Import services for test assertions and method replacement
+const adminService = require('../services/adminService');
+const exportService = require('../services/exportService');
+const { NotFoundError, BusinessError } = require('../middleware/errorHandler');
 
 // Helper to create mock req/res/next
 function createMockReq(overrides = {}) {
@@ -482,33 +510,24 @@ describe('adminController.getAuthCodes', () => {
 // deleteAuthCode
 // ============================================================
 describe('adminController.deleteAuthCode', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test('成功删除未使用的授权码', async () => {
-    const mockAuthCode = {
-      id: 1,
-      code: 'E-ABC123',
-      status: 'unused',
-      destroy: jest.fn()
-    };
-    AuthCode.findByPk.mockResolvedValue(mockAuthCode);
-    AuditLog.create.mockResolvedValue({});
+    adminService.deleteAuthCode.mockResolvedValue(undefined);
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
     await adminController.deleteAuthCode(req, res);
 
-    expect(mockAuthCode.destroy).toHaveBeenCalled();
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'DELETE_AUTH_CODE',
-      targetType: 'auth_code',
-      targetId: '1'
-    });
+    expect(adminService.deleteAuthCode).toHaveBeenCalledWith('1', 1);
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
   });
 
   test('授权码不存在 - 返回404', async () => {
-    AuthCode.findByPk.mockResolvedValue(null);
+    adminService.deleteAuthCode.mockRejectedValue(new NotFoundError('授权码不存在'));
 
     const req = createMockReq({ params: { id: '999' } });
     const res = createMockRes();
@@ -520,13 +539,7 @@ describe('adminController.deleteAuthCode', () => {
   });
 
   test('已使用的授权码无法删除 - 返回400', async () => {
-    const mockAuthCode = {
-      id: 1,
-      code: 'E-ABC123',
-      status: 'used',
-      destroy: jest.fn()
-    };
-    AuthCode.findByPk.mockResolvedValue(mockAuthCode);
+    adminService.deleteAuthCode.mockRejectedValue(new BusinessError('已使用的授权码无法删除'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -535,11 +548,10 @@ describe('adminController.deleteAuthCode', () => {
 
     expect(res.status).toHaveBeenCalledWith(400);
     expect(res.json).toHaveBeenCalledWith(formatResponse(400, '已使用的授权码无法删除'));
-    expect(mockAuthCode.destroy).not.toHaveBeenCalled();
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    AuthCode.findByPk.mockRejectedValue(new Error('DB error'));
+    adminService.deleteAuthCode.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -632,27 +644,29 @@ describe('adminController.getUsers', () => {
 // getUser
 // ============================================================
 describe('adminController.getUser', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test('成功获取单个用户详情', async () => {
-    const mockUser = {
+    const mockUserData = {
       id: 'uuid-1',
       visitorId: 'visitor-1',
       ip: '127.0.0.1',
       source: 'direct',
-      createdAt: new Date(),
-      lastActiveAt: new Date()
+      assessmentCount: 1,
+      assessments: [{ id: 1, version: 'child', score: 30, typeResult: 'task_driven', createdAt: expect.any(Date) }],
+      createdAt: expect.any(Date),
+      lastActiveAt: expect.any(Date)
     };
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessments = [
-      { id: 1, version: 'child', score: 30, typeResult: 'task_driven', createdAt: new Date() }
-    ];
-    Assessment.findAll.mockResolvedValue(mockAssessments);
+    adminService.getUser.mockResolvedValue(mockUserData);
 
     const req = createMockReq({ params: { id: 'uuid-1' } });
     const res = createMockRes();
 
     await adminController.getUser(req, res);
 
+    expect(adminService.getUser).toHaveBeenCalledWith('uuid-1');
     expect(res.json).toHaveBeenCalled();
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
@@ -661,7 +675,7 @@ describe('adminController.getUser', () => {
   });
 
   test('用户不存在 - 返回404', async () => {
-    User.findByPk.mockResolvedValue(null);
+    adminService.getUser.mockRejectedValue(new NotFoundError('用户不存在'));
 
     const req = createMockReq({ params: { id: 'nonexistent' } });
     const res = createMockRes();
@@ -673,7 +687,7 @@ describe('adminController.getUser', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    User.findByPk.mockRejectedValue(new Error('DB error'));
+    adminService.getUser.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -751,27 +765,34 @@ describe('adminController.getAssessments', () => {
 // getAssessment
 // ============================================================
 describe('adminController.getAssessment', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test('成功获取单个测评记录', async () => {
-    const mockAssessment = {
+    const mockData = {
       id: 1,
       userId: 'uuid-1',
+      visitorId: 'visitor-1',
       version: 'child',
+      versionName: '儿童版',
       score: 30,
       typeResult: 'task_driven',
+      typeName: '任务驱动型探险家',
       answers: { 1: 'A', 2: 'B' },
       reportContent: 'report content',
+      authCode: 'E-ABC123',
       isDeleted: false,
-      createdAt: new Date(),
-      user: { visitorId: 'visitor-1' },
-      authCode: { code: 'E-ABC123' }
+      createdAt: new Date()
     };
-    Assessment.findByPk.mockResolvedValue(mockAssessment);
+    adminService.getAssessment.mockResolvedValue(mockData);
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
     await adminController.getAssessment(req, res);
 
+    expect(adminService.getAssessment).toHaveBeenCalledWith('1', undefined);
     expect(res.json).toHaveBeenCalled();
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
@@ -782,7 +803,7 @@ describe('adminController.getAssessment', () => {
   });
 
   test('测评记录不存在 - 返回404', async () => {
-    Assessment.findByPk.mockResolvedValue(null);
+    adminService.getAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
 
     const req = createMockReq({ params: { id: '999' } });
     const res = createMockRes();
@@ -794,11 +815,7 @@ describe('adminController.getAssessment', () => {
   });
 
   test('已删除的测评记录 - 普通管理员返回404', async () => {
-    const mockAssessment = {
-      id: 1,
-      isDeleted: 1
-    };
-    Assessment.findByPk.mockResolvedValue(mockAssessment);
+    adminService.getAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -810,24 +827,29 @@ describe('adminController.getAssessment', () => {
   });
 
   test('已删除的测评记录 - 超级管理员可以查看', async () => {
-    const mockAssessment = {
+    const mockData = {
       id: 1,
       userId: 1,
+      visitorId: 'VIS001',
       version: 'child',
+      versionName: '儿童版',
       score: 85,
       typeResult: 'task_driven',
+      typeName: '任务驱动型探险家',
+      answers: {},
+      reportContent: 'report',
+      authCode: 'E12345678',
       isDeleted: 1,
-      createdAt: '2024-01-15T10:30:00.000Z',
-      user: { visitorId: 'VIS001' },
-      authCode: { code: 'E12345678' }
+      createdAt: '2024-01-15T10:30:00.000Z'
     };
-    Assessment.findByPk.mockResolvedValue(mockAssessment);
+    adminService.getAssessment.mockResolvedValue(mockData);
 
     const req = createMockReq({ params: { id: '1' }, admin: { adminId: 1, isSuperAdmin: true } });
     const res = createMockRes();
 
     await adminController.getAssessment(req, res);
 
+    expect(adminService.getAssessment).toHaveBeenCalledWith('1', true);
     expect(res.status).not.toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -841,7 +863,7 @@ describe('adminController.getAssessment', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    Assessment.findByPk.mockRejectedValue(new Error('DB error'));
+    adminService.getAssessment.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -921,14 +943,12 @@ describe('adminController.getDeletedAssessments', () => {
 // deleteAssessment
 // ============================================================
 describe('adminController.deleteAssessment', () => {
-  test('成功逻辑删除测评记录', async () => {
-    const mockAdmin = { id: 1, passwordHash: 'hashed_password' };
-    Admin.findByPk.mockResolvedValue(mockAdmin);
-    verifyPassword.mockResolvedValue(true);
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
 
-    const mockAssessment = { id: 1, update: jest.fn() };
-    Assessment.findByPk.mockResolvedValue(mockAssessment);
-    AuditLog.create.mockResolvedValue({});
+  test('成功逻辑删除测评记录', async () => {
+    adminService.deleteAssessment.mockResolvedValue(undefined);
 
     const req = createMockReq({
       params: { id: '1' },
@@ -938,22 +958,12 @@ describe('adminController.deleteAssessment', () => {
 
     await adminController.deleteAssessment(req, res);
 
-    expect(verifyPassword).toHaveBeenCalledWith('admin123', 'hashed_password');
-    expect(mockAssessment.update).toHaveBeenCalledWith({ isDeleted: 1 });
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'DELETE_ASSESSMENT',
-      targetType: 'assessment',
-      targetId: '1',
-      details: { reason: 'test cleanup' }
-    });
+    expect(adminService.deleteAssessment).toHaveBeenCalledWith(1, 'admin123', '1', 'test cleanup');
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success'));
   });
 
   test('密码验证失败 - 返回403', async () => {
-    const mockAdmin = { id: 1, passwordHash: 'hashed_password' };
-    Admin.findByPk.mockResolvedValue(mockAdmin);
-    verifyPassword.mockResolvedValue(false);
+    adminService.deleteAssessment.mockRejectedValue(new BusinessError('密码验证失败', 403));
 
     const req = createMockReq({
       params: { id: '1' },
@@ -968,10 +978,7 @@ describe('adminController.deleteAssessment', () => {
   });
 
   test('测评记录不存在 - 返回404', async () => {
-    const mockAdmin = { id: 1, passwordHash: 'hashed_password' };
-    Admin.findByPk.mockResolvedValue(mockAdmin);
-    verifyPassword.mockResolvedValue(true);
-    Assessment.findByPk.mockResolvedValue(null);
+    adminService.deleteAssessment.mockRejectedValue(new NotFoundError('测评记录不存在'));
 
     const req = createMockReq({
       params: { id: '999' },
@@ -986,7 +993,7 @@ describe('adminController.deleteAssessment', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    Admin.findByPk.mockRejectedValue(new Error('DB error'));
+    adminService.deleteAssessment.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({
       params: { id: '1' },
@@ -1002,37 +1009,32 @@ describe('adminController.deleteAssessment', () => {
 // restoreAssessment
 // ============================================================
 describe('adminController.restoreAssessment', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test('成功恢复已删除的测评记录', async () => {
-    const mockAssessment = {
+    const mockData = {
       id: 1,
       userId: 'uuid-1',
       version: 'child',
       score: 30,
       typeResult: 'task_driven',
-      isDeleted: 1,
-      createdAt: new Date(),
-      update: jest.fn().mockImplementation(function (data) {
-        this.isDeleted = data.isDeleted;
-      })
+      isDeleted: false,
+      createdAt: new Date()
     };
-    Assessment.findByPk.mockResolvedValue(mockAssessment);
-    AuditLog.create.mockResolvedValue({});
+    adminService.restoreAssessment.mockResolvedValue(mockData);
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
 
     await adminController.restoreAssessment(req, res);
 
-    expect(mockAssessment.update).toHaveBeenCalledWith({ isDeleted: 0 });
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'RESTORE_ASSESSMENT',
-      targetType: 'assessment',
-      targetId: '1'
-    });
+    expect(adminService.restoreAssessment).toHaveBeenCalledWith('1', 1);
     expect(res.json).toHaveBeenCalled();
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
+    expect(callArgs.data.isDeleted).toBe(false);
   });
 });
 
@@ -1254,8 +1256,12 @@ describe('adminController.getAssessments - typeResult 过滤参数', () => {
 });
 
 describe('adminController.restoreAssessment', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
   test('测评记录不存在 - 返回404', async () => {
-    Assessment.findByPk.mockResolvedValue(null);
+    adminService.restoreAssessment.mockRejectedValue(new NotFoundError('记录不存在或未被删除'));
 
     const req = createMockReq({ params: { id: '999' } });
     const res = createMockRes();
@@ -1267,12 +1273,7 @@ describe('adminController.restoreAssessment', () => {
   });
 
   test('测评记录未被删除 - 返回404', async () => {
-    const mockAssessment = {
-      id: 1,
-      isDeleted: 0,
-      update: jest.fn()
-    };
-    Assessment.findByPk.mockResolvedValue(mockAssessment);
+    adminService.restoreAssessment.mockRejectedValue(new NotFoundError('记录不存在或未被删除'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -1281,11 +1282,10 @@ describe('adminController.restoreAssessment', () => {
 
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith(formatResponse(404, '记录不存在或未被删除'));
-    expect(mockAssessment.update).not.toHaveBeenCalled();
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    Assessment.findByPk.mockRejectedValue(new Error('DB error'));
+    adminService.restoreAssessment.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' } });
     const res = createMockRes();
@@ -1299,20 +1299,12 @@ describe('adminController.restoreAssessment', () => {
 // ============================================================
 describe('adminController.exportAssessments', () => {
   test('成功导出测评记录为Excel', async () => {
-    const mockAssessments = [
-      {
-        id: 1,
-        userId: 'uuid-1',
-        version: 'child',
-        score: 30,
-        typeResult: 'task_driven',
-        createdAt: new Date('2024-01-15T10:00:00'),
-        user: { visitorId: 'visitor-1' },
-        authCode: { code: 'E-ABC123', status: 'used' }
-      }
-    ];
-    Assessment.findAll.mockResolvedValue(mockAssessments);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test excel data');
+    exportService.exportAssessments.mockResolvedValue({
+      filename: 'assessments_2024-01-15_10-30-00.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({
       query: {},
@@ -1322,21 +1314,23 @@ describe('adminController.exportAssessments', () => {
 
     await adminController.exportAssessments(req, res);
 
+    expect(exportService.exportAssessments).toHaveBeenCalledWith(
+      { startDate: undefined, endDate: undefined, version: undefined, type: undefined },
+      1
+    );
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    expect(res.setHeader).toHaveBeenCalledWith('Content-Disposition', expect.stringContaining('attachment; filename="assessments_'));
-    expect(res.setHeader).toHaveBeenCalledWith('Content-Length', expect.any(Number));
-    expect(res.send).toHaveBeenCalledWith(expect.any(Buffer));
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'EXPORT_ASSESSMENTS',
-      targetType: 'assessment',
-      details: { count: 1, filters: { startDate: undefined, endDate: undefined, version: undefined, type: undefined } }
-    });
+    expect(res.setHeader).toHaveBeenCalledWith('Content-Disposition', 'attachment; filename="assessments_2024-01-15_10-30-00.xlsx"');
+    expect(res.setHeader).toHaveBeenCalledWith('Content-Length', mockBuffer.length);
+    expect(res.send).toHaveBeenCalledWith(mockBuffer);
   });
 
   test('带过滤条件导出测评记录', async () => {
-    Assessment.findAll.mockResolvedValue([]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportAssessments.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({
       query: { version: 'child', type: 'task_driven', startDate: '2024-01-01', endDate: '2024-01-31' },
@@ -1346,29 +1340,19 @@ describe('adminController.exportAssessments', () => {
 
     await adminController.exportAssessments(req, res);
 
-    expect(Assessment.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          version: 'child',
-          typeResult: 'task_driven',
-          isDeleted: false
-        })
-      })
+    expect(exportService.exportAssessments).toHaveBeenCalledWith(
+      { startDate: '2024-01-01', endDate: '2024-01-31', version: 'child', type: 'task_driven' },
+      1
     );
   });
 
   test('assessment with unused authCode covers 未使用 branch on line 513', async () => {
-    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
-
-    const mockAssessment = {
-      id: 2, userId: 2, user: { visitorId: 'v2' },
-      version: 'teen', score: 18, typeResult: 'interest_driven',
-      isDeleted: false, createdAt: new Date(),
-      authCode: { code: 'T-UNUSED01', status: 'unused' }
-    };
-
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportAssessments.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({ query: {}, admin: { adminId: 1 } });
     const res = createMockRes();
@@ -1380,7 +1364,7 @@ describe('adminController.exportAssessments', () => {
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    Assessment.findAll.mockRejectedValue(new Error('DB error'));
+    exportService.exportAssessments.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ query: {}, admin: { adminId: 1 } });
     const res = createMockRes();
@@ -1394,18 +1378,12 @@ describe('adminController.exportAssessments', () => {
 // ============================================================
 describe('adminController.exportAuthCodes', () => {
   test('成功导出授权码为Excel', async () => {
-    const mockAuthCodes = [
-      {
-        code: 'E-ABC123',
-        version: 'E',
-        status: 'unused',
-        createdAt: new Date('2024-01-15T10:00:00'),
-        usedAt: null,
-        assessment: { id: null }
-      }
-    ];
-    AuthCode.findAll.mockResolvedValue(mockAuthCodes);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test auth codes');
+    exportService.exportAuthCodes.mockResolvedValue({
+      filename: 'auth-codes_2024-01-15_10-30-00.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({
       query: {},
@@ -1415,41 +1393,25 @@ describe('adminController.exportAuthCodes', () => {
 
     await adminController.exportAuthCodes(req, res);
 
+    expect(exportService.exportAuthCodes).toHaveBeenCalledWith(
+      { version: undefined, status: undefined, startDate: undefined, endDate: undefined },
+      1
+    );
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    expect(res.setHeader).toHaveBeenCalledWith('Content-Disposition', expect.stringContaining('attachment; filename="auth-codes_'));
-    expect(res.setHeader).toHaveBeenCalledWith('Content-Length', expect.any(Number));
-    expect(res.send).toHaveBeenCalledWith(expect.any(Buffer));
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'EXPORT_AUTH_CODES',
-      targetType: 'auth_code',
-      details: {
-        count: 1,
-        filters: { version: undefined, status: undefined, startDate: undefined, endDate: undefined }
-      }
-    });
+    expect(res.setHeader).toHaveBeenCalledWith('Content-Disposition', 'attachment; filename="auth-codes_2024-01-15_10-30-00.xlsx"');
+    expect(res.setHeader).toHaveBeenCalledWith('Content-Length', mockBuffer.length);
+    expect(res.send).toHaveBeenCalledWith(mockBuffer);
   });
 
   test('导出C码覆盖childUsedAt和parentUsedAt分支', async () => {
-    const mockAuthCodes = [
-      {
-        code: 'C-ABC123',
-        version: 'C',
-        status: 'used',
-        createdAt: new Date('2024-01-15T10:00:00'),
-        usedAt: new Date('2024-01-15T12:00:00'),
-        childUsedAt: new Date('2024-01-15T12:00:00'),
-        parentUsedAt: null,
-        assessment: { id: 1 }
-      }
-    ];
-    AuthCode.findAll.mockResolvedValue(mockAuthCodes);
-    AuditLog.create.mockResolvedValue({});
-
-    const req = createMockReq({
-      query: {},
-      admin: { adminId: 1 }
+    const mockBuffer = Buffer.from('test c codes');
+    exportService.exportAuthCodes.mockResolvedValue({
+      filename: 'auth-codes_test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     });
+
+    const req = createMockReq({ query: {}, admin: { adminId: 1 } });
     const res = createMockRes();
 
     await adminController.exportAuthCodes(req, res);
@@ -1459,8 +1421,12 @@ describe('adminController.exportAuthCodes', () => {
   });
 
   test('带过滤条件导出授权码', async () => {
-    AuthCode.findAll.mockResolvedValue([]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportAuthCodes.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({
       query: { version: 'E', status: 'unused', startDate: '2024-01-01', endDate: '2024-01-31' },
@@ -1470,18 +1436,14 @@ describe('adminController.exportAuthCodes', () => {
 
     await adminController.exportAuthCodes(req, res);
 
-    expect(AuthCode.findAll).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          version: 'E',
-          status: 'unused'
-        })
-      })
+    expect(exportService.exportAuthCodes).toHaveBeenCalledWith(
+      { version: 'E', status: 'unused', startDate: '2024-01-01', endDate: '2024-01-31' },
+      1
     );
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    AuthCode.findAll.mockRejectedValue(new Error('DB error'));
+    exportService.exportAuthCodes.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ query: {}, admin: { adminId: 1 } });
     const res = createMockRes();
@@ -1495,7 +1457,7 @@ describe('adminController.exportAuthCodes', () => {
 // ============================================================
 describe('adminController.exportUserData', () => {
   test('用户不存在 - 返回404', async () => {
-    User.findByPk.mockResolvedValue(null);
+    exportService.exportUserData.mockResolvedValue({ userNotFound: true });
 
     const req = createMockReq({ params: { id: 'nonexistent' }, query: {} });
     const res = createMockRes();
@@ -1507,34 +1469,13 @@ describe('adminController.exportUserData', () => {
   });
 
   test('成功导出用户数据为JSON格式', async () => {
-    const mockUser = {
-      id: 'uuid-1',
-      visitorId: 'visitor-1',
-      ip: '127.0.0.1',
-      source: 'direct',
-      createdAt: new Date('2024-01-15'),
-      lastActiveAt: new Date('2024-01-20')
-    };
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessments = [
-      {
-        id: 1,
-        version: 'child',
-        score: 30,
-        typeResult: 'task_driven',
-        answers: { 1: 'A', 2: 'B' },
-        createdAt: new Date('2024-01-16'),
-        authCode: { code: 'E-ABC123' }
-      }
-    ];
-    Assessment.findAll.mockResolvedValue(mockAssessments);
-
-    const mockUsedAuthCodes = [
-      { code: 'E-ABC123', version: 'E', usedAt: new Date('2024-01-16'), assessmentId: 1 }
-    ];
-    AuthCode.findAll.mockResolvedValue(mockUsedAuthCodes);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('{"user":{}}');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'user-uuid-1-data_2024-01-15_10-30-00.json',
+      buffer: mockBuffer,
+      contentType: 'application/json',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-1' },
@@ -1545,46 +1486,20 @@ describe('adminController.exportUserData', () => {
 
     await adminController.exportUserData(req, res);
 
+    expect(exportService.exportUserData).toHaveBeenCalledWith('uuid-1', 'json', 1);
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/json');
     expect(res.setHeader).toHaveBeenCalledWith('Content-Disposition', expect.stringContaining('attachment; filename="user-uuid-1-data_'));
     expect(res.send).toHaveBeenCalledWith(expect.any(Buffer));
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'EXPORT_USER_DATA',
-      targetType: 'user',
-      targetId: 'uuid-1',
-      details: { format: 'json', userId: 'uuid-1' }
-    });
   });
 
   test('成功导出用户数据为Excel格式（默认）', async () => {
-    const mockUser = {
-      id: 'uuid-1',
-      visitorId: 'visitor-1',
-      ip: '127.0.0.1',
-      source: 'direct',
-      createdAt: new Date('2024-01-15'),
-      lastActiveAt: new Date('2024-01-20')
-    };
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessments = [
-      {
-        id: 1,
-        version: 'child',
-        score: 30,
-        typeResult: 'task_driven',
-        createdAt: new Date('2024-01-16'),
-        authCode: { code: 'E-ABC123' }
-      }
-    ];
-    Assessment.findAll.mockResolvedValue(mockAssessments);
-
-    const mockUsedAuthCodes = [
-      { code: 'E-ABC123', version: 'E', usedAt: new Date('2024-01-16'), assessmentId: 1 }
-    ];
-    AuthCode.findAll.mockResolvedValue(mockUsedAuthCodes);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('excel data');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'user-uuid-1-data_2024-01-15_10-30-00.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-1' },
@@ -1595,48 +1510,36 @@ describe('adminController.exportUserData', () => {
 
     await adminController.exportUserData(req, res);
 
+    expect(exportService.exportUserData).toHaveBeenCalledWith('uuid-1', 'excel', 1);
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     expect(res.setHeader).toHaveBeenCalledWith('Content-Disposition', expect.stringContaining('attachment; filename="user-uuid-1-data_'));
     expect(res.send).toHaveBeenCalledWith(expect.any(Buffer));
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'EXPORT_USER_DATA',
-      targetType: 'user',
-      targetId: 'uuid-1',
-      details: { format: 'excel', userId: 'uuid-1' }
-    });
   });
 
   test('默认格式为Excel（不传format参数）', async () => {
-    const mockUser = {
-      id: 'uuid-1',
-      visitorId: 'visitor-1',
-      ip: '127.0.0.1',
-      source: 'direct',
-      createdAt: new Date('2024-01-15'),
-      lastActiveAt: new Date('2024-01-20')
-    };
-    User.findByPk.mockResolvedValue(mockUser);
-
-    Assessment.findAll.mockResolvedValue([]);
-    AuthCode.findAll.mockResolvedValue([]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('excel data');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'user-uuid-1-data.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-1' },
-      query: {}, // No format param, defaults to 'excel'
+      query: {},
       admin: { adminId: 1 }
     });
     const res = createMockRes();
 
     await adminController.exportUserData(req, res);
 
-    // Should send Excel, not JSON
+    expect(exportService.exportUserData).toHaveBeenCalledWith('uuid-1', 'excel', 1);
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   });
 
   test('服务器内部错误 - 抛出异常', async () => {
-    User.findByPk.mockRejectedValue(new Error('DB error'));
+    exportService.exportUserData.mockRejectedValue(new Error('DB error'));
 
     const req = createMockReq({ params: { id: '1' }, query: {} });
     const res = createMockRes();
@@ -1649,6 +1552,8 @@ describe('adminController.exportUserData', () => {
 describe('adminController - branch coverage', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    Assessment.findAll.mockReset();
+    AuthCode.findAll.mockReset();
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
   });
 
@@ -1709,16 +1614,13 @@ describe('adminController - branch coverage', () => {
   });
 
   test('getAssessment: assessment with invalid typeResult triggers || fallback', async () => {
-    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
-
-    const mockAssessment = {
-      id: 1, userId: 1, user: { visitorId: 'v1' },
-      version: 'teen', score: 20, typeResult: 'invalid_type',
+    adminService.getAssessment.mockResolvedValue({
+      id: 1, userId: 1, visitorId: 'v1',
+      version: 'teen', versionName: '青少年版', score: 20,
+      typeResult: 'invalid_type', typeName: 'invalid_type',
       answers: {}, reportContent: null, isDeleted: false,
-      createdAt: new Date(), authCodeId: null, authCode: null
-    };
-
-    Assessment.findByPk.mockResolvedValue(mockAssessment);
+      createdAt: new Date(), authCode: null
+    });
 
     const req = createMockReq({ params: { id: 1 } });
     const res = createMockRes();
@@ -1730,16 +1632,12 @@ describe('adminController - branch coverage', () => {
   });
 
   test('exportAssessments: assessment with null authCode covers optional chaining', async () => {
-    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
-
-    const mockAssessment = {
-      id: 1, userId: 1, user: null,
-      version: 'child', score: 20, typeResult: 'task_driven',
-      authCode: null, isDeleted: false, createdAt: new Date()
-    };
-
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportAssessments.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({ query: {} });
     const res = createMockRes();
@@ -1751,15 +1649,12 @@ describe('adminController - branch coverage', () => {
   });
 
   test('exportAuthCodes: auth code with null assessment covers optional chaining', async () => {
-    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
-
-    const mockAuthCode = {
-      code: 'E12345678', version: 'E', status: 'unused',
-      usedAt: null, createdAt: new Date(), assessment: null
-    };
-
-    AuthCode.findAll.mockResolvedValue([mockAuthCode]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportAuthCodes.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({ query: {} });
     const res = createMockRes();
@@ -1771,15 +1666,13 @@ describe('adminController - branch coverage', () => {
   });
 
   test('exportUserData: user with null lastActiveAt and null source covers fallbacks', async () => {
-    const mockUser = {
-      id: 'uuid-1', visitorId: 'visitor-1', ip: null, source: null,
-      createdAt: new Date('2024-01-15'), lastActiveAt: null
-    };
-
-    User.findByPk.mockResolvedValue(mockUser);
-    Assessment.findAll.mockResolvedValue([]);
-    AuthCode.findAll.mockResolvedValue([]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-1' }, query: { format: 'excel' },
@@ -1797,6 +1690,8 @@ describe('adminController - branch coverage', () => {
 describe('adminController - branch coverage additions', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    Assessment.findAll.mockReset();
+    AuthCode.findAll.mockReset();
     validationResult.mockReturnValue({ isEmpty: () => true, array: () => [] });
   });
 
@@ -1856,17 +1751,12 @@ describe('adminController - branch coverage additions', () => {
   });
 
   test('exportAssessments: assessment with unknown version uses fallback', async () => {
-    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
-
-    const mockAssessment = {
-      id: 1, userId: 1, user: { visitorId: 'v1' },
-      version: 'unknown_ver', score: 20, typeResult: 'task_driven',
-      authCode: { code: 'E123456789012', status: 'used' },
-      isDeleted: false, createdAt: new Date()
-    };
-
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportAssessments.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({ query: {} });
     const res = createMockRes();
@@ -1878,15 +1768,12 @@ describe('adminController - branch coverage additions', () => {
   });
 
   test('exportAuthCodes: authCode with unknown version uses fallback', async () => {
-    Admin.findByPk.mockResolvedValue({ id: 1, username: 'admin' });
-
-    const mockAuthCode = {
-      code: 'X12345678', version: 'X', status: 'used',
-      usedAt: new Date(), createdAt: new Date(), assessment: { id: 5 }
-    };
-
-    AuthCode.findAll.mockResolvedValue([mockAuthCode]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportAuthCodes.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
 
     const req = createMockReq({ query: {} });
     const res = createMockRes();
@@ -1898,21 +1785,13 @@ describe('adminController - branch coverage additions', () => {
   });
 
   test('exportUserData: assessment with unknown version and null authCode covers fallback branches', async () => {
-    const mockUser = {
-      id: 'uuid-1', visitorId: 'visitor-1', ip: '192.168.1.1', source: 'wechat',
-      createdAt: new Date('2024-01-15'), lastActiveAt: new Date('2024-01-20')
-    };
-
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessment = {
-      id: 1, version: 'unknown_ver', score: 20,
-      typeResult: 'weird_type', authCode: null, createdAt: new Date()
-    };
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-
-    AuthCode.findAll.mockResolvedValue([]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-1' }, query: { format: 'excel' },
@@ -1927,24 +1806,13 @@ describe('adminController - branch coverage additions', () => {
   });
 
   test('exportUserData: json format covers JSON export branch', async () => {
-    const mockUser = {
-      id: 'uuid-2', visitorId: 'visitor-2', ip: '10.0.0.1', source: 'direct',
-      createdAt: new Date('2024-02-01'), lastActiveAt: new Date('2024-02-05')
-    };
-
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessment = {
-      id: 2, version: 'child', score: 25,
-      typeResult: 'task_driven', authCode: { code: 'E123456789012' }, createdAt: new Date()
-    };
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-
-    const mockAuthCode = {
-      code: 'E123456789012', version: 'E', usedAt: new Date(), assessmentId: 2
-    };
-    AuthCode.findAll.mockResolvedValue([mockAuthCode]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('{"user":{}}');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'user-uuid-2-data.json',
+      buffer: mockBuffer,
+      contentType: 'application/json',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-2' }, query: { format: 'json' },
@@ -1959,21 +1827,13 @@ describe('adminController - branch coverage additions', () => {
   });
 
   test('exportUserData: user with null ip and null source covers null fallbacks', async () => {
-    const mockUser = {
-      id: 'uuid-3', visitorId: 'visitor-3', ip: null, source: null,
-      createdAt: new Date('2024-03-01'), lastActiveAt: null
-    };
-
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessment = {
-      id: 3, version: 'child', score: 30,
-      typeResult: 'interest_driven', authCode: null, createdAt: new Date()
-    };
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-
-    AuthCode.findAll.mockResolvedValue([]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-3' }, query: { format: 'excel' },
@@ -1988,25 +1848,13 @@ describe('adminController - branch coverage additions', () => {
   });
 
   test('exportUserData: usedAuthCodes with null usedAt and null assessmentId covers lines 708-710', async () => {
-    const mockUser = {
-      id: 'uuid-4', visitorId: 'visitor-4', ip: '10.0.0.1', source: 'direct',
-      createdAt: new Date('2024-04-01'), lastActiveAt: new Date('2024-04-05')
-    };
-
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessment = {
-      id: 4, version: 'parent', score: 5,
-      typeResult: 'supervisor', authCode: { code: 'P123456789012' }, createdAt: new Date()
-    };
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-
-    const mockUsedAuthCode = {
-      code: 'E-UNUSED01', version: 'E',
-      usedAt: null, assessmentId: null
-    };
-    AuthCode.findAll.mockResolvedValue([mockUsedAuthCode]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-4' }, query: { format: 'excel' },
@@ -2021,25 +1869,13 @@ describe('adminController - branch coverage additions', () => {
   });
 
   test('exportUserData: authCode with unknown version covers versionCodeNames fallback on line 708', async () => {
-    const mockUser = {
-      id: 'uuid-5', visitorId: 'visitor-5', ip: '10.0.0.2', source: 'direct',
-      createdAt: new Date('2024-05-01'), lastActiveAt: new Date('2024-05-05')
-    };
-
-    User.findByPk.mockResolvedValue(mockUser);
-
-    const mockAssessment = {
-      id: 5, version: 'child', score: 25,
-      typeResult: 'task_driven', authCode: { code: 'X999999999999' }, createdAt: new Date()
-    };
-    Assessment.findAll.mockResolvedValue([mockAssessment]);
-
-    const mockUsedAuthCode = {
-      code: 'X999999999999', version: 'X',
-      usedAt: new Date(), assessmentId: 5
-    };
-    AuthCode.findAll.mockResolvedValue([mockUsedAuthCode]);
-    AuditLog.create.mockResolvedValue({});
+    const mockBuffer = Buffer.from('test');
+    exportService.exportUserData.mockResolvedValue({
+      filename: 'test.xlsx',
+      buffer: mockBuffer,
+      contentType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      userNotFound: false
+    });
 
     const req = createMockReq({
       params: { id: 'uuid-5' }, query: { format: 'excel' },

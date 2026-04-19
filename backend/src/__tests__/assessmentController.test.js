@@ -2843,10 +2843,7 @@ describe('Transaction branch coverage', () => {
     expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ code: 0 }));
   });
 
-  it('validation error with transaction → rolls back', async () => {
-    const tx = mockTx();
-    const models = require('../models');
-    models.sequelize.transaction.mockResolvedValue(tx);
+  it('validation error → returns 400 without transaction', async () => {
     validationResult.mockReturnValue({ isEmpty: () => false, array: () => [{ msg: 'error' }] });
 
     const req = mockReq({
@@ -2856,7 +2853,6 @@ describe('Transaction branch coverage', () => {
     const res = mockRes();
     await controller.validateAuthCode(req, res);
 
-    expect(tx.rollback).toHaveBeenCalled();
     expect(res.status).toHaveBeenCalledWith(400);
   });
 

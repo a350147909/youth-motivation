@@ -1,14 +1,17 @@
 const { Admin, AuditLog, User, Assessment, AuthCode } = require('../models')
-const { generateTokens, verifyPassword, hashPassword, generateAuthCode } = require('../utils/helpers')
+const { generateTokens, verifyPassword, hashPassword, generateAuthCode, generateReport } = require('../utils/helpers')
 const { col, fn, literal, Op } = require('sequelize')
 const dayjs = require('dayjs')
 const { versionCodeNames, versionKeyNames, getTypeName } = require('../data/assessmentMeta')
 const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants')
-const { LOCKED } = HTTP_STATUS
+const { FORBIDDEN, BAD_REQUEST, LOCKED } = HTTP_STATUS
 const {
   USERNAME_OR_PASSWORD_ERROR, ACCOUNT_LOCKED,
   USERNAME_ALREADY_EXISTS, ADMIN_NOT_EXIST, ORIGINAL_PASSWORD_ERROR,
-  CANNOT_DELETE_SELF, CANNOT_DELETE_SUPERADMIN, USER_NOT_EXIST
+  CANNOT_DELETE_SELF, CANNOT_DELETE_SUPERADMIN, USER_NOT_EXIST,
+  PASSWORD_VERIFICATION_FAILED, ASSESSMENT_NOT_EXIST,
+  RECORD_NOT_EXIST_OR_NOT_DELETED, AUTH_CODE_NOT_EXIST,
+  AUTH_CODE_ALREADY_USED
 } = ERROR_MESSAGES
 const { AppError, AuthError, BusinessError, NotFoundError } = require('../middleware/errorHandler')
 
@@ -332,10 +335,10 @@ async function getUsers(filters, pagination) {
   }
 }
 
-async function getAssessments(filters, pagination) {
+async function _queryAssessments(filters, pagination, deleted = false) {
   const { version, type, typeResult, startDate, endDate, keyword } = filters
   const { page, pageSize, offset, limit } = pagination
-  const where = { isDeleted: false }
+  const where = { isDeleted: deleted }
 
   if (version) where.version = version
   const typeFilter = typeResult || type
@@ -385,57 +388,12 @@ async function getAssessments(filters, pagination) {
   }
 }
 
+async function getAssessments(filters, pagination) {
+  return _queryAssessments(filters, pagination, false)
+}
+
 async function getDeletedAssessments(filters, pagination) {
-  const { version, type, typeResult, startDate, endDate, keyword } = filters
-  const { page, pageSize, offset, limit } = pagination
-  const where = { isDeleted: true }
-
-  if (version) where.version = version
-  const deletedTypeFilter = typeResult || type
-  if (deletedTypeFilter) where.typeResult = deletedTypeFilter
-  if (startDate && endDate) {
-    where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] }
-  }
-
-  if (keyword) {
-    where[Op.or] = [
-      { userId: { [Op.like]: `%${keyword}%` } },
-      { id: { [Op.like]: `%${keyword}%` } },
-      { '$user.visitor_id$': { [Op.like]: `%${keyword}%` } },
-      { '$authCode.code$': { [Op.like]: `%${keyword}%` } }
-    ]
-  }
-
-  const { count, rows } = await Assessment.findAndCountAll({
-    where,
-    limit,
-    offset,
-    order: [[col('Assessment.created_at'), 'DESC']],
-    subQuery: false,
-    include: [
-      { model: User, as: 'user', required: false },
-      { model: AuthCode, as: 'authCode', required: false }
-    ]
-  })
-
-  return {
-    total: count,
-    page,
-    pageSize,
-    assessments: rows.map(a => ({
-      id: a.id,
-      userId: a.userId,
-      visitorId: a.user?.visitorId,
-      version: a.version,
-      versionName: versionKeyNames[a.version],
-      score: a.score,
-      typeResult: a.typeResult,
-      typeName: getTypeName(a.version, a.typeResult) || a.typeResult,
-      authCode: a.authCode?.code,
-      isDeleted: a.isDeleted,
-      createdAt: a.createdAt
-    }))
-  }
+  return _queryAssessments(filters, pagination, true)
 }
 
 async function getDistribution() {
@@ -632,6 +590,139 @@ async function resetPassword(adminId, targetAdminId, newPassword) {
   })
 }
 
+async function deleteAssessment(adminId, password, assessmentId, reason) {
+  const admin = await Admin.findByPk(adminId)
+  if (!admin) {
+    throw new NotFoundError(ADMIN_NOT_EXIST)
+  }
+  const isValid = await verifyPassword(password, admin.passwordHash)
+  if (!isValid) {
+    throw new BusinessError(PASSWORD_VERIFICATION_FAILED, FORBIDDEN)
+  }
+
+  const assessment = await Assessment.findByPk(assessmentId)
+  if (!assessment) {
+    throw new NotFoundError(ASSESSMENT_NOT_EXIST)
+  }
+
+  await assessment.update({ isDeleted: 1 })
+
+  await AuditLog.create({
+    adminId,
+    action: 'DELETE_ASSESSMENT',
+    targetType: 'assessment',
+    targetId: assessmentId,
+    details: { reason }
+  })
+}
+
+async function restoreAssessment(assessmentId, adminId) {
+  const assessment = await Assessment.findByPk(assessmentId)
+  if (!assessment || !assessment.isDeleted) {
+    throw new NotFoundError(RECORD_NOT_EXIST_OR_NOT_DELETED)
+  }
+
+  await assessment.update({ isDeleted: 0 })
+
+  await AuditLog.create({
+    adminId,
+    action: 'RESTORE_ASSESSMENT',
+    targetType: 'assessment',
+    targetId: assessmentId
+  })
+
+  return {
+    id: assessment.id,
+    userId: assessment.userId,
+    version: assessment.version,
+    score: assessment.score,
+    typeResult: assessment.typeResult,
+    isDeleted: false,
+    createdAt: assessment.createdAt
+  }
+}
+
+async function deleteAuthCode(authCodeId, adminId) {
+  const authCode = await AuthCode.findByPk(authCodeId)
+  if (!authCode) {
+    throw new NotFoundError(AUTH_CODE_NOT_EXIST)
+  }
+
+  if (authCode.status === 'used') {
+    throw new BusinessError(AUTH_CODE_ALREADY_USED, BAD_REQUEST)
+  }
+
+  await authCode.destroy()
+
+  await AuditLog.create({
+    adminId,
+    action: 'DELETE_AUTH_CODE',
+    targetType: 'auth_code',
+    targetId: authCodeId
+  })
+}
+
+async function getUser(userId) {
+  const user = await User.findByPk(userId, {
+    include: [{ model: Assessment, as: 'assessments', where: { isDeleted: false }, required: false }]
+  })
+
+  if (!user) {
+    throw new NotFoundError(USER_NOT_EXIST)
+  }
+
+  const assessments = await Assessment.findAll({
+    where: { userId, isDeleted: false },
+    order: [[col('Assessment.created_at'), 'DESC']]
+  })
+
+  return {
+    id: user.id,
+    visitorId: user.visitorId,
+    ip: user.ip,
+    source: user.source,
+    assessmentCount: assessments.length,
+    assessments: assessments.map(a => ({
+      id: a.id,
+      version: a.version,
+      score: a.score,
+      typeResult: a.typeResult,
+      createdAt: a.createdAt
+    })),
+    createdAt: user.createdAt,
+    lastActiveAt: user.lastActiveAt
+  }
+}
+
+async function getAssessment(assessmentId, isSuperAdmin) {
+  const assessment = await Assessment.findByPk(assessmentId, {
+    include: [
+      { model: User, as: 'user', required: false },
+      { model: AuthCode, as: 'authCode', required: false }
+    ]
+  })
+
+  if (!assessment || (assessment.isDeleted && !isSuperAdmin)) {
+    throw new NotFoundError(ASSESSMENT_NOT_EXIST)
+  }
+
+  return {
+    id: assessment.id,
+    userId: assessment.userId,
+    visitorId: assessment.user?.visitorId,
+    version: assessment.version,
+    versionName: versionKeyNames[assessment.version],
+    score: assessment.score,
+    typeResult: assessment.typeResult,
+    typeName: getTypeName(assessment.version, assessment.typeResult) || assessment.typeResult,
+    answers: assessment.answers,
+    reportContent: generateReport(assessment.version, { type: assessment.typeResult, score: assessment.score }),
+    authCode: assessment.authCode?.code,
+    isDeleted: assessment.isDeleted,
+    createdAt: assessment.createdAt
+  }
+}
+
 module.exports = {
   login,
   logout,
@@ -648,5 +739,10 @@ module.exports = {
   createAdmin,
   changePassword,
   deleteAdmin,
-  resetPassword
+  resetPassword,
+  deleteAssessment,
+  restoreAssessment,
+  deleteAuthCode,
+  getUser,
+  getAssessment
 }

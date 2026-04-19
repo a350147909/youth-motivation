@@ -1,5 +1,4 @@
 const { validationResult } = require('express-validator')
-const models = require('../models')
 const { formatResponse } = require('../utils/helpers')
 const { HTTP_STATUS, ERROR_MESSAGES, AUTH_CODE_PATTERN, VALID_VERSIONS } = require('../constants')
 const assessmentService = require('../services/assessmentService')
@@ -75,32 +74,21 @@ exports.getAssessment = async (req, res) => {
 
 // 验证授权码
 exports.validateAuthCode = async (req, res) => {
-  const sequelizeInstance = models.sequelize
-  const useTransaction = sequelizeInstance && typeof sequelizeInstance.transaction === 'function'
-  const t = useTransaction ? await sequelizeInstance.transaction() : null
-
-  try {
-    const errors = validationResult(req)
-    if (!errors.isEmpty()) {
-      if (t) await t.rollback()
-      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
-    }
-
-    const { code, assessmentId } = req.body
-
-    if (!code || !AUTH_CODE_PATTERN.test(code)) {
-      if (t) await t.rollback()
-      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_INVALID, { error: 'AUTH_CODE_INVALID' }))
-    }
-
-    const result = await assessmentService.validateAuthCode(code, assessmentId, req.user.id, t)
-    res.json(formatResponse(0, 'success', result))
-  } catch (err) {
-    if (err instanceof AppError) {
-      return res.status(err.statusCode).json(formatResponse(err.code, err.message, err.details))
-    }
-    throw err
+  const errors = validationResult(req)
+  if (!errors.isEmpty()) {
+    return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
   }
+
+  const { code, assessmentId } = req.body
+
+  if (!code || !AUTH_CODE_PATTERN.test(code)) {
+    return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_INVALID, { error: 'AUTH_CODE_INVALID' }))
+  }
+
+  return handleServiceResult(
+    assessmentService.validateAuthCode(code, assessmentId, req.user.id),
+    res
+  )
 }
 
 // 获取历史测评记录
