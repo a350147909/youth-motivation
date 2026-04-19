@@ -1,7 +1,7 @@
 # 系统架构设计文档
 
 **文档版本**: v1.0  
-**最后更新**: 2026-04-18  
+**最后更新**: 2026-04-19  
 **项目**: 少年学习动力觉醒测评系统
 
 ---
@@ -142,27 +142,41 @@ youth-motivation/
 
 ```
 backend/src/
-├── app.js                  # 应用入口：中间件挂载、路由注册、DB 同步、定时任务
+├── app.js                      # 应用入口：中间件挂载、路由注册、DB 同步、定时任务
 ├── config/
-│   └── index.js            # 环境变量集中管理（JWT、DB、限流、CORS）
+│   └── index.js                # 环境变量集中管理（JWT、DB、限流、CORS）
+├── constants/                  # 业务常量提取（重构新增）
+│   ├── httpStatus.js           # HTTP 状态码常量
+│   ├── errorMessages.js        # 错误消息常量
+│   ├── assessment.js           # 测评相关常量（评分阈值、题目数等）
+│   └── index.js                # 统一导出
 ├── controllers/
-│   ├── assessmentController.js   # 用户端接口：测评提交、授权码验证、报告获取
-│   └── adminController.js        # 管理后台接口：统计、管理、导出
+│   ├── assessmentController.js # 用户端接口：测评提交、授权码验证、报告获取
+│   └── adminController.js      # 管理后台接口：统计、管理、导出
 ├── routes/
-│   ├── assessment.js       # 公开路由 /api/v1/assessment/*
-│   └── admin.js            # 受保护路由 /api/v1/admin/*
+│   ├── assessment.js           # 公开路由 /api/v1/assessment/*
+│   └── admin.js                # 受保护路由 /api/v1/admin/*
 ├── middleware/
-│   ├── auth.js             # JWT 校验（管理员）/ 访客 Token 校验（用户端）
-│   └── rateLimit.js        # 多维度限流中间件（IP、设备、接口级别）
+│   ├── auth.js                 # JWT 校验（管理员）/ 访客 Token 校验（用户端）
+│   ├── rateLimit.js            # 多维度限流中间件（IP、设备、接口级别）
+│   └── errorHandler.js         # 集中式错误处理中间件 + AppError 类（重构新增）
 ├── models/
-│   └── index.js            # Sequelize 初始化 + 模型定义 + 关联关系
-├── services/
-│   └── dataRetention.js    # 定时数据清理服务（30 天匿名数据保留）
+│   └── index.js                # Sequelize 初始化 + 模型定义 + 关联关系
+├── services/                   # 业务逻辑层（重构新增）
+│   ├── dataRetention.js        # 定时数据清理服务（30 天匿名数据保留）
+│   ├── assessmentService.js    # 测评业务逻辑（计分、报告生成）
+│   ├── adminService.js         # 管理员业务逻辑（统计、CRUD）
+│   └── exportService.js        # 导出业务逻辑（Excel/JSON 导出）
 ├── utils/
-│   └── helpers.js          # 计分函数、JWT 工具、密码哈希、响应格式化
+│   ├── helpers.js              # 计分函数、JWT 工具、密码哈希、响应格式化
+│   ├── asyncHandler.js         # 异步路由包装器（统一 try-catch）（重构新增）
+│   ├── pagination.js           # 分页查询工具（重构新增）
+│   ├── auditLog.js             # 审计日志辅助函数（重构新增）
+│   └── logger.js               # 日志工具
 ├── data/
-│   └── reports.js          # 报告文本内容（9 种单版本报告 + 组合报告）
-└── __tests__/              # Jest 测试套件
+│   ├── reports.js              # 报告文本内容（9 种单版本报告 + 组合报告）
+│   └── assessmentMeta.js       # 测评元数据（版本名称、类型映射等）
+└── __tests__/                  # Jest 测试套件
 ```
 
 > **统一测试目录约定**：所有 3 个项目（backend、frontend-h5、admin-dashboard）的单元测试均统一存放在 `src/__tests__/` 目录下，保持结构一致性。
@@ -179,7 +193,7 @@ Helmet (安全头)
   → express-rate-limit (通用限流，/api/)
   → Route Handlers (路由分发)
   → 404 Handler
-  → Global Error Handler
+  → Global Error Handler (AppError + errorHandler 中间件)
 ```
 
 ### 5.3 路由架构
@@ -243,6 +257,46 @@ Helmet (安全头)
 - **设备指纹**：FingerprintJS 5 用于匿名用户识别与限流
 - **样式**：Sass + CSS 变量实现三版本主题色切换（活力橙 / 电光蓝 / 深海蓝）
 
+#### 目录结构
+
+```
+frontend-h5/src/
+├── views/                  # 页面组件（Home, Assessment, Report, History, AuthCode...）
+├── components/
+│   ├── base/               # 基础组件：BaseButton, BaseCard, BaseModal, LoadingSpinner, ProgressBar
+│   ├── report/             # 报告页子组件（重构提取）
+│   │   ├── ReportHeader.vue
+│   │   ├── ReportSummary.vue
+│   │   ├── ReportSection.vue
+│   │   ├── ReportAuthSection.vue
+│   │   ├── ComboCard.vue
+│   │   ├── ComboReport.vue
+│   │   ├── ComboGuidanceSection.vue
+│   │   ├── ComboPromoSection.vue
+│   │   ├── ReportActions.vue
+│   │   └── ShareModal.vue
+│   └── AuthCodeInput.vue   # 共享授权码输入组件（重构提取）
+├── composables/            # 组合式函数（重构新增）
+│   ├── useImagePreload.js
+│   ├── useAutoAdvance.js
+│   └── useIdleTimeout.js
+├── constants/              # 前端常量（重构新增）
+│   └── themes.js           # 主题色常量
+├── stores/                 # Pinia 状态管理
+│   ├── assessment.js       # 测评状态
+│   ├── auth.js             # 认证状态
+│   └── index.js            # 统一导出
+├── services/               # API 服务封装
+│   └── api.service.js
+├── utils/
+│   ├── device.js           # 设备指纹
+│   ├── storage.js          # localStorage 封装
+│   ├── share-canvas.js     # 分享图片生成
+│   └── progressStorage.js  # 答题进度存储（重构拆分）
+├── router/                 # Vue Router 配置
+└── main.js                 # 应用入口
+```
+
 #### 核心页面
 
 | 页面 | 路径 | 说明 |
@@ -277,6 +331,25 @@ Helmet (安全头)
 | 用户管理 | 用户列表、详情、测评记录 |
 | 测评记录 | 查询、详情、逻辑删除、恢复（超级管理员） |
 | 管理员管理 | 仅超级管理员可见：创建、重置密码、删除 |
+
+#### 目录结构
+
+```
+admin-dashboard/src/
+├── views/                  # 页面视图（Dashboard, AuthCodes, Users, Assessments, Admins）
+├── components/             # 共享组件（重构提取）
+│   ├── FilterForm.vue      # 通用筛选表单
+│   ├── DataTable.vue       # 通用数据表格
+│   ├── StatCard.vue        # 统计卡片
+│   └── PasswordConfirmDialog.vue  # 密码确认弹窗
+├── composables/            # 组合式函数
+│   └── useIdleTimeout.js   # 空闲超时检测
+├── constants/              # 前端常量（重构新增）
+│   └── versions.js         # 版本/状态选项常量
+├── stores/                 # Pinia 状态管理
+├── router/                 # Vue Router 配置
+└── main.js                 # 应用入口
+```
 
 ---
 
