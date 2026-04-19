@@ -18,10 +18,12 @@
             style="width: 120px"
             @change="handleFilterChange"
           >
-            <el-option label="儿童版" value="E" />
-            <el-option label="青少年版" value="T" />
-            <el-option label="家长版" value="P" />
-            <el-option label="组合版" value="C" />
+            <el-option
+              v-for="item in VERSION_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="状态">
@@ -32,8 +34,12 @@
             style="width: 120px"
             @change="handleFilterChange"
           >
-            <el-option label="未使用" value="unused" />
-            <el-option label="已使用" value="used" />
+            <el-option
+              v-for="item in AUTH_CODE_STATUS_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="创建时间">
@@ -129,10 +135,12 @@
         </el-form-item>
         <el-form-item label="版本">
           <el-select v-model="form.version" placeholder="选择版本">
-            <el-option label="儿童版" value="E" />
-            <el-option label="青少年版" value="T" />
-            <el-option label="家长版" value="P" />
-            <el-option label="组合版" value="C" />
+            <el-option
+              v-for="item in VERSION_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
           </el-select>
         </el-form-item>
       </el-form>
@@ -150,6 +158,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { logger } from '@/utils/logger'
 import api from '@/api'
 import { formatDateOrDefault, getAuthCodeStatusText, getAuthCodeUsedAtDisplay } from '@/utils/formatters'
+import { VERSION_OPTIONS, AUTH_CODE_STATUS_OPTIONS } from '@/constants/versions'
 
 const loading = ref(false)
 const codes = ref([])

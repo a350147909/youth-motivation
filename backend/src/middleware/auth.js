@@ -1,26 +1,34 @@
 const { verifyToken, verifyVisitorToken } = require('../utils/helpers')
 const { User, Admin } = require('../models')
 const logger = require('../utils/logger')
+const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants')
+const { UNAUTHORIZED, INTERNAL_SERVER_ERROR, FORBIDDEN } = HTTP_STATUS
+const {
+  TOKEN_NOT_PROVIDED, INVALID_TOKEN,
+  INTERNAL_SERVER_ERROR: INTERNAL_ERR_MSG,
+  TOKEN_EXPIRED_OR_INVALID, ADMIN_ACCOUNT_INVALID,
+  PERMISSION_DENIED_SUPERADMIN_ONLY
+} = ERROR_MESSAGES
 
 // 验证访客Token
 async function validateVisitorToken(req, res, next) {
   try {
     const authHeader = req.headers.authorization
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ code: 401, message: '未提供认证Token' })
+      return res.status(UNAUTHORIZED).json({ code: UNAUTHORIZED, message: TOKEN_NOT_PROVIDED })
     }
 
     const token = authHeader.replace('Bearer ', '')
     let visitorId = verifyVisitorToken(token)
-    
+
     if (!visitorId) {
       visitorId = token
     }
-    
+
     const user = await User.findOne({ where: { visitorId } })
-    
+
     if (!user) {
-      return res.status(401).json({ code: 401, message: '无效的Token' })
+      return res.status(UNAUTHORIZED).json({ code: UNAUTHORIZED, message: INVALID_TOKEN })
     }
 
     req.user = user
@@ -28,7 +36,7 @@ async function validateVisitorToken(req, res, next) {
     next()
   } catch (error) {
     logger.error('Visitor token validation error:', error)
-    res.status(500).json({ code: 500, message: '服务器内部错误' })
+    res.status(INTERNAL_SERVER_ERROR).json({ code: INTERNAL_SERVER_ERROR, message: INTERNAL_ERR_MSG })
   }
 }
 
@@ -37,26 +45,26 @@ async function validateAdminToken(req, res, next) {
   try {
     const authHeader = req.headers.authorization
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ code: 401, message: '未提供认证Token' })
+      return res.status(UNAUTHORIZED).json({ code: UNAUTHORIZED, message: TOKEN_NOT_PROVIDED })
     }
 
     const token = authHeader.replace('Bearer ', '')
     const decoded = verifyToken(token)
-    
+
     if (!decoded) {
-      return res.status(401).json({ code: 401, message: 'Token已过期或无效' })
+      return res.status(UNAUTHORIZED).json({ code: UNAUTHORIZED, message: TOKEN_EXPIRED_OR_INVALID })
     }
 
     const admin = await Admin.findByPk(decoded.adminId)
     if (!admin || !admin.isActive) {
-      return res.status(401).json({ code: 401, message: '管理员账号无效' })
+      return res.status(UNAUTHORIZED).json({ code: UNAUTHORIZED, message: ADMIN_ACCOUNT_INVALID })
     }
 
     req.admin = decoded
     next()
   } catch (error) {
     logger.error('Admin token validation error:', error)
-    res.status(500).json({ code: 500, message: '服务器内部错误' })
+    res.status(INTERNAL_SERVER_ERROR).json({ code: INTERNAL_SERVER_ERROR, message: INTERNAL_ERR_MSG })
   }
 }
 
@@ -64,12 +72,12 @@ async function requireSuperAdmin(req, res, next) {
   try {
     const admin = await Admin.findByPk(req.admin.adminId)
     if (!admin || !admin.isSuperAdmin) {
-      return res.status(403).json({ code: 403, message: '权限不足，仅超级管理员可执行此操作' })
+      return res.status(FORBIDDEN).json({ code: FORBIDDEN, message: PERMISSION_DENIED_SUPERADMIN_ONLY })
     }
     next()
   } catch (error) {
     logger.error('Super admin check error:', error)
-    res.status(500).json({ code: 500, message: '服务器内部错误' })
+    res.status(INTERNAL_SERVER_ERROR).json({ code: INTERNAL_SERVER_ERROR, message: INTERNAL_ERR_MSG })
   }
 }
 

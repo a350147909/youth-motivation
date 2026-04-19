@@ -17,9 +17,12 @@
             style="width: 120px"
             @change="handleFilterChange"
           >
-            <el-option label="儿童版" value="child" />
-            <el-option label="青少年版" value="teen" />
-            <el-option label="家长版" value="parent" />
+            <el-option
+              v-for="item in ASSESSMENT_VERSION_OPTIONS"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="类型">
@@ -201,6 +204,7 @@ import { ElMessage } from 'element-plus'
 import { formatDateOrDefault } from '@/utils/formatters'
 import { logger } from '@/utils/logger'
 import { useAdminStore } from '@/stores/admin'
+import { ASSESSMENT_VERSION_OPTIONS } from '@/constants/versions'
 import api from '@/api'
 
 const adminStore = useAdminStore()

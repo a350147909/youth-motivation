@@ -8,34 +8,35 @@
 
 import QRCode from 'qrcode'
 import { logger } from './logger.js'
+import { THEMES } from '../constants/themes.js'
 
 const CANVAS_WIDTH = 750
 const CANVAS_HEIGHT = 1334
 
-const THEMES = {
+const SHARE_THEMES = {
   child: {
-    primary: '#FF6B35',
-    secondary: '#FFD93D',
-    bg: '#FFF9F0',
-    typeColor: '#FF6B35'
+    primary: THEMES.adventure.primary,
+    secondary: THEMES.adventure.secondary,
+    bg: THEMES.adventure.bg,
+    typeColor: THEMES.adventure.primary
   },
   teen: {
-    primary: '#3B82F6',
-    secondary: '#06B6D4',
-    bg: '#1E293B',
-    typeColor: '#3B82F6'
+    primary: THEMES.challenge.primary,
+    secondary: THEMES.challenge.secondary,
+    bg: THEMES.challenge.bg,
+    typeColor: THEMES.challenge.primary
   },
   parent: {
-    primary: '#1E3A5F',
-    secondary: '#0D9488',
-    bg: '#F3F4F6',
-    typeColor: '#1E3A5F'
+    primary: THEMES.professional.primary,
+    secondary: THEMES.professional.secondary,
+    bg: THEMES.professional.bg,
+    typeColor: THEMES.professional.primary
   },
   combo: {
-    primary: '#1E3A5F',
-    secondary: '#FF6B35',
-    bg: '#F3F4F6',
-    typeColor: '#1E3A5F'
+    primary: THEMES.professional.primary,
+    secondary: THEMES.adventure.primary,
+    bg: THEMES.professional.bg,
+    typeColor: THEMES.professional.primary
   }
 }
 
@@ -61,7 +62,7 @@ export async function generateShareImage(version, result, reportUrl, options = {
   canvas.width = CANVAS_WIDTH
   canvas.height = CANVAS_HEIGHT
   const ctx = canvas.getContext('2d')
-  const theme = THEMES[version] || THEMES.child
+  const theme = SHARE_THEMES[version] || SHARE_THEMES.child
 
   ctx.fillStyle = theme.bg
   ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT)

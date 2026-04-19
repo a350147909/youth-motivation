@@ -241,18 +241,18 @@ const downloadShareImage = () => {
   }
 
   &.child {
-    border-left: 4px solid #FF6B35;
-    .badge { background: #FFF3E0; color: #FF6B35; }
+    border-left: 4px solid var(--theme-child-primary, #FF6B35);
+    .badge { background: #FFF3E0; color: var(--theme-child-primary, #FF6B35); }
   }
 
   &.teen {
-    border-left: 4px solid #3B82F6;
-    .badge { background: #E3F2FD; color: #3B82F6; }
+    border-left: 4px solid var(--theme-teen-primary, #3B82F6);
+    .badge { background: #E3F2FD; color: var(--theme-teen-primary, #3B82F6); }
   }
 
   &.parent {
-    border-left: 4px solid #1E3A5F;
-    .badge { background: #ECEFF1; color: #1E3A5F; }
+    border-left: 4px solid var(--theme-parent-primary, #1E3A5F);
+    .badge { background: #ECEFF1; color: var(--theme-parent-primary, #1E3A5F); }
   }
 }
 

@@ -3,9 +3,9 @@ const { User, AuthCode, Assessment, Question } = require('../models')
 const models = require('../models')
 const { col, Op } = require('sequelize')
 const logger = require('../utils/logger')
-const { 
-  calculateChildResult, 
-  calculateTeenResult, 
+const {
+  calculateChildResult,
+  calculateTeenResult,
   calculateParentResult,
   generateReport,
   formatResponse,
@@ -13,6 +13,18 @@ const {
 } = require('../utils/helpers')
 const { versionCodeNames, getTypeName, getPortrait } = require('../data/assessmentMeta')
 const { getComboReport: getComboReportData } = require('../data/reports')
+const { HTTP_STATUS, ERROR_MESSAGES, AUTH_CODE_PATTERN, VALID_VERSIONS } = require('../constants')
+const { BAD_REQUEST, NOT_FOUND, INTERNAL_SERVER_ERROR, CONFLICT, FORBIDDEN } = HTTP_STATUS
+const {
+  REQUEST_PARAM_ERROR, INVALID_VERSION, ASSESSMENT_NOT_EXIST, AUTH_CODE_INVALID,
+  AUTH_CODE_NOT_FOUND, AUTH_CODE_VERSION_MISMATCH, ASSESSMENT_INCOMPLETE,
+  AUTH_CODE_USED, INTERNAL_SERVER_ERROR: INTERNAL_ERR_MSG,
+  INVALID_ASSESSMENT_VERSION, C_CODE_SAME_VERSION, SIBLING_NOT_COMPLETED,
+  ASSESSMENT_NOT_COMPLETED, AUTH_CODE_INVALID_STATUS, AUTH_CODE_ASSESSMENT_NOT_FOUND,
+  AUTH_CODE_NOT_USED, AUTH_CODE_NOT_EXIST, AUTH_CODE_ASSESSMENT_BINDING_NOT_EXIST,
+  C_CODE_REQUIRED, SIBLING_NOT_FOUND, UNABLE_TO_GENERATE_COMBO_REPORT,
+  NO_PERMISSION_TO_ACCESS_ASSESSMENT
+} = ERROR_MESSAGES
 
 function txUpdate(instance, data, t) {
   return t ? instance.update(data, { transaction: t }) : instance.update(data)
@@ -23,7 +35,7 @@ exports.deviceAuth = async (req, res) => {
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const { visitorId } = req.body
@@ -50,7 +62,7 @@ exports.deviceAuth = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Device auth error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -58,10 +70,9 @@ exports.deviceAuth = async (req, res) => {
 exports.getQuestions = async (req, res) => {
   try {
     const { version } = req.params
-    const validVersions = ['child', 'teen', 'parent']
-    
-    if (!validVersions.includes(version)) {
-      return res.status(400).json(formatResponse(400, '无效的版本'))
+
+    if (!VALID_VERSIONS.includes(version)) {
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, INVALID_VERSION))
     }
 
     const questions = await Question.findAll({
@@ -86,7 +97,7 @@ exports.getQuestions = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get questions error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -95,7 +106,7 @@ exports.submitAssessment = async (req, res) => {
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const { version, answers } = req.body
@@ -110,7 +121,7 @@ exports.submitAssessment = async (req, res) => {
     } else if (version === 'parent') {
       result = calculateParentResult(answers)
     } else {
-      return res.status(400).json(formatResponse(400, '无效的版本'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, INVALID_VERSION))
     }
 
     const assessment = await Assessment.create({
@@ -132,7 +143,7 @@ exports.submitAssessment = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Submit assessment error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -148,7 +159,7 @@ exports.getAssessment = async (req, res) => {
     })
 
     if (!assessment) {
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
     const isAuthorized = !!assessment.authCodeId
@@ -188,7 +199,6 @@ exports.getAssessment = async (req, res) => {
     }
 
     if (isAuthorized) {
-      // 动态生成报告，确保模板更新后用户能看到最新内容
       response.reportContent = generateReport(assessment.version, {
         type: assessment.typeResult,
         score: assessment.score
@@ -198,7 +208,7 @@ exports.getAssessment = async (req, res) => {
     res.json(formatResponse(0, 'success', response))
   } catch (error) {
     logger.error('Get assessment error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -211,15 +221,15 @@ exports.validateAuthCode = async (req, res) => {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const { code, assessmentId } = req.body
     const user = req.user
 
-    if (!code || !/^[ETPC][a-zA-Z0-9]{7,15}$/.test(code)) {
+    if (!code || !AUTH_CODE_PATTERN.test(code)) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '授权码格式不正确', { error: 'AUTH_CODE_INVALID' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_INVALID, { error: 'AUTH_CODE_INVALID' }))
     }
 
     const findOpt = { where: { code } }
@@ -228,7 +238,7 @@ exports.validateAuthCode = async (req, res) => {
 
     if (!authCode) {
       if (t) await t.rollback()
-      return res.status(404).json(formatResponse(404, '授权码无效，请检查输入', { error: 'AUTH_CODE_NOT_FOUND' }))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, AUTH_CODE_NOT_FOUND, { error: 'AUTH_CODE_NOT_FOUND' }))
     }
 
     const assessOpt = { where: { id: assessmentId, userId: user.id } }
@@ -237,24 +247,24 @@ exports.validateAuthCode = async (req, res) => {
 
     if (!assessment) {
       if (t) await t.rollback()
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
     if (!assessment.score || !assessment.typeResult) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '测评尚未完成，无法绑定授权码', { error: 'ASSESSMENT_INCOMPLETE' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, ASSESSMENT_INCOMPLETE, { error: 'ASSESSMENT_INCOMPLETE' }))
     }
 
     const versionMap = { child: 'E', teen: 'T', parent: 'P' }
-    
+
     if (authCode.version === 'C') {
       return await handleCCodeValidation(authCode, assessment, user, versionMap, res, t)
     }
-    
+
     if (authCode.status === 'used') {
       if (authCode.assessmentId !== parseInt(assessmentId)) {
         if (t) await t.rollback()
-        return res.status(409).json(formatResponse(409, '该授权码已被使用，请重新输入', { error: 'AUTH_CODE_USED' }))
+        return res.status(CONFLICT).json(formatResponse(CONFLICT, AUTH_CODE_USED, { error: 'AUTH_CODE_USED' }))
       }
       if (t) await t.commit()
       return res.json(formatResponse(0, 'success', {
@@ -267,7 +277,7 @@ exports.validateAuthCode = async (req, res) => {
 
     if (authCode.version !== versionMap[assessment.version]) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '该授权码不适用于当前测评版本', { error: 'AUTH_CODE_VERSION_MISMATCH' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_VERSION_MISMATCH, { error: 'AUTH_CODE_VERSION_MISMATCH' }))
     }
 
     await txUpdate(authCode, {
@@ -289,32 +299,32 @@ exports.validateAuthCode = async (req, res) => {
   } catch (error) {
     try { if (t) await t.rollback() } catch (e) { /* no-op */ }
     logger.error('Validate auth code error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
 async function handleCCodeValidation(authCode, assessment, user, versionMap, res, t) {
   const now = new Date()
   const isChildOrTeen = ['child', 'teen'].includes(assessment.version)
-  
+
   if (authCode.status === 'unused') {
     if (!versionMap[assessment.version]) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '无效的测评版本', { error: 'INVALID_VERSION' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, INVALID_ASSESSMENT_VERSION, { error: 'INVALID_VERSION' }))
     }
-    
+
     const updateData = {
       status: 'used',
       assessmentId: assessment.id,
       usedAt: now
     }
-    
+
     if (isChildOrTeen) {
       updateData.childUsedAt = now
     } else {
       updateData.parentUsedAt = now
     }
-    
+
     await txUpdate(authCode, updateData, t)
 
     await txUpdate(assessment, { authCodeId: authCode.id }, t)
@@ -328,11 +338,11 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
       message: 'C码首次使用，已解锁当前版本报告'
     }))
   }
-  
+
   if (authCode.status === 'used') {
     if (authCode.assessmentId === assessment.id) {
       const comboStatus = await checkComboUnlockStatus(assessment, user)
-      
+
       if (t) await t.commit()
       return res.json(formatResponse(0, 'success', {
         valid: true,
@@ -343,41 +353,41 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
         comboStatus: comboStatus
       }))
     }
-    
+
     const originalAssessment = t
       ? await Assessment.findByPk(authCode.assessmentId, { transaction: t })
       : await Assessment.findByPk(authCode.assessmentId)
-    
+
     if (!originalAssessment) {
       if (t) await t.rollback()
-      return res.status(404).json(formatResponse(404, '授权码绑定的测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, AUTH_CODE_ASSESSMENT_NOT_FOUND))
     }
-    
+
     const currentIsChildOrTeen = ['child', 'teen'].includes(assessment.version)
     const currentIsParent = assessment.version === 'parent'
     const originalIsChildOrTeen = ['child', 'teen'].includes(originalAssessment.version)
     const originalIsParent = originalAssessment.version === 'parent'
-    
-    const isComplementaryVersion = (currentIsChildOrTeen && originalIsParent) || 
+
+    const isComplementaryVersion = (currentIsChildOrTeen && originalIsParent) ||
                                     (currentIsParent && originalIsChildOrTeen)
-    
+
     if (!isComplementaryVersion) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '该C码已用于同版本测评，无法重复使用', { error: 'C_CODE_SAME_VERSION' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, C_CODE_SAME_VERSION, { error: 'C_CODE_SAME_VERSION' }))
     }
-    
+
     if (!originalAssessment.score || !originalAssessment.typeResult) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '请先完成另一版本的测评', { error: 'SIBLING_NOT_COMPLETED' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, SIBLING_NOT_COMPLETED, { error: 'SIBLING_NOT_COMPLETED' }))
     }
-    
+
     if (!assessment.score || !assessment.typeResult) {
       if (t) await t.rollback()
-      return res.status(400).json(formatResponse(400, '请先完成当前测评', { error: 'ASSESSMENT_NOT_COMPLETED' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, ASSESSMENT_NOT_COMPLETED, { error: 'ASSESSMENT_NOT_COMPLETED' }))
     }
-    
+
     await txUpdate(assessment, { authCodeId: authCode.id }, t)
-    
+
     const updateData = {}
     if (isChildOrTeen) {
       updateData.childUsedAt = now
@@ -385,7 +395,7 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
       updateData.parentUsedAt = now
     }
     await txUpdate(authCode, updateData, t)
-    
+
     const comboResult = await generateComboReportPair(originalAssessment, assessment, t)
 
     if (t) await t.commit()
@@ -400,7 +410,7 @@ async function handleCCodeValidation(authCode, assessment, user, versionMap, res
   }
 
   if (t) await t.rollback()
-  return res.status(400).json(formatResponse(400, '授权码状态异常', { error: 'AUTH_CODE_INVALID_STATUS' }))
+  return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_INVALID_STATUS, { error: 'AUTH_CODE_INVALID_STATUS' }))
 }
 
 async function checkComboUnlockStatus(assessment, user) {
@@ -535,7 +545,7 @@ exports.getAssessmentHistory = async (req, res) => {
     res.json(formatResponse(0, 'success', { assessments: result }))
   } catch (error) {
     logger.error('Get assessment history error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -545,16 +555,14 @@ exports.getSiblingAssessment = async (req, res) => {
     const { id } = req.params
     const user = req.user
 
-    // 查询当前assessment
     const currentAssessment = await Assessment.findOne({
       where: { id, userId: user.id, isDeleted: false }
     })
 
     if (!currentAssessment) {
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
-    // 确定目标版本：child/teen → parent，parent → child/teen
     let targetVersions
     if (currentAssessment.version === 'parent') {
       targetVersions = ['child', 'teen']
@@ -562,14 +570,12 @@ exports.getSiblingAssessment = async (req, res) => {
       targetVersions = ['parent']
     }
 
-    // 查询同设备的用户（包括当前用户）
     const siblings = await User.findAll({
       where: { visitorId: user.visitorId }
     })
 
     const siblingUserIds = siblings.map(u => u.id)
 
-    // 查询另一版本的已完成测评
     const siblingAssessment = await Assessment.findOne({
       where: {
         userId: siblingUserIds,
@@ -598,7 +604,7 @@ exports.getSiblingAssessment = async (req, res) => {
     res.json(formatResponse(0, 'success', response))
   } catch (error) {
     logger.error('Get sibling assessment error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -613,7 +619,7 @@ exports.canUnlockCombo = async (req, res) => {
     })
 
     if (!assessment) {
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
     const result = {
@@ -657,10 +663,10 @@ exports.canUnlockCombo = async (req, res) => {
       result.siblingCompleted = true
       result.siblingVersion = siblingAssessment.version
       result.siblingAuthorized = !!siblingAssessment.authCodeId
-      
+
       if (result.hasCCode && result.currentCompleted && result.siblingCompleted && result.siblingAuthorized) {
         result.canUnlock = true
-        
+
         if (!assessment.hasComboReport) {
           await assessment.update({ hasComboReport: true })
           result.hasComboReport = true
@@ -671,7 +677,7 @@ exports.canUnlockCombo = async (req, res) => {
     res.json(formatResponse(0, 'success', result))
   } catch (error) {
     logger.error('Can unlock combo error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -681,18 +687,18 @@ exports.getAssessmentByAuthCode = async (req, res) => {
     const { code } = req.params
     const user = req.user
 
-    if (!code || !/^[ETPC][a-zA-Z0-9]{7,15}$/.test(code)) {
-      return res.status(400).json(formatResponse(400, '授权码格式不正确'))
+    if (!code || !AUTH_CODE_PATTERN.test(code)) {
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_INVALID))
     }
 
     const authCode = await AuthCode.findOne({ where: { code } })
 
     if (!authCode) {
-      return res.status(404).json(formatResponse(404, '授权码不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, AUTH_CODE_NOT_EXIST))
     }
 
     if (authCode.status === 'unused') {
-      return res.status(400).json(formatResponse(400, '该授权码尚未使用'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_NOT_USED))
     }
 
     const assessment = await Assessment.findOne({
@@ -701,7 +707,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
     })
 
     if (!assessment) {
-      return res.status(404).json(formatResponse(404, '绑定的测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, AUTH_CODE_ASSESSMENT_BINDING_NOT_EXIST))
     }
 
     const response = {
@@ -797,7 +803,7 @@ exports.getAssessmentByAuthCode = async (req, res) => {
     res.json(formatResponse(0, 'success', response))
   } catch (error) {
     logger.error('Get assessment by auth code error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -807,28 +813,24 @@ exports.getComboReport = async (req, res) => {
     const { id } = req.params
     const user = req.user
 
-    // 2. 查询当前assessment
     const currentAssessment = await Assessment.findOne({
       where: { id, userId: user.id, isDeleted: false },
       include: [{ model: AuthCode, as: 'authCode', required: false }]
     })
 
     if (!currentAssessment) {
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
-    // 3. 验证是否已使用C码解锁
     const authCode = currentAssessment.authCode
     if (!authCode || authCode.version !== 'C') {
-      return res.status(403).json(formatResponse(403, '请先使用C码解锁组合报告', { error: 'C_CODE_REQUIRED' }))
+      return res.status(FORBIDDEN).json(formatResponse(FORBIDDEN, C_CODE_REQUIRED, { error: 'C_CODE_REQUIRED' }))
     }
 
-    // 3.5 当前测评必须已完成
     if (!currentAssessment.score || !currentAssessment.typeResult) {
-      return res.status(400).json(formatResponse(400, '请先完成当前测评', { error: 'ASSESSMENT_NOT_COMPLETED' }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, ASSESSMENT_NOT_COMPLETED, { error: 'ASSESSMENT_NOT_COMPLETED' }))
     }
 
-    // 4. 查询关联的另一版本assessment（必须已完成且已授权）
     let targetVersions
     if (['child', 'teen'].includes(currentAssessment.version)) {
       targetVersions = ['parent']
@@ -850,12 +852,9 @@ exports.getComboReport = async (req, res) => {
     })
 
     if (!siblingAssessment) {
-      return res.status(404).json(formatResponse(404, '请先解锁另一版本的测评报告', { error: 'SIBLING_NOT_FOUND' }))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, SIBLING_NOT_FOUND, { error: 'SIBLING_NOT_FOUND' }))
     }
 
-    // 5. 当前测评已使用C码 + 两版本均已完成 = 可查看组合报告（PRD: 同一设备两版本完成后自动解锁）
-
-    // 6. 确定child和parent assessment
     let childAssessment, parentAssessment
     if (['child', 'teen'].includes(currentAssessment.version)) {
       childAssessment = currentAssessment
@@ -865,15 +864,14 @@ exports.getComboReport = async (req, res) => {
       parentAssessment = currentAssessment
     }
 
-    // 7. 导入并使用 reports.js 中的 getComboReport
     const { getComboReport } = require('../data/reports')
     const comboReport = getComboReport(parentAssessment.typeResult, childAssessment.typeResult)
 
     if (!comboReport) {
-      return res.status(500).json(formatResponse(500, '生成组合报告失败'))
+      return res.status(INTERNAL_SERVER_ERROR)
+        .json(formatResponse(INTERNAL_SERVER_ERROR, UNABLE_TO_GENERATE_COMBO_REPORT))
     }
 
-    // 8. 更新assessment的combo关联
     if (!currentAssessment.comboChildId || !currentAssessment.comboParentId) {
       await currentAssessment.update({
         comboChildId: childAssessment.id,
@@ -925,12 +923,11 @@ exports.generateShareImage = async (req, res) => {
     })
 
     if (!assessment) {
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
-    // IDOR protection: verify the requesting visitor owns this assessment
     if (!assessment.user || assessment.user.visitorId !== req.visitorId) {
-      return res.status(403).json(formatResponse(403, '无权访问该测评记录'))
+      return res.status(FORBIDDEN).json(formatResponse(FORBIDDEN, NO_PERMISSION_TO_ACCESS_ASSESSMENT))
     }
 
     const shareData = {
@@ -946,6 +943,6 @@ exports.generateShareImage = async (req, res) => {
     res.json(formatResponse(0, 'success', shareData))
   } catch (error) {
     logger.error('Generate share image error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }

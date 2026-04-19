@@ -6,24 +6,35 @@ const dayjs = require('dayjs')
 const XLSX = require('xlsx')
 const logger = require('../utils/logger')
 const { versionCodeNames, versionKeyNames, getTypeName } = require('../data/assessmentMeta')
+const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants')
+const { BAD_REQUEST, UNAUTHORIZED, LOCKED, FORBIDDEN, NOT_FOUND, INTERNAL_SERVER_ERROR } = HTTP_STATUS
+const {
+  REQUEST_PARAM_ERROR, USERNAME_OR_PASSWORD_ERROR, ACCOUNT_LOCKED,
+  INTERNAL_SERVER_ERROR: INTERNAL_ERR_MSG, PASSWORD_REQUIRED,
+  PASSWORD_VERIFICATION_FAILED, ASSESSMENT_NOT_EXIST,
+  RECORD_NOT_EXIST_OR_NOT_DELETED, AUTH_CODE_NOT_EXIST,
+  AUTH_CODE_ALREADY_USED, USER_NOT_EXIST, EXPORT_FAILED,
+  USERNAME_ALREADY_EXISTS, ADMIN_NOT_EXIST, ORIGINAL_PASSWORD_ERROR,
+  CANNOT_DELETE_SELF, CANNOT_DELETE_SUPERADMIN
+} = ERROR_MESSAGES
 
 // 管理员登录
 exports.login = async (req, res) => {
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const { username, password } = req.body
 
     const admin = await Admin.findOne({ where: { username, isActive: 1 } })
     if (!admin) {
-      return res.status(401).json(formatResponse(401, '用户名或密码错误'))
+      return res.status(UNAUTHORIZED).json(formatResponse(UNAUTHORIZED, USERNAME_OR_PASSWORD_ERROR))
     }
 
     if (admin.lockedUntil && new Date(admin.lockedUntil) > new Date()) {
-      return res.status(423).json(formatResponse(423, '账户已锁定，请稍后再试'))
+      return res.status(LOCKED).json(formatResponse(LOCKED, ACCOUNT_LOCKED))
     }
 
     const isValid = await verifyPassword(password, admin.passwordHash)
@@ -44,7 +55,7 @@ exports.login = async (req, res) => {
         ip: req.ip
       })
 
-      return res.status(401).json(formatResponse(401, '用户名或密码错误'))
+      return res.status(UNAUTHORIZED).json(formatResponse(UNAUTHORIZED, USERNAME_OR_PASSWORD_ERROR))
     }
 
     await admin.update({ lastLoginAt: new Date(), loginAttempts: 0, lockedUntil: null })
@@ -69,7 +80,7 @@ exports.login = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Admin login error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -86,7 +97,7 @@ exports.logout = async (req, res) => {
     res.json(formatResponse(0, 'success'))
   } catch (error) {
     logger.error('Admin logout error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -149,7 +160,7 @@ exports.getOverview = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get overview error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -244,7 +255,7 @@ exports.getTrends = async (req, res) => {
     res.json(formatResponse(0, 'success', { dates, counts, versionBreakdown }))
   } catch (error) {
     logger.error('Get trends error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -253,7 +264,7 @@ exports.generateAuthCodes = async (req, res) => {
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const { version, count } = req.body
@@ -287,7 +298,7 @@ exports.generateAuthCodes = async (req, res) => {
     res.json(formatResponse(0, 'success', { generated: count, codes }))
   } catch (error) {
     logger.error('Generate auth codes error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -333,7 +344,7 @@ exports.getAuthCodes = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get auth codes error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -381,7 +392,7 @@ exports.getUsers = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get users error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -439,7 +450,7 @@ exports.getAssessments = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get assessments error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -497,7 +508,7 @@ exports.getDeletedAssessments = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get deleted assessments error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -508,19 +519,19 @@ exports.deleteAssessment = async (req, res) => {
     const { password, reason } = req.body
 
     if (!password) {
-      return res.status(400).json(formatResponse(400, '请输入管理员密码'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, PASSWORD_REQUIRED))
     }
 
     const admin = await Admin.findByPk(req.admin.adminId)
     const isValid = await verifyPassword(password, admin.passwordHash)
     
     if (!isValid) {
-      return res.status(403).json(formatResponse(403, '密码验证失败'))
+      return res.status(FORBIDDEN).json(formatResponse(FORBIDDEN, PASSWORD_VERIFICATION_FAILED))
     }
 
     const assessment = await Assessment.findByPk(id)
     if (!assessment) {
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
     await assessment.update({ isDeleted: 1 })
@@ -536,7 +547,7 @@ exports.deleteAssessment = async (req, res) => {
     res.json(formatResponse(0, 'success'))
   } catch (error) {
     logger.error('Delete assessment error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -547,7 +558,7 @@ exports.restoreAssessment = async (req, res) => {
 
     const assessment = await Assessment.findByPk(id)
     if (!assessment || !assessment.isDeleted) {
-      return res.status(404).json(formatResponse(404, '记录不存在或未被删除'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, RECORD_NOT_EXIST_OR_NOT_DELETED))
     }
 
     await assessment.update({ isDeleted: 0 })
@@ -570,7 +581,7 @@ exports.restoreAssessment = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Restore assessment error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -581,11 +592,11 @@ exports.deleteAuthCode = async (req, res) => {
 
     const authCode = await AuthCode.findByPk(id)
     if (!authCode) {
-      return res.status(404).json(formatResponse(404, '授权码不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, AUTH_CODE_NOT_EXIST))
     }
 
     if (authCode.status === 'used') {
-      return res.status(400).json(formatResponse(400, '已使用的授权码无法删除'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_ALREADY_USED))
     }
 
     await authCode.destroy()
@@ -600,7 +611,7 @@ exports.deleteAuthCode = async (req, res) => {
     res.json(formatResponse(0, 'success'))
   } catch (error) {
     logger.error('Delete auth code error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -614,7 +625,7 @@ exports.getUser = async (req, res) => {
     })
 
     if (!user) {
-      return res.status(404).json(formatResponse(404, '用户不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, USER_NOT_EXIST))
     }
 
     const assessments = await Assessment.findAll({
@@ -640,7 +651,7 @@ exports.getUser = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get user error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -690,7 +701,7 @@ exports.getDistribution = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get distribution error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -701,7 +712,7 @@ exports.getUserAssessments = async (req, res) => {
 
     const user = await User.findByPk(id)
     if (!user) {
-      return res.status(404).json(formatResponse(404, '用户不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, USER_NOT_EXIST))
     }
 
     const { count, rows } = await Assessment.findAndCountAll({
@@ -732,7 +743,7 @@ exports.getUserAssessments = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get user assessments error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -749,7 +760,7 @@ exports.getAssessment = async (req, res) => {
     })
 
     if (!assessment || (assessment.isDeleted && !req.admin.isSuperAdmin)) {
-      return res.status(404).json(formatResponse(404, '测评记录不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ASSESSMENT_NOT_EXIST))
     }
 
     res.json(formatResponse(0, 'success', {
@@ -769,7 +780,7 @@ exports.getAssessment = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Get assessment error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -833,7 +844,7 @@ exports.exportAssessments = async (req, res) => {
     res.send(buffer)
   } catch (error) {
     logger.error('Export assessments error:', error)
-    res.status(500).json(formatResponse(500, '导出失败'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, EXPORT_FAILED))
   }
 }
 
@@ -892,7 +903,7 @@ exports.exportAuthCodes = async (req, res) => {
     res.send(buffer)
   } catch (error) {
     logger.error('Export auth codes error:', error)
-    res.status(500).json(formatResponse(500, '导出失败'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, EXPORT_FAILED))
   }
 }
 
@@ -904,7 +915,7 @@ exports.exportUserData = async (req, res) => {
 
     const user = await User.findByPk(id)
     if (!user) {
-      return res.status(404).json(formatResponse(404, '用户不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, USER_NOT_EXIST))
     }
 
     const assessments = await Assessment.findAll({
@@ -1018,7 +1029,7 @@ exports.exportUserData = async (req, res) => {
     res.send(buffer)
   } catch (error) {
     logger.error('Export user data error:', error)
-    res.status(500).json(formatResponse(500, '导出失败'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, EXPORT_FAILED))
   }
 }
 
@@ -1027,7 +1038,7 @@ exports.createAdmin = async (req, res) => {
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const { username, password, isSuperAdmin: newAdminIsSuperAdmin } = req.body
@@ -1035,7 +1046,7 @@ exports.createAdmin = async (req, res) => {
     // 检查用户名是否已存在
     const existingAdmin = await Admin.findOne({ where: { username } })
     if (existingAdmin) {
-      return res.status(400).json(formatResponse(400, '用户名已存在'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, USERNAME_ALREADY_EXISTS))
     }
 
     // 创建新管理员
@@ -1062,7 +1073,7 @@ exports.createAdmin = async (req, res) => {
     }))
   } catch (error) {
     logger.error('Create admin error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -1084,7 +1095,7 @@ exports.getAdmins = async (req, res) => {
     }))))
   } catch (error) {
     logger.error('Get admins error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -1093,19 +1104,19 @@ exports.changeOwnPassword = async (req, res) => {
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const { oldPassword, newPassword } = req.body
     const admin = await Admin.findByPk(req.admin.adminId)
 
     if (!admin) {
-      return res.status(404).json(formatResponse(404, '管理员不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ADMIN_NOT_EXIST))
     }
 
     const isValid = await verifyPassword(oldPassword, admin.passwordHash)
     if (!isValid) {
-      return res.status(400).json(formatResponse(400, '原密码错误'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, ORIGINAL_PASSWORD_ERROR))
     }
 
     const passwordHash = await hashPassword(newPassword)
@@ -1122,7 +1133,7 @@ exports.changeOwnPassword = async (req, res) => {
     res.json(formatResponse(0, 'success'))
   } catch (error) {
     logger.error('Change own password error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -1133,16 +1144,16 @@ exports.deleteAdmin = async (req, res) => {
 
     const adminId = parseInt(req.params.id)
     if (adminId === currentAdmin.id) {
-      return res.status(400).json(formatResponse(400, '不能删除自己'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, CANNOT_DELETE_SELF))
     }
 
     const targetAdmin = await Admin.findByPk(adminId)
     if (!targetAdmin) {
-      return res.status(404).json(formatResponse(404, '管理员不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ADMIN_NOT_EXIST))
     }
 
     if (targetAdmin.isSuperAdmin) {
-      return res.status(400).json(formatResponse(400, '不能删除超级管理员'))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, CANNOT_DELETE_SUPERADMIN))
     }
 
     await targetAdmin.destroy()
@@ -1158,7 +1169,7 @@ exports.deleteAdmin = async (req, res) => {
     res.json(formatResponse(0, 'success'))
   } catch (error) {
     logger.error('Delete admin error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }
 
@@ -1167,7 +1178,7 @@ exports.changeAdminPassword = async (req, res) => {
   try {
     const errors = validationResult(req)
     if (!errors.isEmpty()) {
-      return res.status(400).json(formatResponse(400, '请求参数错误', { errors: errors.array() }))
+      return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
     }
 
     const adminId = parseInt(req.params.id)
@@ -1175,7 +1186,7 @@ exports.changeAdminPassword = async (req, res) => {
 
     const targetAdmin = await Admin.findByPk(adminId)
     if (!targetAdmin) {
-      return res.status(404).json(formatResponse(404, '管理员不存在'))
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, ADMIN_NOT_EXIST))
     }
 
     const passwordHash = await hashPassword(newPassword)
@@ -1192,6 +1203,6 @@ exports.changeAdminPassword = async (req, res) => {
     res.json(formatResponse(0, 'success'))
   } catch (error) {
     logger.error('Change admin password error:', error)
-    res.status(500).json(formatResponse(500, '服务器内部错误'))
+    res.status(INTERNAL_SERVER_ERROR).json(formatResponse(INTERNAL_SERVER_ERROR, INTERNAL_ERR_MSG))
   }
 }

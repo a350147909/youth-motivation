@@ -113,17 +113,17 @@ const handleSubmit = async () => {
   background: linear-gradient(135deg, #f5f7fa 0%, #e4e8ec 100%);
 
   &.child {
-    --theme-primary: #FF6B35;
-    --theme-secondary: #FFD93D;
-    --theme-bg: #FFF9F0;
-    background: linear-gradient(135deg, #FFF9F0 0%, #FFE4CC 100%);
+    --theme-primary: var(--theme-child-primary, #FF6B35);
+    --theme-secondary: var(--theme-child-secondary, #FFD93D);
+    --theme-bg: var(--theme-child-bg, #FFF9F0);
+    background: linear-gradient(135deg, var(--theme-child-bg, #FFF9F0) 0%, #FFE4CC 100%);
   }
 
   &.teen {
-    --theme-primary: #3B82F6;
-    --theme-secondary: #06B6D4;
-    --theme-bg: #1E293B;
-    background: linear-gradient(135deg, #1E293B 0%, #0f172a 100%);
+    --theme-primary: var(--theme-teen-primary, #3B82F6);
+    --theme-secondary: var(--theme-teen-secondary, #06B6D4);
+    --theme-bg: var(--theme-teen-bg, #1E293B);
+    background: linear-gradient(135deg, var(--theme-teen-bg, #1E293B) 0%, #0f172a 100%);
 
     .auth-card {
       background: rgba(255, 255, 255, 0.95);
@@ -135,10 +135,10 @@ const handleSubmit = async () => {
   }
 
   &.parent {
-    --theme-primary: #1E3A5F;
-    --theme-secondary: #0D9488;
-    --theme-bg: #F3F4F6;
-    background: linear-gradient(135deg, #F3F4F6 0%, #d1d5db 100%);
+    --theme-primary: var(--theme-parent-primary, #1E3A5F);
+    --theme-secondary: var(--theme-parent-secondary, #0D9488);
+    --theme-bg: var(--theme-parent-bg, #F3F4F6);
+    background: linear-gradient(135deg, var(--theme-parent-bg, #F3F4F6) 0%, #d1d5db 100%);
   }
 }
 

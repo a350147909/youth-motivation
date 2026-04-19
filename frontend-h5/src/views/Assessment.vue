@@ -237,21 +237,21 @@ const goBack = () => {
   flex-direction: column;
 
   &.child {
-    .progress-fill { background: #FF6B35; }
-    .option.selected { border-color: #FF6B35; background: #FFF3E0; }
-    .btn-next { background: #FF6B35; }
+    .progress-fill { background: var(--theme-child-primary, #FF6B35); }
+    .option.selected { border-color: var(--theme-child-primary, #FF6B35); background: #FFF3E0; }
+    .btn-next { background: var(--theme-child-primary, #FF6B35); }
   }
 
   &.teen {
-    .progress-fill { background: #3B82F6; }
-    .option.selected { border-color: #3B82F6; background: #EFF6FF; }
-    .btn-next { background: #3B82F6; }
+    .progress-fill { background: var(--theme-teen-primary, #3B82F6); }
+    .option.selected { border-color: var(--theme-teen-primary, #3B82F6); background: #EFF6FF; }
+    .btn-next { background: var(--theme-teen-primary, #3B82F6); }
   }
 
   &.parent {
-    .progress-fill { background: #1E3A5F; }
-    .option.selected { border-color: #1E3A5F; background: #ECEFF1; }
-    .btn-next { background: #1E3A5F; }
+    .progress-fill { background: var(--theme-parent-primary, #1E3A5F); }
+    .option.selected { border-color: var(--theme-parent-primary, #1E3A5F); background: #ECEFF1; }
+    .btn-next { background: var(--theme-parent-primary, #1E3A5F); }
   }
 }
 
