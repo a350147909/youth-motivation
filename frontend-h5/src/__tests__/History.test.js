@@ -3,6 +3,7 @@ import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import History from '../views/History.vue'
 import { assessmentService } from '../services/api.service'
+import { getVersionName, getVersionIcon, getVersionClass, formatDate } from '../utils/version-helpers'
 
 vi.mock('../services/api.service', () => ({
   assessmentService: {
@@ -50,37 +51,25 @@ describe('History.vue', () => {
   })
 
   it('returns correct version name', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
-    const wrapper = mount(History)
-    
-    expect(wrapper.vm.getVersionName('child')).toBe('儿童版')
-    expect(wrapper.vm.getVersionName('teen')).toBe('青少年版')
-    expect(wrapper.vm.getVersionName('parent')).toBe('家长版')
+    expect(getVersionName('child')).toBe('儿童版')
+    expect(getVersionName('teen')).toBe('青少年版')
+    expect(getVersionName('parent')).toBe('家长版')
   })
 
   it('returns correct version icon', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
-    const wrapper = mount(History)
-    
-    expect(wrapper.vm.getVersionIcon('child')).toBe('🧒')
-    expect(wrapper.vm.getVersionIcon('teen')).toBe('🎮')
-    expect(wrapper.vm.getVersionIcon('parent')).toBe('👨‍👩‍👧‍👦')
+    expect(getVersionIcon('child')).toBe('🧒')
+    expect(getVersionIcon('teen')).toBe('🎮')
+    expect(getVersionIcon('parent')).toBe('👨‍👩‍👧‍👦')
   })
 
   it('returns correct version class', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
-    const wrapper = mount(History)
-    
-    expect(wrapper.vm.getVersionClass('child')).toBe('adventure')
-    expect(wrapper.vm.getVersionClass('teen')).toBe('challenge')
-    expect(wrapper.vm.getVersionClass('parent')).toBe('professional')
+    expect(getVersionClass('child')).toBe('adventure')
+    expect(getVersionClass('teen')).toBe('challenge')
+    expect(getVersionClass('parent')).toBe('professional')
   })
 
   it('formats date correctly', () => {
-    assessmentService.getHistory.mockResolvedValue({ data: { data: { assessments: [] } } })
-    const wrapper = mount(History)
-
-    const formatted = wrapper.vm.formatDate('2026-01-15T10:00:00Z')
+    const formatted = formatDate('2026-01-15T10:00:00Z')
     expect(formatted).toMatch(/2026/)
   })
 })

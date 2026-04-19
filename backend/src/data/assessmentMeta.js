@@ -73,6 +73,8 @@ const portraits = {
   laissez_faire: '您是给孩子充分自由的放任无力型家长，对孩子的学习和成长基本放任自流。'
 }
 
+const VERSION_MAP = { child: 'E', teen: 'T', parent: 'P' }
+
 function getVersionName(version) {
   return versionCodeNames[version] || versionKeyNames[version] || version
 }
@@ -105,6 +107,7 @@ function getFlatTypeName(type, version) {
 module.exports = {
   versionCodeNames,
   versionKeyNames,
+  VERSION_MAP,
   typeNames,
   childFlatTypeNames,
   teenFlatTypeNames,

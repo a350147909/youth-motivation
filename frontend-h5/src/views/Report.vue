@@ -21,57 +21,22 @@
 
       <!-- Report Content (hidden when combo tab is active in combo mode) -->
       <template v-if="!isComboMode || activeTab !== 'combo'">
-      <!-- Summary Section -->
-      <ReportSummary
-        :score="displayedData.score || 0"
-        :portrait="displayedData.portrait
-          || displayedData.reportContent?.portrait
-          || displayedData.typeDescription
-          || '暂无描述'"
-        :theme="activeThemeClass"
-      />
-  
-        <!-- Core Traits Section -->
-        <ReportSection
-          :title="traitsTitle"
-          icon="✨"
-          :content="displayedData.traits || displayedData.reportContent?.traits"
-          :theme="activeThemeClass"
-          type="traits"
+        <ReportContent
+          ref="reportContentRef"
+          :score="displayedData.score || 0"
+          :portrait="displayedData.portrait
+            || displayedData.reportContent?.portrait
+            || displayedData.typeDescription"
+          :type-name="displayedData.typeName"
+          :traits="displayedData.traits || displayedData.reportContent?.traits"
+          :advantages="advantagesList"
+          :weaknesses="weaknessesList"
           :is-authorized="isAuthorized"
-          @toggle-auth="toggleAuthSection"
-        />
-
-        <!-- Advantages Section -->
-        <ReportSection
-          :title="advantagesTitle"
-          icon="🌟"
-          :items="advantagesList"
+          :assessment-id="props.assessmentId"
           :theme="activeThemeClass"
-          type="advantages"
-          :is-authorized="isAuthorized"
           @toggle-auth="toggleAuthSection"
+          @auth-success="handleAuthSuccess"
         />
-
-        <!-- Weaknesses Section -->
-        <ReportSection
-          :title="weaknessesTitle"
-          icon="🎯"
-          :items="weaknessesList"
-          :theme="activeThemeClass"
-          type="weaknesses"
-          :is-authorized="isAuthorized"
-          @toggle-auth="toggleAuthSection"
-        />
-
-      <!-- Authorization Code Section (shown when not authorized, hidden in combo mode) -->
-      <ReportAuthSection
-        ref="authSectionRef"
-        v-if="!isAuthorized"
-        :assessment-id="props.assessmentId"
-        :theme="themeClass"
-        @success="handleAuthSuccess"
-      />
       </template><!-- end report content for current/sibling tab -->
 
       <!-- Combo Inline Report (shown when combo tab is active in C-code mode) -->
@@ -141,15 +106,20 @@
         <p>正在加载报告...</p>
       </div>
 
-      <!-- Share Modal -->
-      <ShareModal
-        :visible="showShareModal"
-        :share-image-url="shareImageUrl"
-        :theme="buttonTheme"
+      <!-- Share Image Generator -->
+      <ShareImageGenerator
+        ref="shareImageGeneratorRef"
+        :is-combo-mode="isComboMode"
+        :current-version="currentVersion"
+        :merged-result="mergedResult"
+        :sibling-result="siblingResult"
+        :combo-data="comboData"
+        :is-authorized="isAuthorized"
+        :missing-versions="missingVersions"
+        :displayed-data="displayedData"
         :assessment-id="props.assessmentId"
-        :type-name="mergedResult.typeName"
-        :score="mergedResult.score"
-        @close="showShareModal = false"
+        :is-combo-modal-open="showComboModal"
+        @share-complete="handleShareComplete"
       />
     </div>
   </div>
@@ -164,16 +134,14 @@ import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
 import ReportTabs from '../components/base/ReportTabs.vue'
 import ReportHeader from '../components/report/ReportHeader.vue'
-import ReportSummary from '../components/report/ReportSummary.vue'
-import ReportSection from '../components/report/ReportSection.vue'
-import ReportAuthSection from '../components/report/ReportAuthSection.vue'
 import ReportActions from '../components/report/ReportActions.vue'
 import ComboReport from '../components/report/ComboReport.vue'
 import ComboPromoSection from '../components/report/ComboPromoSection.vue'
 import ComboGuidanceSection from '../components/report/ComboGuidanceSection.vue'
-import ShareModal from '../components/report/ShareModal.vue'
-import { generateShareImage } from '../utils/share-canvas.js'
+import ReportContent from '../components/report/ReportContent.vue'
+import ShareImageGenerator from '../components/report/ShareImageGenerator.vue'
 import { sessionStorageGet, sessionStorageRemove } from '../utils/storage'
+import { logger } from '@/utils/logger'
 
 const props = defineProps({
   assessmentId: {
@@ -208,18 +176,17 @@ function getVersionReportLabel(version) {
 // State
 const loading = ref(false)
 const generatingImage = ref(false)
-const showShareModal = ref(false)
-const shareImageUrl = ref('')
 const localResult = ref({})
 const canViewCombo = ref(false)
 const siblingAssessment = ref(null)
 const showComboModal = ref(false)
 const comboData = ref(null)
 const comboReportRef = ref(null)
+const shareImageGeneratorRef = ref(null)
+const reportContentRef = ref(null)
 
 // Authorization code state
 const isAuthorized = ref(false)
-const authSectionRef = ref(null)
 
 // Combo tab state (C-code mode)
 const isComboMode = computed(() => route.query?.combo === 'true')
@@ -271,34 +238,6 @@ const typeIcon = computed(() => {
     'parent': '📊'
   }
   return icons[displayVersion.value] || '✨'
-})
-
-// Computed: Section titles based on version
-const traitsTitle = computed(() => {
-  const titles = {
-    'child': '探险特质',
-    'teen': '核心特质',
-    'parent': '核心特质'
-  }
-  return titles[displayVersion.value] || '核心特质'
-})
-
-const advantagesTitle = computed(() => {
-  const titles = {
-    'child': '天赋优势',
-    'teen': '优势天赋',
-    'parent': '教育优势'
-  }
-  return titles[displayVersion.value] || '优势天赋'
-})
-
-const weaknessesTitle = computed(() => {
-  const titles = {
-    'child': '成长建议',
-    'teen': '进阶空间',
-    'parent': '提升建议'
-  }
-  return titles[displayVersion.value] || '成长空间'
 })
 
 // Computed: Advantages list
@@ -476,8 +415,8 @@ const fetchReport = async () => {
         await checkSiblingAssessment()
       }
     }
-  } catch {
-    // Error fetching report - silently fail
+  } catch (error) {
+    logger.error('Failed to fetch report', { assessmentId: props.assessmentId, error })
   } finally {
     loading.value = false
   }
@@ -487,14 +426,15 @@ const checkSiblingAssessment = async () => {
   try {
     const siblingData = await assessmentStore.getSiblingAssessment(props.assessmentId)
     siblingAssessment.value = siblingData
-  } catch {
+  } catch (error) {
+    logger.error('Failed to check sibling assessment', { assessmentId: props.assessmentId, error })
     siblingAssessment.value = null
   }
 }
 
 // Authorization code handlers
 const toggleAuthSection = () => {
-  authSectionRef.value?.toggle()
+  reportContentRef.value?.toggleAuth()
 }
 
 const handleAuthSuccess = async (unlockData) => {
@@ -535,88 +475,16 @@ const handleViewCombo = () => {
 const handleShare = async () => {
   generatingImage.value = true
   try {
-    const shouldShareCombo = isComboMode.value || (showComboModal.value && comboData.value)
-
-    // Compute combo display types following design spec: parent type × child type
-    let resultTypeName = mergedResult.value.typeName || '探索者'
-    let comboSecondType = undefined
-    if (shouldShareCombo) {
-      if (comboData.value) {
-        resultTypeName = comboData.value.parentType || mergedResult.value.typeName || '探索者'
-        comboSecondType = comboData.value.childType || siblingResult.value?.typeName
-      } else {
-        const isParentView = currentVersion.value === 'parent'
-        resultTypeName = isParentView ? mergedResult.value.typeName : siblingResult.value?.typeName
-        comboSecondType = isParentView ? siblingResult.value?.typeName : mergedResult.value.typeName
-      }
-    }
-
-    const result = {
-      typeName: resultTypeName,
-      score: mergedResult.value.score ?? 0,
-      portrait: mergedResult.value.portrait || mergedResult.value.typeDescription || '通过测评了解你的学习动力类型'
-    }
-
-    // Generate QR code locally pointing to this report page
-    const queryParams = new URLSearchParams()
-    queryParams.set('source', 'share')
-    if (shouldShareCombo) queryParams.set('combo', 'true')
-    if (route.query?.siblingId) queryParams.set('siblingId', route.query.siblingId)
-    if (route.query?.siblingVersion) queryParams.set('siblingVersion', route.query.siblingVersion)
-    const queryString = queryParams.toString()
-    const reportUrl = `${window.location.origin}/report/${props.assessmentId}${queryString ? '?' + queryString : ''}`
-
-    // Compute version code and name
-    const versionCodeMap = { child: 'E', teen: 'T', parent: 'P' }
-    const versionNameMap = { child: '儿童版', teen: '青少年版', parent: '家长版' }
-    const versionCode = shouldShareCombo ? 'C' : (versionCodeMap[currentVersion.value] || 'E')
-    const versionName = shouldShareCombo ? '组合版' : (versionNameMap[currentVersion.value] || '儿童版')
-
-    // Compute lock state and message
-    const isLocked = !isAuthorized.value
-    const lockMessage = shouldShareCombo && missingVersions.value?.length > 0
-      ? `邀请${missingVersions.value.map(v => v.label).join('和')}完成测评，解锁组合报告`
-      : undefined
-
-    // Compute tags from traits (extract first 3 keywords)
-    let tags = []
-    const traits = displayedData.value?.traits || displayedData.value?.reportContent?.traits
-    if (traits) {
-      if (Array.isArray(traits)) {
-        tags = traits.slice(0, 3)
-      } else if (typeof traits === 'string') {
-        // Extract meaningful phrases from traits string (comma/semicolon separated)
-        const parts = traits.split(/[,，;；]/).map(s => s.trim()).filter(s => s.length > 0 && s.length < 10)
-        tags = parts.slice(0, 3)
-      }
-    }
-
-    const versionMaxScore = {
-      child: 50,
-      teen: 30,
-      parent: 8
-    }
-
-    shareImageUrl.value = await generateShareImage(
-      shouldShareCombo ? 'combo' : currentVersion.value,
-      result,
-      reportUrl,
-      {
-        isLocked,
-        lockMessage,
-        comboSecondType,
-        tags,
-        versionCode,
-        versionName,
-        maxScore: versionMaxScore[currentVersion.value] || 100
-      }
-    )
-    showShareModal.value = true
+    await shareImageGeneratorRef.value?.generate()
   } catch {
     alert('生成分享图失败，请重试')
   } finally {
     generatingImage.value = false
   }
+}
+
+const handleShareComplete = () => {
+  // Share image generated and modal shown by ShareImageGenerator
 }
 
 const handleBack = () => {

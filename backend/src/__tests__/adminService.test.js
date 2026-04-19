@@ -52,10 +52,10 @@ jest.mock('../data/assessmentMeta', () => ({
 const {
   deleteAssessment,
   restoreAssessment,
-  deleteAuthCode,
   getUser,
   getAssessment
-} = require('../services/adminService')
+} = require('../services/assessmentManagementService')
+const { deleteAuthCode } = require('../services/authCodeService')
 const { NotFoundError, BusinessError } = require('../middleware/errorHandler')
 
 beforeEach(() => {

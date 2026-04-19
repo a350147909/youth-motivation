@@ -1,22 +1,25 @@
 // Theme tokens - Design System
 :root {
   // Adventure Theme (Kids) - 探险主题
-  --adventure-primary: #FF6B35;
+  --theme-adventure-primary: #FF6B35;
   --adventure-secondary: #FFD93D;
   --adventure-bg: #FFF9F0;
   --adventure-text: #5D4E37;
 
   // Challenge Theme (Teen) - 闯关主题
-  --challenge-primary: #4A90D9;
+  --theme-challenge-primary: #4A90D9;
   --challenge-secondary: #06B6D4;
   --challenge-bg: #1E293B;
   --challenge-text: #F8FAFC;
 
   // Professional Theme (Parent) - 专业分析主题
-  --professional-primary: #1E3A5F;
+  --theme-professional-primary: #1E3A5F;
   --professional-secondary: #0D9488;
   --professional-bg: #F3F4F6;
   --professional-text: #1E293B;
+
+  // Combo Theme - 组合报告主题 (purple gradient)
+  --theme-combo-primary: #8B5CF6;
 
   // Neutral colors
   --white: #ffffff;

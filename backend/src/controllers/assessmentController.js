@@ -7,18 +7,19 @@ const { AppError } = require('../middleware/errorHandler')
 const { BAD_REQUEST } = HTTP_STATUS
 const { REQUEST_PARAM_ERROR, INVALID_VERSION, AUTH_CODE_INVALID } = ERROR_MESSAGES
 
-function handleServiceResult(promise, res) {
-  return promise.then(data => {
+async function handleResult(promise, res) {
+  try {
+    const data = await promise
     res.json(formatResponse(0, 'success', data))
-  }).catch(err => {
+  } catch (err) {
     if (err instanceof AppError) {
-      return res.status(err.statusCode).json(formatResponse(err.code, err.message, err.details))
+      res.status(err.statusCode).json(formatResponse(err.code, err.message, err.details))
+    } else {
+      throw err
     }
-    throw err
-  })
+  }
 }
 
-// 设备认证
 exports.deviceAuth = async (req, res) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
@@ -26,13 +27,12 @@ exports.deviceAuth = async (req, res) => {
   }
 
   const { visitorId, source } = req.body
-  return handleServiceResult(
+  return handleResult(
     assessmentService.authenticateDevice(visitorId, req.ip, req.headers['user-agent'], source || req.query.source || 'direct'),
     res
   )
 }
 
-// 获取题目
 exports.getQuestions = async (req, res) => {
   const { version } = req.params
 
@@ -40,13 +40,12 @@ exports.getQuestions = async (req, res) => {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, INVALID_VERSION))
   }
 
-  return handleServiceResult(
+  return handleResult(
     assessmentService.getQuestionsByVersion(version),
     res
   )
 }
 
-// 提交测评
 exports.submitAssessment = async (req, res) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
@@ -58,21 +57,19 @@ exports.submitAssessment = async (req, res) => {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, INVALID_VERSION))
   }
 
-  return handleServiceResult(
+  return handleResult(
     assessmentService.submitAssessment(req.user.id, version, answers),
     res
   )
 }
 
-// 获取测评结果
 exports.getAssessment = async (req, res) => {
-  return handleServiceResult(
+  return handleResult(
     assessmentService.getAssessmentWithCombo(req.params.id, req.user.id),
     res
   )
 }
 
-// 验证授权码
 exports.validateAuthCode = async (req, res) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
@@ -85,36 +82,33 @@ exports.validateAuthCode = async (req, res) => {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_INVALID, { error: 'AUTH_CODE_INVALID' }))
   }
 
-  return handleServiceResult(
+  return handleResult(
     assessmentService.validateAuthCode(code, assessmentId, req.user.id),
     res
   )
 }
 
-// 获取历史测评记录
 exports.getAssessmentHistory = async (req, res) => {
-  return handleServiceResult(
+  return handleResult(
     assessmentService.getAssessmentHistory(req.user.id),
     res
   )
 }
 
-// 查询同设备上另一版本的测评记录
 exports.getSiblingAssessment = async (req, res) => {
-  return handleServiceResult(
+  return handleResult(
     assessmentService.getSiblingAssessment(req.user.id, req.user.visitorId, req.params.id),
     res
   )
 }
 
 exports.canUnlockCombo = async (req, res) => {
-  return handleServiceResult(
+  return handleResult(
     assessmentService.canUnlockCombo(req.params.id, req.user.id),
     res
   )
 }
 
-// 通过授权码查找已绑定的报告
 exports.getAssessmentByAuthCode = async (req, res) => {
   const { code } = req.params
 
@@ -122,15 +116,14 @@ exports.getAssessmentByAuthCode = async (req, res) => {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, AUTH_CODE_INVALID))
   }
 
-  return handleServiceResult(
+  return handleResult(
     assessmentService.getAssessmentByAuthCode(code, req.user.id),
     res
   )
 }
 
-// 获取组合报告
 exports.getComboReport = async (req, res) => {
-  return handleServiceResult(
+  return handleResult(
     assessmentService.getComboReport(req.params.id, req.user.id),
     res
   )
@@ -140,7 +133,7 @@ exports.generateShareImage = async (req, res) => {
   const { id } = req.params
   const { type = 'single' } = req.query
 
-  return handleServiceResult(
+  return handleResult(
     assessmentService.generateShareData(id, req.visitorId, req.protocol, req.get && req.get('host'), type),
     res
   )

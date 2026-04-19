@@ -230,13 +230,6 @@ async function resetPassword(adminId, targetAdminId, newPassword) {
   })
 }
 
-const statsService = require('./statsService')
-const authCodeService = require('./authCodeService')
-const assessmentManagementService = require('./assessmentManagementService')
-
-// Backward compatibility re-exports - consumers should import directly from specific services
-// TODO: Remove these re-exports once all consumers migrated to direct service imports
-
 module.exports = {
   login,
   logout,
@@ -245,18 +238,5 @@ module.exports = {
   createAdmin,
   changePassword,
   deleteAdmin,
-  resetPassword,
-  getStats: statsService.getStats,
-  getTrends: statsService.getTrends,
-  getDistribution: statsService.getDistribution,
-  generateAuthCodes: authCodeService.generateAuthCodes,
-  getAuthCodes: authCodeService.getAuthCodes,
-  deleteAuthCode: authCodeService.deleteAuthCode,
-  getAssessments: assessmentManagementService.getAssessments,
-  getDeletedAssessments: assessmentManagementService.getDeletedAssessments,
-  getAssessment: assessmentManagementService.getAssessment,
-  deleteAssessment: assessmentManagementService.deleteAssessment,
-  restoreAssessment: assessmentManagementService.restoreAssessment,
-  getUser: assessmentManagementService.getUser,
-  getUserAssessments: assessmentManagementService.getUserAssessments
+  resetPassword
 }

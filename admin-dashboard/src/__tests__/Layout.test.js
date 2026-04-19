@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import Layout from '../views/Layout.vue'
 
 vi.mock('@/api', () => ({
@@ -32,7 +32,6 @@ vi.mock('@/stores/admin', () => ({
 
 import { useRoute, useRouter } from 'vue-router'
 import { useAdminStore } from '@/stores/admin'
-import api from '@/api'
 
 describe('Layout.vue', () => {
   let wrapper
@@ -116,6 +115,15 @@ describe('Layout.vue', () => {
             template: '<button :type="type" :loading="loading" @click="$emit(\'click\')"><slot /></button>',
             props: ['type', 'loading'],
             emits: ['click']
+          },
+          'UserMenu': {
+            template: '<div class="user-menu"><button @click="$emit(\'change-password\')">Change Password</button><button @click="$emit(\'logout\')">Logout</button></div>',
+            emits: ['change-password', 'logout']
+          },
+          'ChangePasswordDialog': {
+            template: '<div v-if="visible" class="change-password-dialog"><button @click="$emit(\'update:visible\', false)">Close</button><button @click="$emit(\'success\')">Success</button></div>',
+            props: ['visible'],
+            emits: ['update:visible', 'success']
           }
         }
       }
@@ -144,10 +152,10 @@ describe('Layout.vue', () => {
       expect(navTexts).toContain('评测')
     })
 
-    it('should display admin username', () => {
-      wrapper = createWrapper({ username: 'testadmin' })
+    it('should render UserMenu component', () => {
+      wrapper = createWrapper()
 
-      expect(wrapper.find('.admin-name').text()).toContain('testadmin')
+      expect(wrapper.find('.user-menu').exists()).toBe(true)
     })
 
     it('should show admin nav link when super admin', () => {
@@ -188,173 +196,55 @@ describe('Layout.vue', () => {
     })
   })
 
-  describe('Dropdown Menu', () => {
-    it('should open password dialog and clear form when change password clicked', async () => {
+  describe('Component Integration', () => {
+    it('should render ChangePasswordDialog component', async () => {
+      wrapper = createWrapper()
+      wrapper.vm.passwordDialogVisible = true
+      await flushPromises()
+
+      expect(wrapper.find('.change-password-dialog').exists()).toBe(true)
+    })
+
+    it('should open password dialog when UserMenu emits change-password', async () => {
       wrapper = createWrapper()
 
-      wrapper.vm.passwordForm.oldPassword = 'oldpass'
-      wrapper.vm.passwordForm.newPassword = 'newpass'
-      wrapper.vm.passwordForm.confirmPassword = 'confirmpass'
-
-      wrapper.vm.handleCommand('changePassword')
+      const userMenu = wrapper.find('.user-menu')
+      await userMenu.find('button').trigger('click')
 
       expect(wrapper.vm.passwordDialogVisible).toBe(true)
-      expect(wrapper.vm.passwordForm.oldPassword).toBe('')
-      expect(wrapper.vm.passwordForm.newPassword).toBe('')
-      expect(wrapper.vm.passwordForm.confirmPassword).toBe('')
     })
 
-    it('should call API, store logout, and router push on logout', async () => {
-      ElMessageBox.confirm.mockResolvedValue()
-      api.logout.mockResolvedValue({})
-
-      wrapper = createWrapper()
-      await wrapper.vm.handleLogout()
-      await flushPromises()
-
-      expect(api.logout).toHaveBeenCalledTimes(1)
-      expect(mockStoreLogout).toHaveBeenCalledTimes(1)
-      expect(mockPush).toHaveBeenCalledWith('/login')
-    })
-
-    it('should not logout when user cancels confirmation', async () => {
-      ElMessageBox.confirm.mockRejectedValue(new Error('cancel'))
-      api.logout.mockClear()
-
-      wrapper = createWrapper()
-
-      await expect(wrapper.vm.handleLogout()).rejects.toThrow('cancel')
-
-      expect(api.logout).not.toHaveBeenCalled()
-      expect(mockStoreLogout).not.toHaveBeenCalled()
-      expect(mockPush).not.toHaveBeenCalled()
-    })
-
-    it('should continue logout even when API error occurs', async () => {
-      ElMessageBox.confirm.mockResolvedValue()
-      api.logout.mockRejectedValue(new Error('API error'))
-
-      wrapper = createWrapper()
-      await wrapper.vm.handleLogout()
-      await flushPromises()
-
-      expect(mockStoreLogout).toHaveBeenCalledTimes(1)
-      expect(mockPush).toHaveBeenCalledWith('/login')
-    })
-  })
-
-  describe('Password Dialog', () => {
-    it('should render password form with 3 fields', async () => {
+    it('should close password dialog when ChangePasswordDialog emits update:visible', async () => {
       wrapper = createWrapper()
       wrapper.vm.passwordDialogVisible = true
-      await wrapper.vm.$nextTick()
-
-      const formItems = wrapper.findAll('.el-form-item')
-      expect(formItems.length).toBe(3)
-
-      const labels = formItems.map(item => item.attributes('label'))
-      expect(labels).toContain('原密码')
-      expect(labels).toContain('新密码')
-      expect(labels).toContain('确认密码')
-    })
-
-    it('should have password validation rules defined', () => {
-      wrapper = createWrapper()
-
-      expect(wrapper.vm.passwordRules).toBeDefined()
-      expect(wrapper.vm.passwordRules.oldPassword).toBeDefined()
-      expect(wrapper.vm.passwordRules.newPassword).toBeDefined()
-      expect(wrapper.vm.passwordRules.confirmPassword).toBeDefined()
-    })
-
-    it('should validate confirm password mismatch', () => {
-      wrapper = createWrapper()
-
-      wrapper.vm.passwordForm.newPassword = '123456'
-      const callback = vi.fn()
-
-      wrapper.vm.validateConfirmPassword(null, '654321', callback)
-
-      expect(callback).toHaveBeenCalledWith(new Error('两次输入的密码不一致'))
-    })
-
-    it('should validate confirm password match', () => {
-      wrapper = createWrapper()
-
-      wrapper.vm.passwordForm.newPassword = '123456'
-      const callback = vi.fn()
-
-      wrapper.vm.validateConfirmPassword(null, '123456', callback)
-
-      expect(callback).toHaveBeenCalledWith()
-    })
-
-    it('should not call API when form validation fails', async () => {
-      wrapper = createWrapper({ validateResult: false })
-      wrapper.vm.passwordDialogVisible = true
-
-      await wrapper.vm.handleChangePassword()
-
-      expect(api.changeOwnPassword).not.toHaveBeenCalled()
-    })
-
-    it('should show success message and close dialog on successful password change', async () => {
-      api.changeOwnPassword.mockResolvedValue({ code: 0 })
-      wrapper = createWrapper({ validateResult: true })
-      wrapper.vm.passwordDialogVisible = true
-      await flushPromises()
-      wrapper.vm.passwordForm.oldPassword = 'oldpass'
-      wrapper.vm.passwordForm.newPassword = 'newpass'
-      wrapper.vm.passwordForm.confirmPassword = 'newpass'
-
-      await wrapper.vm.handleChangePassword()
       await flushPromises()
 
-      expect(api.changeOwnPassword).toHaveBeenCalledWith({
-        oldPassword: 'oldpass',
-        newPassword: 'newpass'
-      })
+      const dialog = wrapper.find('.change-password-dialog')
+      await dialog.findAll('button')[0].trigger('click')
+
+      expect(wrapper.vm.passwordDialogVisible).toBe(false)
+    })
+
+    it('should show success message and close dialog on ChangePasswordDialog success', async () => {
+      wrapper = createWrapper()
+      wrapper.vm.passwordDialogVisible = true
+      await flushPromises()
+
+      const dialog = wrapper.find('.change-password-dialog')
+      await dialog.findAll('button')[1].trigger('click')
+      await flushPromises()
+
       expect(ElMessage.success).toHaveBeenCalledWith('密码修改成功')
       expect(wrapper.vm.passwordDialogVisible).toBe(false)
     })
 
-    it('should show loading during password change', async () => {
-      let resolveChangePassword
-      api.changeOwnPassword.mockImplementation(() => new Promise(resolve => { resolveChangePassword = resolve }))
-      wrapper = createWrapper({ validateResult: true })
+    it('should pass visible prop to ChangePasswordDialog', async () => {
+      wrapper = createWrapper()
       wrapper.vm.passwordDialogVisible = true
       await flushPromises()
 
-      const changePromise = wrapper.vm.handleChangePassword()
-      // Allow async function to reach the loading state
-      await new Promise(resolve => setTimeout(resolve, 0))
-
-      expect(wrapper.vm.passwordLoading).toBe(true)
-
-      resolveChangePassword({ code: 0 })
-      await changePromise
-    })
-
-    it('should reset loading after successful password change', async () => {
-      api.changeOwnPassword.mockResolvedValue({ code: 0 })
-      wrapper = createWrapper({ validateResult: true })
-      wrapper.vm.passwordDialogVisible = true
-
-      await wrapper.vm.handleChangePassword()
-      await flushPromises()
-
-      expect(wrapper.vm.passwordLoading).toBe(false)
-    })
-
-    it('should reset loading after password change error', async () => {
-      api.changeOwnPassword.mockRejectedValue(new Error('API error'))
-      wrapper = createWrapper({ validateResult: true })
-      wrapper.vm.passwordDialogVisible = true
-
-      await wrapper.vm.handleChangePassword()
-      await flushPromises()
-
-      expect(wrapper.vm.passwordLoading).toBe(false)
+      const dialog = wrapper.find('.change-password-dialog')
+      expect(dialog.exists()).toBe(true)
     })
   })
 })
