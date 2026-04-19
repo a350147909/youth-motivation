@@ -213,11 +213,8 @@ test.describe('历史记录页面测试', () => {
 
     await page.fill('input[placeholder="请输入授权码"]', authCode);
     await page.click('button:has-text("解锁报告")');
-    await page.waitForTimeout(3000);
 
-    // Verify report is unlocked
-    const blurOverlays = await page.locator('.blur-overlay').all();
-    expect(blurOverlays.length).toBe(0);
+    await expect(page.locator('.blur-overlay')).toHaveCount(0, { timeout: 15000 });
 
     // 5. Go back to history and verify the item no longer shows locked badge
     await homePage.goto();
