@@ -2,13 +2,13 @@
   <div class="report-page" :class="activeThemeClass">
     <div class="report-container">
       <!-- Header (hidden in combo tab) -->
-      <div v-if="!isComboMode || activeTab !== 'combo'" class="report-header">
-        <h1 class="report-title">{{ titleText }}</h1>
-        <div class="type-badge" :class="activeThemeClass">
-          <span class="badge-icon">{{ typeIcon }}</span>
-          <span class="badge-text">{{ displayedData.typeName || '探索者' }}</span>
-        </div>
-      </div>
+      <ReportHeader
+        v-if="!isComboMode || activeTab !== 'combo'"
+        :title="titleText"
+        :type-icon="typeIcon"
+        :type-name="displayedData.typeName"
+        :theme="activeThemeClass"
+      />
 
       <!-- Combo Tab Navigation (C-code only) -->
       <ReportTabs
@@ -22,126 +22,47 @@
       <!-- Report Content (hidden when combo tab is active in combo mode) -->
       <template v-if="!isComboMode || activeTab !== 'combo'">
       <!-- Summary Section -->
-      <div class="report-summary" :class="activeThemeClass">
-        <div class="score-circle" :class="activeThemeClass">
-          <svg class="score-ring" viewBox="0 0 100 100">
-            <circle class="ring-bg" cx="50" cy="50" r="45" />
-            <circle class="ring-progress" cx="50" cy="50" r="45" :style="ringStyle" />
-          </svg>
-           <div class="score-content">
-             <span class="score">{{ displayedData.score || 0 }}</span>
-             <span class="label">总分</span>
-           </div>
-         </div>
-         <div class="portrait-section">
-           <p class="portrait">
-              {{
-                displayedData.portrait
-                || displayedData.reportContent?.portrait
-                || displayedData.typeDescription
-                || '暂无描述'
-              }}
-            </p>
-         </div>
-        </div>
+      <ReportSummary
+        :score="displayedData.score || 0"
+        :portrait="displayedData.portrait
+          || displayedData.reportContent?.portrait
+          || displayedData.typeDescription
+          || '暂无描述'"
+        :theme="activeThemeClass"
+      />
   
         <!-- Core Traits Section -->
-        <div class="report-section traits" :class="activeThemeClass">
-         <div class="section-header">
-           <span class="section-icon">✨</span>
-           <h2>{{ traitsTitle }}</h2>
-         </div>
-          <div class="section-content" :class="{ blurred: !isAuthorized }">
-            <template v-if="isAuthorized">
-              <p>{{ displayedData.traits || displayedData.reportContent?.traits }}</p>
-            </template>
-           <template v-else>
-             <p class="placeholder-line"></p>
-             <p class="placeholder-line"></p>
-             <p class="placeholder-line short"></p>
-           </template>
-         </div>
-         <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
-           <div class="blur-content">
-             <span class="blur-icon">🔒</span>
-             <span class="blur-text">解锁后查看完整内容</span>
-           </div>
-         </div>
-       </div>
+        <ReportSection
+          :title="traitsTitle"
+          icon="✨"
+          :content="displayedData.traits || displayedData.reportContent?.traits"
+          :theme="activeThemeClass"
+          type="traits"
+          :is-authorized="isAuthorized"
+          @toggle-auth="toggleAuthSection"
+        />
 
-      <!-- Advantages Section -->
-      <div class="report-section advantages" :class="activeThemeClass">
-        <div class="section-header">
-          <span class="section-icon">🌟</span>
-          <h2>{{ advantagesTitle }}</h2>
-        </div>
-        <div class="section-content" :class="{ blurred: !isAuthorized }">
-          <ul v-if="isAuthorized && hasAdvantages">
-            <li
-                  v-for="(adv, index) in advantagesList"
-                  :key="index"
-                  :class="{ 'fade-in': true }"
-                  :style="{ animationDelay: `${index * 0.1}s` }"
-                >
-              <span class="list-marker">▸</span>
-              <span>{{ adv }}</span>
-            </li>
-          </ul>
-          <template v-else>
-            <li
-              v-for="i in 3"
-              :key="i"
-              class="placeholder-item"
-            >
-              <span class="list-marker">▸</span>
-              <span class="placeholder-line"></span>
-            </li>
-          </template>
-        </div>
-        <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
-          <div class="blur-content">
-            <span class="blur-icon">🔒</span>
-            <span class="blur-text">解锁后查看完整内容</span>
-          </div>
-        </div>
-      </div>
+        <!-- Advantages Section -->
+        <ReportSection
+          :title="advantagesTitle"
+          icon="🌟"
+          :items="advantagesList"
+          :theme="activeThemeClass"
+          type="advantages"
+          :is-authorized="isAuthorized"
+          @toggle-auth="toggleAuthSection"
+        />
 
-      <!-- Weaknesses Section -->
-      <div class="report-section weaknesses" :class="activeThemeClass">
-        <div class="section-header">
-          <span class="section-icon">🎯</span>
-          <h2>{{ weaknessesTitle }}</h2>
-        </div>
-        <div class="section-content" :class="{ blurred: !isAuthorized }">
-          <ul v-if="isAuthorized && hasWeaknesses">
-            <li
-                  v-for="(weak, index) in weaknessesList"
-                  :key="index"
-                  :class="{ 'fade-in': true }"
-                  :style="{ animationDelay: `${index * 0.1}s` }"
-                >
-              <span class="list-marker">▸</span>
-              <span>{{ weak }}</span>
-            </li>
-          </ul>
-          <template v-else>
-            <li
-              v-for="i in 3"
-              :key="i"
-              class="placeholder-item"
-            >
-              <span class="list-marker">▸</span>
-              <span class="placeholder-line"></span>
-            </li>
-          </template>
-        </div>
-        <div v-if="!isAuthorized" class="blur-overlay" @click="toggleAuthSection">
-          <div class="blur-content">
-            <span class="blur-icon">🔒</span>
-            <span class="blur-text">解锁后查看完整内容</span>
-          </div>
-        </div>
-      </div>
+        <!-- Weaknesses Section -->
+        <ReportSection
+          :title="weaknessesTitle"
+          icon="🎯"
+          :items="weaknessesList"
+          :theme="activeThemeClass"
+          type="weaknesses"
+          :is-authorized="isAuthorized"
+          @toggle-auth="toggleAuthSection"
+        />
 
       <!-- Authorization Code Section (shown when not authorized, hidden in combo mode) -->
       <div v-if="!isAuthorized" class="auth-section" :class="themeClass">
@@ -158,25 +79,13 @@
             <h3>输入授权码</h3>
             <button class="auth-close" @click="toggleAuthSection">×</button>
           </div>
-          <form @submit.prevent="handleAuthSubmit" class="auth-form">
-            <div class="input-group">
-              <input 
-                v-model="authCode" 
-                type="text" 
-                placeholder="请输入授权码"
-                :maxlength="16"
-                :class="{ error: authError }"
-                :disabled="authLoading"
-                autocomplete="off"
-                spellcheck="false"
-              />
-              <p v-if="authError" class="error-message">{{ authError }}</p>
-            </div>
-            <button type="submit" :disabled="authLoading || authCode.length < 8" class="auth-submit">
-              <span v-if="authLoading" class="loading-text">验证中...</span>
-              <span v-else>解锁报告</span>
-            </button>
-          </form>
+          <AuthCodeInput
+            :theme="themeClass"
+            :loading="authLoading"
+            :error="authError"
+            placeholder="请输入授权码"
+            @submit="handleAuthSubmit"
+          />
           <div class="auth-hint">
             <p>授权码为8-16位字母或数字组合</p>
           </div>
@@ -412,10 +321,14 @@ import { useRoute, useRouter } from 'vue-router'
 import { assessmentService } from '../services/api.service'
 import { authService } from '../services/api.service'
 import { useAssessmentStore } from '../stores'
+import AuthCodeInput from '../components/AuthCodeInput.vue'
 import BaseButton from '../components/base/BaseButton.vue'
 import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
 import ReportTabs from '../components/base/ReportTabs.vue'
+import ReportHeader from '../components/report/ReportHeader.vue'
+import ReportSummary from '../components/report/ReportSummary.vue'
+import ReportSection from '../components/report/ReportSection.vue'
 import { generateShareImage, downloadImage, shareImage, canShare } from '../utils/share-canvas.js'
 import { sessionStorageGet, sessionStorageRemove } from '../utils/storage'
 
@@ -471,7 +384,6 @@ const comboData = ref(null)
 // Authorization code state
 const isAuthorized = ref(false)
 const showAuthSection = ref(false)
-const authCode = ref('')
 const authLoading = ref(false)
 const authError = ref('')
 
@@ -567,8 +479,6 @@ const advantagesList = computed(() => {
   return []
 })
 
-const hasAdvantages = computed(() => advantagesList.value.length > 0)
-
 // Computed: Weaknesses list
 const weaknessesList = computed(() => {
   const data = displayedData.value
@@ -580,8 +490,6 @@ const weaknessesList = computed(() => {
   }
   return []
 })
-
-const hasWeaknesses = computed(() => weaknessesList.value.length > 0)
 
 // Computed: Tab items for C-code mode
 const tabItems = computed(() => {
@@ -628,18 +536,6 @@ const displayedData = computed(() => {
     return siblingResult.value
   }
   return mergedResult.value
-})
-
-// Computed: Score ring style
-const ringStyle = computed(() => {
-  const score = displayedData.value.score || 0
-  const maxScore = 100
-  const circumference = 2 * Math.PI * 45
-  const offset = circumference - (score / maxScore) * circumference
-  return {
-    strokeDasharray: `${circumference}`,
-    strokeDashoffset: `${offset}`
-  }
 })
 
 const canShareNative = computed(() => canShare())
@@ -797,31 +693,18 @@ const checkSiblingAssessment = async () => {
 const toggleAuthSection = () => {
   showAuthSection.value = !showAuthSection.value
   authError.value = ''
-  authCode.value = ''
 }
 
-const handleAuthSubmit = async () => {
-  const codeRegex = /^[ETPC][a-zA-Z0-9]{7,15}$/
-  
-  if (!codeRegex.test(authCode.value)) {
-    if (authCode.value.length < 8) {
-      authError.value = '授权码长度不足8位'
-    } else {
-      authError.value = '授权码只能包含字母和数字'
-    }
-    return
-  }
-  
+const handleAuthSubmit = async (code) => {
   authLoading.value = true
   authError.value = ''
   
   try {
-    const response = await authService.validateAuthCode(authCode.value, props.assessmentId)
+    const response = await authService.validateAuthCode(code, props.assessmentId)
     // Re-fetch report after successful validation
     await fetchReport()
     showAuthSection.value = false
-    authCode.value = ''
-    
+
     // If C-code unlock, redirect to combo mode and add siblingId for combo view
     const unlockData = response?.data?.data
     if (unlockData?.version === 'C' && (unlockData?.unlockType === 'single' || unlockData?.unlockType === 'combo')) {
@@ -1161,350 +1044,6 @@ $professional-text: var(--theme-professional-text, #1E293B);
   max-width: 480px;
   margin: 0 auto;
   padding-bottom: 40px;
-}
-
-// Header
-.report-header {
-  text-align: center;
-  margin-bottom: 32px;
-  padding-top: 20px;
-
-  .report-title {
-    font-size: 28px;
-    font-weight: 800;
-    margin-bottom: 16px;
-    letter-spacing: -0.5px;
-
-    .adventure & {
-      color: $adventure-primary;
-      text-shadow: 2px 2px 4px rgba(255, 107, 53, 0.2);
-    }
-
-    .challenge & {
-      color: $challenge-text;
-    }
-
-    .professional & {
-      color: $professional-primary;
-    }
-  }
-}
-
-// Type Badge
-.type-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
-  border-radius: 50px;
-  font-weight: 700;
-  font-size: 18px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  animation: slideUp 0.5s ease;
-
-  .badge-icon {
-    font-size: 24px;
-  }
-
-  &.adventure {
-    background: linear-gradient(135deg, $adventure-primary 0%, darken($adventure-primary, 10%) 100%);
-    color: white;
-  }
-
-  &.challenge {
-    background: linear-gradient(135deg, $challenge-primary 0%, $challenge-secondary 100%);
-    color: white;
-  }
-
-  &.professional {
-    background: linear-gradient(135deg, $professional-primary 0%, lighten($professional-primary, 15%) 100%);
-    color: white;
-  }
-}
-
-// Summary Section
-.report-summary {
-  background: white;
-  border-radius: 24px;
-  padding: 32px 24px;
-  margin-bottom: 24px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-  text-align: center;
-
-  &.challenge {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-  }
-}
-
-// Score Circle
-.score-circle {
-  position: relative;
-  width: 160px;
-  height: 160px;
-  margin: 0 auto 24px;
-
-  .score-ring {
-    width: 100%;
-    height: 100%;
-    transform: rotate(-90deg);
-  }
-
-  .ring-bg {
-    fill: none;
-    stroke: #E5E7EB;
-    stroke-width: 8;
-
-    .challenge & {
-      stroke: rgba(255, 255, 255, 0.2);
-    }
-  }
-
-  .ring-progress {
-    fill: none;
-    stroke-width: 8;
-    stroke-linecap: round;
-    transition: stroke-dashoffset 1s ease;
-
-    .adventure & {
-      stroke: $adventure-primary;
-    }
-
-    .challenge & {
-      stroke: $challenge-secondary;
-    }
-
-    .professional & {
-      stroke: $professional-primary;
-    }
-  }
-}
-
-.score-content {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-
-  .score {
-    font-size: 48px;
-    font-weight: 800;
-    line-height: 1;
-
-    .adventure & { color: $adventure-primary; }
-    .challenge & { color: $challenge-text; }
-    .professional & { color: $professional-primary; }
-  }
-
-  .label {
-    font-size: 14px;
-    color: #9CA3AF;
-    margin-top: 4px;
-
-    .challenge & {
-      color: rgba(255, 255, 255, 0.7);
-    }
-  }
-}
-
-// Portrait
-.portrait-section {
-  .portrait {
-    font-size: 16px;
-    line-height: 1.8;
-    font-style: italic;
-
-    .adventure & {
-      color: $adventure-text;
-    }
-
-    .challenge & {
-      color: $challenge-text;
-    }
-
-    .professional & {
-      color: $professional-text;
-    }
-  }
-}
-
-// Report Sections
-.report-section {
-  background: white;
-  border-radius: 20px;
-  padding: 24px;
-  margin-bottom: 20px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-  animation: slideUp 0.5s ease;
-  position: relative;
-
-  &.challenge {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-
-  .section-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 16px;
-
-    .section-icon {
-      font-size: 24px;
-    }
-
-    h2 {
-      font-size: 18px;
-      font-weight: 700;
-
-      .adventure & { color: $adventure-primary; }
-      .challenge & { color: $challenge-secondary; }
-      .professional & { color: $professional-primary; }
-    }
-  }
-
-  .section-content {
-    p {
-      font-size: 15px;
-      line-height: 1.8;
-
-      .adventure & { color: $adventure-text; }
-      .challenge & { color: rgba(255, 255, 255, 0.9); }
-      .professional & { color: $professional-text; }
-    }
-
-    ul {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-
-      li {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 12px 0;
-        font-size: 15px;
-        line-height: 1.7;
-        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-        animation: fadeIn 0.5s ease forwards;
-        opacity: 0;
-
-        &:last-child {
-          border-bottom: none;
-        }
-
-        .adventure & {
-          color: $adventure-text;
-          border-color: rgba(255, 107, 53, 0.1);
-        }
-
-        .challenge & {
-          color: rgba(255, 255, 255, 0.9);
-          border-color: rgba(255, 255, 255, 0.1);
-        }
-
-        .professional & {
-          color: $professional-text;
-          border-color: rgba(30, 58, 95, 0.1);
-        }
-
-        .list-marker {
-          flex-shrink: 0;
-          font-size: 12px;
-          margin-top: 2px;
-
-          .adventure & { color: $adventure-primary; }
-          .challenge & { color: $challenge-secondary; }
-          .professional & { color: $professional-primary; }
-        }
-      }
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 24px;
-      color: #9CA3AF;
-      font-style: italic;
-
-      .challenge & {
-        color: rgba(255, 255, 255, 0.5);
-      }
-    }
-
-    &.blurred {
-      filter: blur(8px);
-      user-select: none;
-      pointer-events: none;
-    }
-  }
-
-  .placeholder-line {
-    height: 16px;
-    background: #e8e8e8;
-    border-radius: 8px;
-    margin-bottom: 12px;
-
-    &.short {
-      width: 60%;
-      margin-bottom: 0;
-    }
-  }
-
-  .placeholder-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 12px 0;
-    border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-
-    .placeholder-line {
-      flex: 1;
-      margin-bottom: 0;
-    }
-  }
-}
-
-// Blur overlay for locked sections
-.blur-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  z-index: 10;
-}
-
-.blur-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 16px 28px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(10px);
-  border-radius: 16px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-
-  .blur-icon {
-    font-size: 32px;
-  }
-
-  .blur-text {
-    font-size: 14px;
-    font-weight: 600;
-    color: #333;
-  }
 }
 
 // Authorization Section
@@ -2207,17 +1746,6 @@ $professional-text: var(--theme-professional-text, #1E293B);
 }
 
 // Animations
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateX(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 @keyframes slideUp {
   from {
     opacity: 0;
@@ -2237,24 +1765,6 @@ $professional-text: var(--theme-professional-text, #1E293B);
 
   .report-container {
     padding-bottom: 24px;
-  }
-
-  .score-circle {
-    width: 140px;
-    height: 140px;
-  }
-
-  .score-content .score {
-    font-size: 40px;
-  }
-
-  .report-header .report-title {
-    font-size: 24px;
-  }
-
-  .type-badge {
-    font-size: 16px;
-    padding: 10px 20px;
   }
 }
 </style>

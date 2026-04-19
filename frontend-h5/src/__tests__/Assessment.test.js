@@ -61,6 +61,12 @@ vi.mock('../utils/storage', () => ({
   clearProgress: vi.fn()
 }))
 
+vi.mock('../utils/progressStorage', () => ({
+  saveProgress: vi.fn(),
+  loadProgress: vi.fn(() => null),
+  clearProgress: vi.fn()
+}))
+
 vi.mock('vue-router', () => ({
   useRoute: vi.fn(() => ({
     params: { version: 'child' }
@@ -156,7 +162,7 @@ describe('Assessment.vue', () => {
     })
 
     it('should save progress after selecting option', async () => {
-      const { saveProgress } = await import('../utils/storage')
+      const { saveProgress } = await import('../utils/progressStorage')
       wrapper = await createWrapper()
       const option = wrapper.findAll('.option')[1]
       

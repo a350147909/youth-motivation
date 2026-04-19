@@ -1,0 +1,100 @@
+import { defineStore } from 'pinia'
+import api from '../services/api.service'
+
+export const useAssessmentStore = defineStore('assessment', {
+  state: () => ({
+    currentVersion: null,
+    questions: [],
+    answers: {},
+    currentQuestionIndex: 0,
+    assessmentResult: null,
+    loading: false
+  }),
+
+  getters: {
+    currentQuestion: (state) => state.questions[state.currentQuestionIndex],
+    progress: (state) => ({
+      current: state.currentQuestionIndex + 1,
+      total: state.questions.length
+    }),
+    isFirstQuestion: (state) => state.currentQuestionIndex === 0,
+    isLastQuestion: (state) => state.currentQuestionIndex === state.questions.length - 1
+  },
+
+  actions: {
+    setVersion(version) {
+      this.currentVersion = version
+    },
+
+    setAnswer(questionNo, answer) {
+      this.answers = { ...this.answers, [questionNo]: answer }
+    },
+
+    nextQuestion() {
+      if (this.currentQuestionIndex < this.questions.length - 1) {
+        this.currentQuestionIndex++
+      }
+    },
+
+    prevQuestion() {
+      if (this.currentQuestionIndex > 0) {
+        this.currentQuestionIndex--
+      }
+    },
+
+    resetAssessment() {
+      this.questions = []
+      this.answers = {}
+      this.currentQuestionIndex = 0
+      this.assessmentResult = null
+    },
+
+    async fetchQuestions(version) {
+      this.loading = true
+      try {
+        const response = await api.get(`/questions/${version}`)
+        this.questions = response.data.data.questions
+        this.currentVersion = version
+        return response.data.data
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async submitAssessment() {
+      this.loading = true
+      try {
+        const response = await api.post('/assessments', {
+          version: this.currentVersion,
+          answers: this.answers
+        })
+        this.assessmentResult = response.data.data
+        return response.data.data
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async validateAuthCode(code, assessmentId) {
+      const response = await api.post('/auth-codes/validate', {
+        code,
+        assessmentId
+      })
+      return response.data.data
+    },
+
+    async getSiblingAssessment(assessmentId) {
+      const response = await api.get(`/assessments/${assessmentId}/sibling`)
+      return response.data.data
+    },
+
+    async getComboReport(assessmentId) {
+      const response = await api.get(`/assessments/${assessmentId}/combo-report`)
+      return response.data.data
+    },
+
+    clearAssessmentResult() {
+      this.assessmentResult = null
+    }
+  }
+})

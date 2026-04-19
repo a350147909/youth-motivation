@@ -70,7 +70,9 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAssessmentStore } from '../stores'
-import { saveProgress, loadProgress, clearProgress } from '../utils/storage'
+import { saveProgress, loadProgress, clearProgress } from '../utils/progressStorage'
+import { useImagePreload } from '../composables/useImagePreload'
+import { useAutoAdvance } from '../composables/useAutoAdvance'
 
 const route = useRoute()
 const router = useRouter()
@@ -85,11 +87,17 @@ const isLast = computed(() => store.isLastQuestion)
 const progressPercent = computed(() => ((currentIndex.value + 1) / questions.value.length) * 100)
 
 const submitting = ref(false)
-const autoAdvancing = ref(false)
-const autoAdvanceTimeout = ref(null)
+const { autoAdvancing, startAdvance, cancelAdvance } = useAutoAdvance()
 const errorMessage = ref('')
-const imageRetryCount = ref(0)
-const imageLoadFailed = ref(false)
+
+const getIllustrationUrl = (filename) => `/images/child/${filename}`
+const imageUrlGetter = () => getIllustrationUrl(currentQuestion.value?.illustration)
+const {
+  imageLoadFailed,
+  handleImageError,
+  handleImageLoad,
+  resetImageState
+} = useImagePreload(imageUrlGetter, 3, 1000)
 
 // Reset and re-fetch when version changes (handles navigation between child/teen/parent)
 watch(version, async (newVersion) => {
@@ -115,34 +123,6 @@ onMounted(async () => {
   }
 })
 
-const getIllustrationUrl = (filename) => {
-  return `/images/child/${filename}`
-}
-
-const handleImageError = (event) => {
-  if (imageRetryCount.value < 3) {
-    imageRetryCount.value++
-    setTimeout(() => {
-      if (event.target) {
-        const baseUrl = getIllustrationUrl(currentQuestion.value.illustration)
-        event.target.src = `${baseUrl}?retry=${imageRetryCount.value}_${Date.now()}`
-      }
-    }, 1000)
-  } else {
-    imageLoadFailed.value = true
-  }
-}
-
-const handleImageLoad = (event) => {
-  const currentUrl = getIllustrationUrl(currentQuestion.value?.illustration)
-  const loadedSrc = event.target?.getAttribute('src')
-  const loadedUrl = loadedSrc?.split('?')[0]
-  if (loadedUrl === currentUrl || !loadedUrl) {
-    imageRetryCount.value = 0
-    imageLoadFailed.value = false
-  }
-}
-
 // Preload next question's image for child version
 watch(currentIndex, (newIndex) => {
   if (version.value === 'child' && questions.value.length > 0 && newIndex < questions.value.length - 1) {
@@ -156,36 +136,24 @@ watch(currentIndex, (newIndex) => {
 
 // Reset image states when question changes
 watch(currentQuestion, () => {
-  imageRetryCount.value = 0
-  imageLoadFailed.value = false
+  resetImageState()
 })
 
 const selectOption = (label) => {
   if (autoAdvancing.value) return
   store.setAnswer(currentQuestion.value.questionNo, label)
   saveProgress(version.value, store.answers, store.currentQuestionIndex)
-  
-  // Auto-advance to next question after a short delay (unless it's the last question)
+
   if (!isLast.value) {
-    autoAdvancing.value = true
-    autoAdvanceTimeout.value = setTimeout(() => {
-      try {
-        store.nextQuestion()
-        saveProgress(version.value, store.answers, store.currentQuestionIndex)
-      } finally {
-        autoAdvanceTimeout.value = null
-        autoAdvancing.value = false
-      }
-    }, 300)
+    startAdvance(300, () => {
+      store.nextQuestion()
+      saveProgress(version.value, store.answers, store.currentQuestionIndex)
+    })
   }
 }
 
 const prevQuestion = () => {
-  if (autoAdvanceTimeout.value) {
-    clearTimeout(autoAdvanceTimeout.value)
-    autoAdvanceTimeout.value = null
-    autoAdvancing.value = false
-  }
+  cancelAdvance()
   store.prevQuestion()
 }
 
