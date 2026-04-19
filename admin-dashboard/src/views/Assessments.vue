@@ -8,67 +8,19 @@
       </template>
 
       <!-- 筛选区域 -->
-      <el-form :inline="true" :model="filters" class="filter-form">
-        <el-form-item label="版本">
-          <el-select
-            v-model="filters.version"
-            placeholder="选择版本"
-            clearable
-            style="width: 120px"
-            @change="handleFilterChange"
-          >
-            <el-option
-              v-for="item in ASSESSMENT_VERSION_OPTIONS"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="类型">
-          <el-select
-            v-model="filters.type"
-            placeholder="选择类型"
-            clearable
-            style="width: 160px"
-            @change="handleFilterChange"
-          >
-            <el-option label="任务驱动型" value="task_driven" />
-            <el-option label="兴趣驱动型" value="interest_driven" />
-            <el-option label="价值驱动型" value="value_driven" />
-            <el-option label="监工型" value="supervisor" />
-            <el-option label="悲情型" value="emotional" />
-            <el-option label="放任无力型" value="laissez_faire" />
-            <el-option label="教练支持型" value="coach" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="日期范围">
-          <el-date-picker
-            v-model="filters.dateRange"
-            type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            @change="handleFilterChange"
-          />
-        </el-form-item>
-        <el-form-item label="关键词">
-          <el-input
-            v-model="filters.keyword"
-            placeholder="搜索用户ID、访客ID或授权码"
-            clearable
-            @keyup.enter="handleFilterChange"
-            @clear="handleFilterChange"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleFilterChange">搜索</el-button>
-          <el-button @click="handleResetFilters">重置</el-button>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="success" @click="handleExport">导出Excel</el-button>
-        </el-form-item>
-      </el-form>
+      <FilterForm
+        :filters="filters"
+        :fields="filterFields"
+        @update:field="(key, val) => filters[key] = val"
+        @filter="handleFilterChange"
+        @reset="handleResetFilters"
+      >
+        <template #actions>
+          <el-form-item>
+            <el-button type="success" @click="handleExport">导出Excel</el-button>
+          </el-form-item>
+        </template>
+      </FilterForm>
 
       <div v-show="isSuperAdmin" class="deleted-toggle">
         <el-switch
@@ -79,48 +31,35 @@
         />
       </div>
 
-      <el-table v-loading="loading" :data="assessments" style="width: 100%" :row-class-name="tableRowClassName">
-        <el-table-column prop="id" label="测评ID" width="100" />
-        <el-table-column prop="userId" label="用户ID" width="100" />
-        <el-table-column prop="visitorId" label="访客ID" width="200" />
-        <el-table-column prop="versionName" label="版本" width="120" />
-        <el-table-column prop="typeName" label="类型" />
-        <el-table-column prop="score" label="得分" width="100" />
-        <el-table-column prop="authCode" label="授权码" width="150" />
-        <el-table-column label="测评时间">
-          <template #default="{ row }">
-            {{ formatDateOrDefault(row.createdAt) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100">
-          <template #default="{ row }">
-            <el-tag v-show="showDeleted && row.isDeleted" type="info" size="small">已删除</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="200">
-          <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleView(row)">
-              查看
-            </el-button>
-            <el-button v-show="showDeleted && row.isDeleted" type="warning" size="small" @click="handleRestore(row)">
-              恢复
-            </el-button>
-            <el-button v-show="!showDeleted" type="danger" size="small" @click="handleDelete(row)">
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-pagination
-        v-model:current-page="pagination.page"
-        v-model:page-size="pagination.pageSize"
+      <DataTable
+        :data="assessments"
+        :columns="tableColumns"
+        :loading="loading"
         :total="pagination.total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next"
-        style="margin-top: 20px"
+        :page="pagination.page"
+        :page-size="pagination.pageSize"
+        :row-class-name="tableRowClassName"
+        @page-change="fetchAssessments"
         @size-change="fetchAssessments"
-        @current-change="fetchAssessments"
-      />
+      >
+        <template #createdAt="{ row }">
+          {{ formatDateOrDefault(row.createdAt) }}
+        </template>
+        <template #status="{ row }">
+          <el-tag v-show="showDeleted && row.isDeleted" type="info" size="small">已删除</el-tag>
+        </template>
+        <template #actions="{ row }">
+          <el-button type="primary" size="small" @click="handleView(row)">
+            查看
+          </el-button>
+          <el-button v-show="showDeleted && row.isDeleted" type="warning" size="small" @click="handleRestore(row)">
+            恢复
+          </el-button>
+          <el-button v-show="!showDeleted" type="danger" size="small" @click="handleDelete(row)">
+            删除
+          </el-button>
+        </template>
+      </DataTable>
     </el-card>
 
     <el-dialog v-model="dialogVisible" title="测评详情" width="800px">
@@ -181,20 +120,19 @@
     </el-dialog>
 
     <!-- 删除确认对话框 -->
-    <el-dialog v-model="deleteDialogVisible" title="删除确认" width="400px">
-      <el-form :model="deleteForm" label-width="80px">
-        <el-form-item label="管理员密码" required>
-          <el-input v-model="deleteForm.password" type="password" show-password placeholder="请输入密码确认删除" />
-        </el-form-item>
+    <PasswordConfirmDialog
+      v-model:visible="deleteDialogVisible"
+      title="删除确认"
+      confirm-text="确认删除"
+      :loading="deleteLoading"
+      @confirm="confirmDelete"
+    >
+      <template #extra>
         <el-form-item label="删除原因">
           <el-input v-model="deleteForm.reason" type="textarea" :rows="2" placeholder="请输入删除原因（可选）" />
         </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="deleteDialogVisible = false">取消</el-button>
-        <el-button type="danger" :loading="deleteLoading" @click="confirmDelete">确认删除</el-button>
       </template>
-    </el-dialog>
+    </PasswordConfirmDialog>
   </div>
 </template>
 
@@ -206,6 +144,9 @@ import { logger } from '@/utils/logger'
 import { useAdminStore } from '@/stores/admin'
 import { ASSESSMENT_VERSION_OPTIONS } from '@/constants/versions'
 import api from '@/api'
+import FilterForm from '@/components/FilterForm.vue'
+import DataTable from '@/components/DataTable.vue'
+import PasswordConfirmDialog from '@/components/PasswordConfirmDialog.vue'
 
 const adminStore = useAdminStore()
 
@@ -250,6 +191,34 @@ const deleteForm = reactive({
   password: '',
   reason: ''
 })
+
+const filterFields = [
+  { key: 'version', label: '版本', type: 'select', placeholder: '选择版本', width: '120px', options: ASSESSMENT_VERSION_OPTIONS },
+  { key: 'type', label: '类型', type: 'select', placeholder: '选择类型', width: '160px', options: [
+    { label: '任务驱动型', value: 'task_driven' },
+    { label: '兴趣驱动型', value: 'interest_driven' },
+    { label: '价值驱动型', value: 'value_driven' },
+    { label: '监工型', value: 'supervisor' },
+    { label: '悲情型', value: 'emotional' },
+    { label: '放任无力型', value: 'laissez_faire' },
+    { label: '教练支持型', value: 'coach' }
+  ] },
+  { key: 'dateRange', label: '日期范围', type: 'daterange' },
+  { key: 'keyword', label: '关键词', type: 'text', placeholder: '搜索用户ID、访客ID或授权码' }
+]
+
+const tableColumns = [
+  { prop: 'id', label: '测评ID', width: '100' },
+  { prop: 'userId', label: '用户ID', width: '100' },
+  { prop: 'visitorId', label: '访客ID', width: '200' },
+  { prop: 'versionName', label: '版本', width: '120' },
+  { prop: 'typeName', label: '类型' },
+  { prop: 'score', label: '得分', width: '100' },
+  { prop: 'authCode', label: '授权码', width: '150' },
+  { prop: 'createdAt', label: '测评时间', slot: 'createdAt' },
+  { prop: 'status', label: '状态', width: '100', slot: 'status' },
+  { prop: 'actions', label: '操作', width: '200', slot: 'actions' }
+]
 
 const isSuperAdmin = computed(() => adminStore.userInfo?.isSuperAdmin)
 
@@ -319,8 +288,9 @@ function handleDelete(row) {
   deleteDialogVisible.value = true
 }
 
-async function confirmDelete() {
-  if (!deleteForm.password) {
+async function confirmDelete(password) {
+  const pwd = password || deleteForm.password
+  if (!pwd) {
     ElMessage.error('请输入管理员密码')
     return
   }
@@ -328,7 +298,7 @@ async function confirmDelete() {
   deleteLoading.value = true
   try {
     await api.deleteAssessment(currentDeleteId.value, {
-      password: deleteForm.password,
+      password: pwd,
       reason: deleteForm.reason
     })
     ElMessage.success('删除成功')
@@ -388,10 +358,6 @@ onMounted(fetchAssessments)
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.filter-form {
-  margin-bottom: 20px;
 }
 
 .deleted-toggle {

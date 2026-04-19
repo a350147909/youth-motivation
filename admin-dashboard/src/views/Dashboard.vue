@@ -2,69 +2,27 @@
   <div class="dashboard">
     <el-row :gutter="20">
       <el-col :span="6">
-        <div class="stat-card">
-          <div class="stat-icon">👥</div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.totalUsers }}</div>
-            <div class="stat-label">用户总数</div>
-          </div>
-        </div>
+        <StatCard title="用户总数" :value="stats.totalUsers" icon="👥" />
       </el-col>
       <el-col :span="6">
-        <div class="stat-card">
-          <div class="stat-icon">🔑</div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.totalCodes }}</div>
-            <div class="stat-label">授权码总数</div>
-          </div>
-        </div>
+        <StatCard title="授权码总数" :value="stats.totalCodes" icon="🔑" />
       </el-col>
       <el-col :span="6">
-        <div class="stat-card">
-          <div class="stat-icon">✅</div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.usedCodes }}</div>
-            <div class="stat-label">已使用</div>
-          </div>
-        </div>
+        <StatCard title="已使用" :value="stats.usedCodes" icon="✅" />
       </el-col>
       <el-col :span="6">
-        <div class="stat-card">
-          <div class="stat-icon">📝</div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.totalAssessments }}</div>
-            <div class="stat-label">评测总数</div>
-          </div>
-        </div>
+        <StatCard title="评测总数" :value="stats.totalAssessments" icon="📝" />
       </el-col>
     </el-row>
     <el-row :gutter="20" style="margin-top: 20px">
       <el-col :span="8">
-        <div class="stat-card">
-          <div class="stat-icon">📊</div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.shareConversionRate.toFixed(1) }}%</div>
-            <div class="stat-label">分享转化率</div>
-          </div>
-        </div>
+        <StatCard title="分享转化率" :value="`${stats.shareConversionRate.toFixed(1)}%`" icon="📊" />
       </el-col>
       <el-col :span="8">
-        <div class="stat-card">
-          <div class="stat-icon">🔗</div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.shareUsers }}</div>
-            <div class="stat-label">分享用户数</div>
-          </div>
-        </div>
+        <StatCard title="分享用户数" :value="stats.shareUsers" icon="🔗" />
       </el-col>
       <el-col :span="8">
-        <div class="stat-card">
-          <div class="stat-icon">📱</div>
-          <div class="stat-info">
-            <div class="stat-value">{{ stats.directUsers }}</div>
-            <div class="stat-label">直接用户数</div>
-          </div>
-        </div>
+        <StatCard title="直接用户数" :value="stats.directUsers" icon="📱" />
       </el-col>
     </el-row>
     <el-row :gutter="20" style="margin-top: 20px">
@@ -167,7 +125,7 @@
 import { ref, onMounted } from 'vue'
 import api from '@/api'
 import { logger } from '@/utils/logger'
-
+import StatCard from '@/components/StatCard.vue'
 
 const stats = ref({
   totalUsers: 0,
@@ -243,32 +201,6 @@ onMounted(async () => {
 <style lang="scss" scoped>
 .dashboard {
   padding: 0;
-}
-
-.stat-card {
-  background: white;
-  border-radius: 8px;
-  padding: 24px;
-  display: flex;
-  align-items: center;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
-}
-
-.stat-icon {
-  font-size: 40px;
-  margin-right: 20px;
-}
-
-.stat-value {
-  font-size: 32px;
-  font-weight: 600;
-  color: #333;
-}
-
-.stat-label {
-  font-size: 14px;
-  color: #999;
-  margin-top: 4px;
 }
 
 .chart-card {

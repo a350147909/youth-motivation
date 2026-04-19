@@ -9,123 +9,63 @@
       </template>
       
       <!-- 筛选区域 -->
-      <el-form :inline="true" :model="filters" class="filter-form">
-        <el-form-item label="版本">
-          <el-select
-            v-model="filters.version"
-            placeholder="选择版本"
-            clearable
-            style="width: 120px"
-            @change="handleFilterChange"
-          >
-            <el-option
-              v-for="item in VERSION_OPTIONS"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-select
-            v-model="filters.status"
-            placeholder="选择状态"
-            clearable
-            style="width: 120px"
-            @change="handleFilterChange"
-          >
-            <el-option
-              v-for="item in AUTH_CODE_STATUS_OPTIONS"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="创建时间">
-          <el-date-picker
-            v-model="filters.dateRange"
-            type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            @change="handleFilterChange"
-          />
-        </el-form-item>
-        <el-form-item label="关键词">
-          <el-input
-            v-model="filters.keyword"
-            placeholder="搜索授权码"
-            clearable
-            @keyup.enter="handleFilterChange"
-            @clear="handleFilterChange"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleFilterChange">搜索</el-button>
-          <el-button @click="handleResetFilters">重置</el-button>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="success" @click="handleExport">导出Excel</el-button>
-        </el-form-item>
-      </el-form>
+      <FilterForm
+        :filters="filters"
+        :fields="filterFields"
+        @update:field="(key, val) => filters[key] = val"
+        @filter="handleFilterChange"
+        @reset="handleResetFilters"
+      >
+        <template #actions>
+          <el-form-item>
+            <el-button type="success" @click="handleExport">导出Excel</el-button>
+          </el-form-item>
+        </template>
+      </FilterForm>
 
-      <el-table v-loading="loading" :data="codes" style="width: 100%">
-        <el-table-column prop="code" label="授权码" min-width="140" />
-        <el-table-column prop="versionName" label="版本" min-width="80" />
-        <el-table-column prop="status" label="状态" min-width="80">
-          <template #default="{ row }">
-            <el-tag :type="row.status === 'used' ? 'success' : 'info'">
-              {{ getAuthCodeStatusText(row.status) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" min-width="140">
-          <template #default="{ row }">
-            {{ formatDateOrDefault(row.createdAt) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="儿童/青少年版使用时间" min-width="160">
-          <template #default="{ row }">
-            <span v-if="row.version === 'C'">
-              {{ getAuthCodeUsedAtDisplay(row.childUsedAt, row.status) }}
-            </span>
-            <span v-else>
-              {{ formatDateOrDefault(row.usedAt) }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="家长版使用时间" min-width="140">
-          <template #default="{ row }">
-            <span v-if="row.version === 'C'">
-              {{ getAuthCodeUsedAtDisplay(row.parentUsedAt, row.status) }}
-            </span>
-            <span v-else>-</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" min-width="100" fixed="right">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.status !== 'used'"
-              type="danger"
-              size="small"
-              @click="handleDelete(row.id)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-pagination
-        v-model:current-page="pagination.page"
-        v-model:page-size="pagination.pageSize"
+      <DataTable
+        :data="codes"
+        :columns="tableColumns"
+        :loading="loading"
         :total="pagination.total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next"
-        style="margin-top: 20px"
+        :page="pagination.page"
+        :page-size="pagination.pageSize"
+        @page-change="fetchCodes"
         @size-change="fetchCodes"
-        @current-change="fetchCodes"
-      />
+      >
+        <template #status="{ row }">
+          <el-tag :type="row.status === 'used' ? 'success' : 'info'">
+            {{ getAuthCodeStatusText(row.status) }}
+          </el-tag>
+        </template>
+        <template #createdAt="{ row }">
+          {{ formatDateOrDefault(row.createdAt) }}
+        </template>
+        <template #usedAt="{ row }">
+          <span v-if="row.version === 'C'">
+            {{ getAuthCodeUsedAtDisplay(row.childUsedAt, row.status) }}
+          </span>
+          <span v-else>
+            {{ formatDateOrDefault(row.usedAt) }}
+          </span>
+        </template>
+        <template #parentUsedAt="{ row }">
+          <span v-if="row.version === 'C'">
+            {{ getAuthCodeUsedAtDisplay(row.parentUsedAt, row.status) }}
+          </span>
+          <span v-else>-</span>
+        </template>
+        <template #actions="{ row }">
+          <el-button
+            v-if="row.status !== 'used'"
+            type="danger"
+            size="small"
+            @click="handleDelete(row.id)"
+          >
+            删除
+          </el-button>
+        </template>
+      </DataTable>
     </el-card>
 
     <el-dialog v-model="dialogVisible" title="生成授权码" width="500px">
@@ -159,6 +99,8 @@ import { logger } from '@/utils/logger'
 import api from '@/api'
 import { formatDateOrDefault, getAuthCodeStatusText, getAuthCodeUsedAtDisplay } from '@/utils/formatters'
 import { VERSION_OPTIONS, AUTH_CODE_STATUS_OPTIONS } from '@/constants/versions'
+import FilterForm from '@/components/FilterForm.vue'
+import DataTable from '@/components/DataTable.vue'
 
 const loading = ref(false)
 const codes = ref([])
@@ -186,7 +128,22 @@ const form = reactive({
   version: 'E'
 })
 
+const filterFields = [
+  { key: 'version', label: '版本', type: 'select', placeholder: '选择版本', width: '120px', options: VERSION_OPTIONS },
+  { key: 'status', label: '状态', type: 'select', placeholder: '选择状态', width: '120px', options: AUTH_CODE_STATUS_OPTIONS },
+  { key: 'dateRange', label: '创建时间', type: 'daterange' },
+  { key: 'keyword', label: '关键词', type: 'text', placeholder: '搜索授权码' }
+]
 
+const tableColumns = [
+  { prop: 'code', label: '授权码', minWidth: '140' },
+  { prop: 'versionName', label: '版本', minWidth: '80' },
+  { prop: 'status', label: '状态', minWidth: '80', slot: 'status' },
+  { prop: 'createdAt', label: '创建时间', minWidth: '140', slot: 'createdAt' },
+  { prop: 'usedAt', label: '儿童/青少年版使用时间', minWidth: '160', slot: 'usedAt' },
+  { prop: 'parentUsedAt', label: '家长版使用时间', minWidth: '140', slot: 'parentUsedAt' },
+  { prop: 'actions', label: '操作', minWidth: '100', fixed: 'right', slot: 'actions' }
+]
 
 async function fetchCodes() {
   loading.value = true
@@ -311,9 +268,5 @@ onMounted(fetchCodes)
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.filter-form {
-  margin-bottom: 20px;
 }
 </style>

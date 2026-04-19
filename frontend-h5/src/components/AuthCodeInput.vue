@@ -39,28 +39,34 @@ const props = defineProps({
   placeholder: {
     type: String,
     default: '请输入授权码'
+  },
+  validationError: {
+    type: String,
+    default: ''
   }
 })
 
 const emit = defineEmits(['submit'])
 
 const code = ref('')
-const validationError = ref('')
+const localValidationError = ref('')
 
 const displayError = computed(() => {
-  return props.error || validationError.value
+  return props.error || localValidationError.value
 })
 
 const handleSubmit = () => {
-  validationError.value = ''
+  localValidationError.value = ''
 
   const codeRegex = /^[ETPC][a-zA-Z0-9]{7,15}$/
 
   if (!codeRegex.test(code.value)) {
-    if (code.value.length < 8) {
-      validationError.value = '授权码长度不足8位'
+    if (props.validationError) {
+      localValidationError.value = props.validationError
+    } else if (code.value.length < 8) {
+      localValidationError.value = '授权码长度不足8位'
     } else {
-      validationError.value = '授权码只能包含字母和数字'
+      localValidationError.value = '授权码只能包含字母和数字'
     }
     return
   }

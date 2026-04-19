@@ -22,56 +22,51 @@
         style="margin-bottom: 20px"
       />
 
-      <el-table v-loading="loading" :data="admins" style="width: 100%">
-        <el-table-column prop="id" label="ID" min-width="80" />
-        <el-table-column prop="username" label="用户名" min-width="120" />
-        <el-table-column prop="isSuperAdmin" label="角色" min-width="100">
-          <template #default="{ row }">
-            <el-tag :type="row.isSuperAdmin ? 'danger' : 'info'">
-              {{ getAdminRoleText(row.isSuperAdmin) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="isActive" label="状态" min-width="80">
-          <template #default="{ row }">
-            <el-tag :type="row.isActive ? 'success' : 'info'">
-              {{ getAdminStatusText(row.isActive) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="最后登录" min-width="150">
-          <template #default="{ row }">
-            {{ formatDateOrDefault(row.lastLoginAt, '从未登录') }}
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" min-width="150">
-          <template #default="{ row }">
-            {{ formatDateOrDefault(row.createdAt) }}
-          </template>
-        </el-table-column>
-        <el-table-column v-if="adminStore.userInfo?.isSuperAdmin" label="操作" min-width="150" fixed="right">
-          <template #default="{ row }">
-            <el-button 
-              v-if="!row.isSuperAdmin"
-              type="warning" 
-              size="small" 
-              link
-              @click="handleResetPassword(row)"
-            >
-              重置密码
-            </el-button>
-            <el-button 
-              v-if="!row.isSuperAdmin"
-              type="danger" 
-              size="small" 
-              link
-              @click="handleDelete(row)"
-            >
-              删除
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
+      <DataTable
+        :data="admins"
+        :columns="tableColumns"
+        :loading="loading"
+        :total="admins.length"
+        :page="1"
+        :page-size="admins.length || 10"
+      >
+        <template #role="{ row }">
+          <el-tag :type="row.isSuperAdmin ? 'danger' : 'info'">
+            {{ getAdminRoleText(row.isSuperAdmin) }}
+          </el-tag>
+        </template>
+        <template #status="{ row }">
+          <el-tag :type="row.isActive ? 'success' : 'info'">
+            {{ getAdminStatusText(row.isActive) }}
+          </el-tag>
+        </template>
+        <template #lastLoginAt="{ row }">
+          {{ formatDateOrDefault(row.lastLoginAt, '从未登录') }}
+        </template>
+        <template #createdAt="{ row }">
+          {{ formatDateOrDefault(row.createdAt) }}
+        </template>
+        <template #actions="{ row }">
+          <el-button 
+            v-if="!row.isSuperAdmin"
+            type="warning" 
+            size="small" 
+            link
+            @click="handleResetPassword(row)"
+          >
+            重置密码
+          </el-button>
+          <el-button 
+            v-if="!row.isSuperAdmin"
+            type="danger" 
+            size="small" 
+            link
+            @click="handleDelete(row)"
+          >
+            删除
+          </el-button>
+        </template>
+      </DataTable>
     </el-card>
 
     <!-- 创建管理员对话框 -->
@@ -147,6 +142,7 @@ import { useAdminStore } from '@/stores/admin'
 import { formatDateOrDefault, getAdminRoleText, getAdminStatusText } from '@/utils/formatters'
 import { logger } from '@/utils/logger'
 import api from '@/api'
+import DataTable from '@/components/DataTable.vue'
 
 const adminStore = useAdminStore()
 const loading = ref(false)
@@ -171,6 +167,19 @@ const resetPasswordForm = reactive({
   newPassword: '',
   confirmPassword: ''
 })
+
+const tableColumns = [
+  { prop: 'id', label: 'ID', minWidth: '80' },
+  { prop: 'username', label: '用户名', minWidth: '120' },
+  { prop: 'isSuperAdmin', label: '角色', minWidth: '100', slot: 'role' },
+  { prop: 'isActive', label: '状态', minWidth: '80', slot: 'status' },
+  { prop: 'lastLoginAt', label: '最后登录', minWidth: '150', slot: 'lastLoginAt' },
+  { prop: 'createdAt', label: '创建时间', minWidth: '150', slot: 'createdAt' }
+]
+
+if (adminStore.userInfo?.isSuperAdmin) {
+  tableColumns.push({ prop: 'actions', label: '操作', minWidth: '150', fixed: 'right', slot: 'actions' })
+}
 
 const validateConfirmPassword = (rule, value, callback) => {
   if (value !== form.password) {

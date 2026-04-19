@@ -108,25 +108,13 @@
               <span class="unlock-title">输入授权码解锁报告</span>
               <button class="unlock-close" @click.stop="toggleUnlock(item.id)">×</button>
             </div>
-            <form @submit.prevent="handleUnlock(item.id)" class="unlock-form">
-              <div class="input-group">
-                <input 
-                  v-model="authCode" 
-                  type="text" 
-                  placeholder="请输入授权码"
-                  :maxlength="16"
-                  :class="{ error: authError }"
-                  :disabled="authLoading"
-                  autocomplete="off"
-                  spellcheck="false"
-                />
-                <p v-if="authError" class="error-message">{{ authError }}</p>
-              </div>
-              <button type="submit" :disabled="authLoading || authCode.length < 8" class="unlock-btn">
-                <span v-if="authLoading" class="loading-text">验证中...</span>
-                <span v-else>解锁报告</span>
-              </button>
-            </form>
+            <AuthCodeInput
+              :loading="authLoading"
+              :error="authError"
+              placeholder="请输入授权码"
+              validation-error="授权码格式不正确，请检查"
+              @submit="handleUnlock(item.id, $event)"
+            />
             <div class="unlock-hint">
               <p>授权码为8-16位字母或数字组合，以E/T/P/C开头</p>
             </div>
@@ -156,6 +144,7 @@ import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { assessmentService } from '../services/api.service'
 import { authService } from '../services/api.service'
+import AuthCodeInput from '../components/AuthCodeInput.vue'
 import BaseButton from '../components/base/BaseButton.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
 import { logger } from '@/utils/logger'
@@ -169,7 +158,6 @@ const history = ref([])
 
 // Unlock state
 const unlockingId = ref(null)
-const authCode = ref('')
 const authError = ref('')
 const authLoading = ref(false)
 
@@ -279,36 +267,26 @@ const goToHome = () => {
 const toggleUnlock = (id) => {
   if (unlockingId.value === id) {
     unlockingId.value = null
-    authCode.value = ''
     authError.value = ''
   } else {
     unlockingId.value = id
-    authCode.value = ''
     authError.value = ''
   }
 }
 
 // Handle unlock submission
-const handleUnlock = async (id) => {
-  const codeRegex = /^[ETPC][a-zA-Z0-9]{7,15}$/
-  
-  if (!codeRegex.test(authCode.value)) {
-    authError.value = '授权码格式不正确，请检查'
-    return
-  }
-  
+const handleUnlock = async (id, code) => {
   authLoading.value = true
   authError.value = ''
-  
+
   try {
-    await authService.validateAuthCode(authCode.value, id)
+    await authService.validateAuthCode(code, id)
     // Refresh history to update authorization status
     await fetchHistory()
     unlockingId.value = null
-    authCode.value = ''
   } catch (error) {
     const errorMsg = error.response?.data?.message || error.message || '验证失败'
-    
+
     if (error.response?.status === 404) {
       authError.value = '授权码不存在'
     } else if (error.response?.status === 409) {

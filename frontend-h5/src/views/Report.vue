@@ -65,32 +65,14 @@
         />
 
       <!-- Authorization Code Section (shown when not authorized, hidden in combo mode) -->
-      <div v-if="!isAuthorized" class="auth-section" :class="themeClass">
-        <div v-if="!showAuthSection" class="auth-collapsed" @click="toggleAuthSection">
-          <div class="auth-icon">🔐</div>
-          <div class="auth-text">
-            <h3>解锁完整报告</h3>
-            <p>输入授权码查看详细分析和建议</p>
-          </div>
-          <div class="auth-arrow">›</div>
-        </div>
-        <div v-else class="auth-expanded">
-          <div class="auth-header">
-            <h3>输入授权码</h3>
-            <button class="auth-close" @click="toggleAuthSection">×</button>
-          </div>
-          <AuthCodeInput
-            :theme="themeClass"
-            :loading="authLoading"
-            :error="authError"
-            placeholder="请输入授权码"
-            @submit="handleAuthSubmit"
-          />
-          <div class="auth-hint">
-            <p>授权码为8-16位字母或数字组合</p>
-          </div>
-        </div>
-      </div>
+      <ReportAuthSection
+        ref="authSectionRef"
+        v-if="!isAuthorized"
+        :theme="themeClass"
+        :loading="authLoading"
+        :error="authError"
+        @submit="handleAuthSubmit"
+      />
       </template><!-- end report content for current/sibling tab -->
 
       <!-- Combo Inline Report (shown when combo tab is active in C-code mode) -->
@@ -99,52 +81,16 @@
           <LoadingSpinner :theme="buttonTheme" size="md" />
           <p>正在加载组合报告...</p>
         </div>
-        <div v-else-if="isAuthorized && comboData" class="combo-report-content" :class="themeClass">
-          <!-- Type Match Header -->
-          <div class="combo-header">
-            <div class="type-pair">
-              <div class="type-item" :class="childTheme">
-                <span class="type-icon">{{ childIcon }}</span>
-                <span class="type-label">{{ comboData.childType || '孩子类型' }}</span>
-              </div>
-              <div class="match-connector">×</div>
-              <div class="type-item" :class="parentTheme">
-                <span class="type-icon">{{ parentIcon }}</span>
-                <span class="type-label">{{ comboData.parentType || '家长类型' }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Match Analysis -->
-          <div class="combo-analysis">
-            <h4 class="analysis-title">💡 匹配分析</h4>
-            <p class="analysis-text">{{ comboData.analysis || '暂无匹配分析' }}</p>
-          </div>
-
-          <!-- Education Suggestions -->
-          <div class="combo-suggestions">
-            <h4 class="suggestions-title">📚 给孩子的建议</h4>
-            <ul v-if="comboData.suggestions && comboData.suggestions.length > 0">
-              <li v-for="(suggestion, index) in comboData.suggestions" :key="index">
-                <span class="suggestion-number">{{ index + 1 }}</span>
-                <span>{{ suggestion }}</span>
-              </li>
-            </ul>
-            <p v-else class="empty-state">暂无教育建议</p>
-          </div>
-
-          <!-- Action Tips -->
-          <div class="combo-actions">
-            <h4 class="actions-title">🎯 给家长的建议</h4>
-            <ul v-if="comboData.actionTips && comboData.actionTips.length > 0">
-              <li v-for="(tip, index) in comboData.actionTips" :key="index">
-                <span class="tip-marker">✓</span>
-                <span>{{ tip }}</span>
-              </li>
-            </ul>
-            <p v-else class="empty-state">暂无行动指南</p>
-          </div>
-        </div>
+        <ComboReport
+          v-else-if="isAuthorized && comboData"
+          :combo-data="comboData"
+          :theme="themeClass"
+          :child-theme="childTheme"
+          :parent-theme="parentTheme"
+          :child-icon="childIcon"
+          :parent-icon="parentIcon"
+          mode="inline"
+        />
       </div>
 
       <!-- Combo Report Section (non-combo mode: show button to open modal) -->
@@ -168,52 +114,16 @@
 
       <!-- Combo Report Modal -->
       <BaseModal :visible="showComboModal" title="亲子组合报告" @close="showComboModal = false">
-        <div v-if="isAuthorized && comboData" class="combo-report-content" :class="themeClass">
-          <!-- Type Match Header -->
-          <div class="combo-header">
-            <div class="type-pair">
-              <div class="type-item" :class="childTheme">
-                <span class="type-icon">{{ childIcon }}</span>
-                <span class="type-label">{{ comboData.childType || '孩子类型' }}</span>
-              </div>
-              <div class="match-connector">×</div>
-              <div class="type-item" :class="parentTheme">
-                <span class="type-icon">{{ parentIcon }}</span>
-                <span class="type-label">{{ comboData.parentType || '家长类型' }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Match Analysis -->
-          <div class="combo-analysis">
-            <h4 class="analysis-title">💡 匹配分析</h4>
-            <p class="analysis-text">{{ comboData.analysis || '暂无匹配分析' }}</p>
-          </div>
-
-          <!-- Education Suggestions -->
-          <div class="combo-suggestions">
-            <h4 class="suggestions-title">📚 教育建议</h4>
-            <ul v-if="comboData.suggestions && comboData.suggestions.length > 0">
-              <li v-for="(suggestion, index) in comboData.suggestions" :key="index">
-                <span class="suggestion-number">{{ index + 1 }}</span>
-                <span>{{ suggestion }}</span>
-              </li>
-            </ul>
-            <p v-else class="empty-state">暂无教育建议</p>
-          </div>
-
-          <!-- Action Tips -->
-          <div class="combo-actions">
-            <h4 class="actions-title">🎯 行动指南</h4>
-            <ul v-if="comboData.actionTips && comboData.actionTips.length > 0">
-              <li v-for="(tip, index) in comboData.actionTips" :key="index">
-                <span class="tip-marker">✓</span>
-                <span>{{ tip }}</span>
-              </li>
-            </ul>
-            <p v-else class="empty-state">暂无行动指南</p>
-          </div>
-        </div>
+        <ComboReport
+          v-if="isAuthorized && comboData"
+          :combo-data="comboData"
+          :theme="themeClass"
+          :child-theme="childTheme"
+          :parent-theme="parentTheme"
+          :child-icon="childIcon"
+          :parent-icon="parentIcon"
+          mode="modal"
+        />
         <div v-else class="combo-loading">
           <LoadingSpinner :theme="buttonTheme" size="md" />
           <p>正在加载组合报告...</p>
@@ -285,32 +195,15 @@
       </div>
 
       <!-- Share Modal -->
-      <BaseModal :visible="showShareModal" title="分享你的测评结果" @close="showShareModal = false">
-        <div class="share-preview" v-if="shareImageUrl">
-          <div class="preview-container">
-            <img :src="shareImageUrl" alt="分享图片预览" />
-          </div>
-          <div class="share-actions">
-            <BaseButton 
-              :theme="buttonTheme" 
-              variant="primary"
-              @click="downloadShareImage"
-            >
-              <span class="btn-icon">💾</span>
-              <span>下载图片</span>
-            </BaseButton>
-            <BaseButton 
-              v-if="canShareNative" 
-              :theme="buttonTheme" 
-              variant="secondary"
-              @click="shareNative"
-            >
-              <span class="btn-icon">📤</span>
-              <span>分享</span>
-            </BaseButton>
-          </div>
-        </div>
-      </BaseModal>
+      <ShareModal
+        :visible="showShareModal"
+        :share-image-url="shareImageUrl"
+        :theme="buttonTheme"
+        :can-share-native="canShareNative"
+        @close="showShareModal = false"
+        @download="downloadShareImage"
+        @share-native="shareNative"
+      />
     </div>
   </div>
 </template>
@@ -321,7 +214,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { assessmentService } from '../services/api.service'
 import { authService } from '../services/api.service'
 import { useAssessmentStore } from '../stores'
-import AuthCodeInput from '../components/AuthCodeInput.vue'
 import BaseButton from '../components/base/BaseButton.vue'
 import BaseModal from '../components/base/BaseModal.vue'
 import LoadingSpinner from '../components/base/LoadingSpinner.vue'
@@ -329,6 +221,9 @@ import ReportTabs from '../components/base/ReportTabs.vue'
 import ReportHeader from '../components/report/ReportHeader.vue'
 import ReportSummary from '../components/report/ReportSummary.vue'
 import ReportSection from '../components/report/ReportSection.vue'
+import ReportAuthSection from '../components/report/ReportAuthSection.vue'
+import ComboReport from '../components/report/ComboReport.vue'
+import ShareModal from '../components/report/ShareModal.vue'
 import { generateShareImage, downloadImage, shareImage, canShare } from '../utils/share-canvas.js'
 import { sessionStorageGet, sessionStorageRemove } from '../utils/storage'
 
@@ -383,9 +278,9 @@ const comboData = ref(null)
 
 // Authorization code state
 const isAuthorized = ref(false)
-const showAuthSection = ref(false)
 const authLoading = ref(false)
 const authError = ref('')
+const authSectionRef = ref(null)
 
 // Combo tab state (C-code mode)
 const isComboMode = computed(() => route.query?.combo === 'true')
@@ -691,7 +586,7 @@ const checkSiblingAssessment = async () => {
 
 // Authorization code handlers
 const toggleAuthSection = () => {
-  showAuthSection.value = !showAuthSection.value
+  authSectionRef.value?.toggle()
   authError.value = ''
 }
 
@@ -703,7 +598,6 @@ const handleAuthSubmit = async (code) => {
     const response = await authService.validateAuthCode(code, props.assessmentId)
     // Re-fetch report after successful validation
     await fetchReport()
-    showAuthSection.value = false
 
     // If C-code unlock, redirect to combo mode and add siblingId for combo view
     const unlockData = response?.data?.data
@@ -1046,209 +940,6 @@ $professional-text: var(--theme-professional-text, #1E293B);
   padding-bottom: 40px;
 }
 
-// Authorization Section
-.auth-section {
-  margin: 24px 0;
-  animation: slideUp 0.5s ease;
-}
-
-.auth-collapsed {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 20px 24px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 16px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
-
-  &:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
-  }
-
-  .auth-icon {
-    font-size: 32px;
-  }
-
-  .auth-text {
-    flex: 1;
-    color: white;
-
-    h3 {
-      font-size: 16px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    p {
-      font-size: 13px;
-      opacity: 0.9;
-    }
-  }
-
-  .auth-arrow {
-    font-size: 24px;
-    color: white;
-    opacity: 0.8;
-  }
-
-  &.adventure {
-    background: linear-gradient(135deg, $adventure-primary 0%, darken($adventure-primary, 15%) 100%);
-    box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
-    &:hover { box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4); }
-  }
-
-  &.challenge {
-    background: linear-gradient(135deg, $challenge-primary 0%, $challenge-secondary 100%);
-    box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
-    &:hover { box-shadow: 0 8px 25px rgba(59, 130, 246, 0.4); }
-  }
-
-  &.professional {
-    background: linear-gradient(135deg, $professional-primary 0%, lighten($professional-primary, 10%) 100%);
-    box-shadow: 0 4px 15px rgba(30, 58, 95, 0.3);
-    &:hover { box-shadow: 0 8px 25px rgba(30, 58, 95, 0.4); }
-  }
-}
-
-.auth-expanded {
-  background: white;
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-
-  .auth-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-
-    h3 {
-      font-size: 18px;
-      font-weight: 600;
-      color: #1a1a1a;
-    }
-
-    .auth-close {
-      width: 32px;
-      height: 32px;
-      border: none;
-      background: #f5f5f5;
-      border-radius: 50%;
-      font-size: 20px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #666;
-      transition: all 0.2s ease;
-
-      &:hover {
-        background: #e5e5e5;
-        color: #333;
-      }
-    }
-  }
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  .input-group {
-    position: relative;
-
-    input {
-      width: 100%;
-      padding: 14px 16px;
-      font-size: 16px;
-      border: 2px solid #e5e7eb;
-      border-radius: 10px;
-      outline: none;
-      transition: all 0.3s ease;
-      text-align: center;
-      letter-spacing: 2px;
-      font-family: 'Courier New', monospace;
-
-      &:focus {
-        border-color: var(--theme-primary, #667eea);
-        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-      }
-
-      &.error {
-        border-color: #EF4444;
-        animation: shake 0.5s ease;
-      }
-
-      &:disabled {
-        background: #f9fafb;
-        cursor: not-allowed;
-      }
-
-      &::placeholder {
-        letter-spacing: 1px;
-        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        color: #9ca3af;
-      }
-    }
-
-    .error-message {
-      margin-top: 8px;
-      font-size: 13px;
-      color: #EF4444;
-      text-align: center;
-    }
-  }
-
-  .auth-submit {
-    width: 100%;
-    padding: 14px 24px;
-    font-size: 15px;
-    font-weight: 600;
-    color: white;
-    background: var(--theme-primary, #667eea);
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-
-    &:hover:not(:disabled) {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 20px rgba(102, 126, 234, 0.3);
-    }
-
-    &:disabled {
-      background: #d1d5db;
-      cursor: not-allowed;
-    }
-
-    .loading-text {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-  }
-}
-
-.auth-hint {
-  margin-top: 16px;
-  text-align: center;
-
-  p {
-    font-size: 12px;
-    color: #9ca3af;
-  }
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  10%, 30%, 50%, 70%, 90% { transform: translateX(-4px); }
-  20%, 40%, 60%, 80% { transform: translateX(4px); }
-}
-
 // Actions
 .report-actions {
   display: flex;
@@ -1526,151 +1217,6 @@ $professional-text: var(--theme-professional-text, #1E293B);
   }
 }
 
-// Combo Report Modal Content
-.combo-report-content {
-  padding: 8px;
-}
-
-.combo-header {
-  margin-bottom: 24px;
-}
-
-.type-pair {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.type-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 24px;
-  border-radius: 16px;
-  min-width: 120px;
-
-  .type-icon {
-    font-size: 32px;
-  }
-
-  .type-label {
-    font-size: 14px;
-    font-weight: 600;
-  }
-
-  &.adventure {
-    background: linear-gradient(135deg, #FF6B35 0%, #FFD93D 100%);
-    color: white;
-  }
-
-  &.challenge {
-    background: linear-gradient(135deg, #3B82F6 0%, #06B6D4 100%);
-    color: white;
-  }
-
-  &.professional {
-    background: linear-gradient(135deg, #1E3A5F 0%, #0D9488 100%);
-    color: white;
-  }
-}
-
-.match-connector {
-  font-size: 24px;
-  font-weight: 700;
-  color: #9CA3AF;
-}
-
-.combo-analysis,
-.combo-suggestions,
-.combo-actions {
-  margin-bottom: 24px;
-  padding: 20px;
-  background: #F9FAFB;
-  border-radius: 12px;
-
-  .adventure & {
-    background: #FFF7ED;
-  }
-
-  .challenge & {
-    background: #EFF6FF;
-  }
-
-  .professional & {
-    background: #F0FDFA;
-  }
-}
-
-.analysis-title,
-.suggestions-title,
-.actions-title {
-  font-size: 16px;
-  font-weight: 700;
-  margin-bottom: 12px;
-  color: #1F2937;
-
-  .adventure & { color: $adventure-primary; }
-  .challenge & { color: $challenge-primary; }
-  .professional & { color: $professional-primary; }
-}
-
-.analysis-text {
-  font-size: 14px;
-  line-height: 1.8;
-  color: #4B5563;
-  white-space: pre-line;
-}
-
-.combo-suggestions,
-.combo-actions {
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-
-    li {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 12px 0;
-      font-size: 14px;
-      line-height: 1.7;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.05);
-
-      &:last-child {
-        border-bottom: none;
-      }
-
-      .suggestion-number {
-        flex-shrink: 0;
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: $adventure-primary;
-        color: white;
-        font-size: 12px;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-
-        .adventure & { background: $adventure-primary; }
-        .challenge & { background: $challenge-primary; }
-        .professional & { background: $professional-primary; }
-      }
-
-      .tip-marker {
-        flex-shrink: 0;
-        color: #10B981;
-        font-weight: 700;
-      }
-    }
-  }
-}
-
 // Combo Inline Content (C-code tab display)
 .combo-inline-content {
   animation: slideUp 0.5s ease;
@@ -1708,40 +1254,6 @@ $professional-text: var(--theme-professional-text, #1E293B);
   p {
     color: #6B7280;
     font-size: 16px;
-  }
-}
-
-// Share Preview
-.share-preview {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 24px;
-  padding: 8px;
-  
-  .preview-container {
-    width: 100%;
-    max-width: 320px;
-    background: #f5f5f5;
-    border-radius: 16px;
-    padding: 16px;
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.06);
-    
-    img {
-      width: 100%;
-      height: auto;
-      border-radius: 12px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-      display: block;
-    }
-  }
-  
-  .share-actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: center;
-    width: 100%;
   }
 }
 

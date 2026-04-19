@@ -8,69 +8,39 @@
       </template>
 
       <!-- 筛选区域 -->
-      <el-form :inline="true" :model="filters" class="filter-form">
-        <el-form-item label="关键词">
-          <el-input
-            v-model="filters.keyword"
-            placeholder="搜索访客ID或用户ID"
-            clearable
-            @keyup.enter="handleFilterChange"
-            @clear="handleFilterChange"
-          />
-        </el-form-item>
-        <el-form-item label="日期范围">
-          <el-date-picker
-            v-model="filters.dateRange"
-            type="daterange"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            @change="handleFilterChange"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleFilterChange">搜索</el-button>
-          <el-button @click="handleResetFilters">重置</el-button>
-        </el-form-item>
-      </el-form>
-
-      <el-table v-loading="loading" :data="users" style="width: 100%">
-        <el-table-column prop="id" label="用户ID" width="100" />
-        <el-table-column prop="visitorId" label="访客ID" width="200" />
-        <el-table-column prop="ip" label="IP地址" width="150" />
-        <el-table-column prop="source" label="来源" width="120" />
-        <el-table-column prop="assessmentCount" label="测评次数" width="100" />
-        <el-table-column label="注册时间">
-          <template #default="{ row }">
-            {{ formatDateOrDefault(row.createdAt) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="最后活跃">
-          <template #default="{ row }">
-            {{ formatDateOrDefault(row.lastActiveAt) }}
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="200">
-          <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleView(row)">
-              查看
-            </el-button>
-            <el-button type="success" size="small" @click="handleExport(row)">
-              导出
-            </el-button>
-          </template>
-        </el-table-column>
-      </el-table>
-      <el-pagination
-        v-model:current-page="pagination.page"
-        v-model:page-size="pagination.pageSize"
-        :total="pagination.total"
-        :page-sizes="[10, 20, 50, 100]"
-        layout="total, sizes, prev, pager, next"
-        style="margin-top: 20px"
-        @size-change="fetchUsers"
-        @current-change="fetchUsers"
+      <FilterForm
+        :filters="filters"
+        :fields="filterFields"
+        @update:field="(key, val) => filters[key] = val"
+        @filter="handleFilterChange"
+        @reset="handleResetFilters"
       />
+
+      <DataTable
+        :data="users"
+        :columns="tableColumns"
+        :loading="loading"
+        :total="pagination.total"
+        :page="pagination.page"
+        :page-size="pagination.pageSize"
+        @page-change="fetchUsers"
+        @size-change="fetchUsers"
+      >
+        <template #createdAt="{ row }">
+          {{ formatDateOrDefault(row.createdAt) }}
+        </template>
+        <template #lastActiveAt="{ row }">
+          {{ formatDateOrDefault(row.lastActiveAt) }}
+        </template>
+        <template #actions="{ row }">
+          <el-button type="primary" size="small" @click="handleView(row)">
+            查看
+          </el-button>
+          <el-button type="success" size="small" @click="handleExport(row)">
+            导出
+          </el-button>
+        </template>
+      </DataTable>
     </el-card>
 
     <el-dialog v-model="dialogVisible" title="用户详情" width="700px">
@@ -107,10 +77,10 @@
           <el-table-column prop="score" label="分数" width="100" />
           <el-table-column prop="typeResult" label="类型" />
           <el-table-column label="测评时间">
-          <template #default="{ row }">
-            {{ formatDateOrDefault(row.createdAt) }}
-          </template>
-        </el-table-column>
+            <template #default="{ row }">
+              {{ formatDateOrDefault(row.createdAt) }}
+            </template>
+          </el-table-column>
         </el-table>
       </div>
     </el-dialog>
@@ -123,6 +93,8 @@ import { ElMessage } from 'element-plus'
 import { formatDateOrDefault } from '@/utils/formatters'
 import { logger } from '@/utils/logger'
 import api from '@/api'
+import FilterForm from '@/components/FilterForm.vue'
+import DataTable from '@/components/DataTable.vue'
 
 const loading = ref(false)
 const users = ref([])
@@ -139,6 +111,22 @@ const filters = reactive({
   keyword: '',
   dateRange: null
 })
+
+const filterFields = [
+  { key: 'keyword', label: '关键词', type: 'text', placeholder: '搜索访客ID或用户ID' },
+  { key: 'dateRange', label: '日期范围', type: 'daterange' }
+]
+
+const tableColumns = [
+  { prop: 'id', label: '用户ID', width: '100' },
+  { prop: 'visitorId', label: '访客ID', width: '200' },
+  { prop: 'ip', label: 'IP地址', width: '150' },
+  { prop: 'source', label: '来源', width: '120' },
+  { prop: 'assessmentCount', label: '测评次数', width: '100' },
+  { prop: 'createdAt', label: '注册时间', slot: 'createdAt' },
+  { prop: 'lastActiveAt', label: '最后活跃', slot: 'lastActiveAt' },
+  { prop: 'actions', label: '操作', width: '200', slot: 'actions' }
+]
 
 async function fetchUsers() {
   loading.value = true
@@ -219,10 +207,6 @@ onMounted(fetchUsers)
   display: flex;
   justify-content: space-between;
   align-items: center;
-}
-
-.filter-form {
-  margin-bottom: 20px;
 }
 
 .assessments-section {
