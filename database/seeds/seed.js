@@ -147,7 +147,7 @@ async function seedDatabase() {
         { label: 'B', text: '一段充满了惊奇与冒险的难忘回忆', score: 2 },
         { label: 'C', text: '一套关于岛上独特生态系统的完整研究笔记', score: 3 }
       ],
-      illustration: '1-13 这次探险结束后，你希望带回去什么？  .webp'
+      illustration: '1-13 这次探险结束后，你希望带回去什么？.webp'
     },
     {
       version: 'child',
@@ -169,7 +169,7 @@ async function seedDatabase() {
         { label: 'B', text: '一颗勇于冒险和好奇的心', score: 2 },
         { label: 'C', text: '细致的观察力和学习能力', score: 3 }
       ],
-      illustration: '1-15 你认为一次成功的探险，最重要的因素是：  .webp'
+      illustration: '1-15 你认为一次成功的探险，最重要的因素是：.webp'
     }
   ];
 
