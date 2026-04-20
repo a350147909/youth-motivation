@@ -7,9 +7,7 @@ describe('JWT Token测试', () => {
 
     expect(tokens).toBeDefined()
     expect(tokens.accessToken).toBeDefined()
-    expect(tokens.refreshToken).toBeDefined()
     expect(typeof tokens.accessToken).toBe('string')
-    expect(typeof tokens.refreshToken).toBe('string')
   })
 
   test('应能验证有效的accessToken', () => {

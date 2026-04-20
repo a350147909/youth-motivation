@@ -1,6 +1,3 @@
-const logger = require('../utils/logger')
-const { formatResponse } = require('../utils/helpers')
-
 jest.mock('../utils/logger', () => ({
   error: jest.fn()
 }))
@@ -37,7 +34,7 @@ describe('asyncHandler', () => {
     expect(res.json).not.toHaveBeenCalled()
   })
 
-  test('异步函数抛出错误 - 返回500响应', async () => {
+  test('异步函数抛出错误 - 传递错误到next', async () => {
     const handler = jest.fn().mockRejectedValue(new Error('数据库错误'))
     const wrapped = asyncHandler(handler)
     const req = {}
@@ -46,13 +43,10 @@ describe('asyncHandler', () => {
 
     await wrapped(req, res, next)
 
-    expect(logger.error).toHaveBeenCalledWith('请求处理错误:', expect.any(Error))
-    expect(res.status).toHaveBeenCalledWith(500)
-    expect(formatResponse).toHaveBeenCalledWith(500, '服务器内部错误')
-    expect(res.json).toHaveBeenCalledWith({ code: 500, message: '服务器内部错误' })
+    expect(next).toHaveBeenCalledWith(expect.any(Error))
   })
 
-  test('同步抛出错误 - 返回500响应', async () => {
+  test('同步抛出错误 - 传递错误到next', async () => {
     const handler = jest.fn().mockImplementation(() => {
       throw new Error('同步错误')
     })
@@ -63,8 +57,7 @@ describe('asyncHandler', () => {
 
     await wrapped(req, res, next)
 
-    expect(res.status).toHaveBeenCalledWith(500)
-    expect(formatResponse).toHaveBeenCalledWith(500, '服务器内部错误')
+    expect(next).toHaveBeenCalledWith(expect.any(Error))
   })
 
   test('正确传递req, res, next参数', async () => {

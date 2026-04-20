@@ -1,5 +1,5 @@
 const { Admin, AuditLog, User, Assessment } = require('../models')
-const { col, Op } = require('sequelize')
+const { col, Op, fn } = require('sequelize')
 const { generateTokens } = require('../utils/jwt')
 const { verifyPassword, hashPassword } = require('../utils/crypto')
 const { HTTP_STATUS, ERROR_MESSAGES } = require('../constants')
@@ -58,7 +58,6 @@ async function login(username, password, ip) {
   return {
     id: admin.id,
     accessToken: tokens.accessToken,
-    refreshToken: tokens.refreshToken,
     expiresIn: 7200,
     isSuperAdmin: admin.isSuperAdmin
   }
@@ -96,17 +95,31 @@ async function getUsers(filters, pagination) {
     order: [[col('User.created_at'), 'DESC']]
   })
 
-  const usersWithCount = await Promise.all(rows.map(async user => {
-    const assessmentCount = await Assessment.count({ where: { userId: user.id } })
-    return {
-      id: user.id,
-      visitorId: user.visitorId,
-      ip: user.ip,
-      source: user.source,
-      assessmentCount,
-      createdAt: user.createdAt,
-      lastActiveAt: user.lastActiveAt
-    }
+  if (rows.length === 0) {
+    return { total: count, page, pageSize, users: [] }
+  }
+
+  const userIds = rows.map(u => u.id)
+  const assessmentCounts = await Assessment.findAll({
+    attributes: ['userId', [fn('COUNT', '*'), 'count']],
+    where: { userId: { [Op.in]: userIds } },
+    group: ['userId'],
+    raw: true
+  }) || []
+
+  const countMap = {}
+  assessmentCounts.forEach(row => {
+    countMap[row.userId] = parseInt(row.count, 10)
+  })
+
+  const usersWithCount = rows.map(user => ({
+    id: user.id,
+    visitorId: user.visitorId,
+    ip: user.ip,
+    source: user.source,
+    assessmentCount: countMap[user.id] || 0,
+    createdAt: user.createdAt,
+    lastActiveAt: user.lastActiveAt
   }))
 
   return {

@@ -5,10 +5,7 @@ function generateTokens(payload) {
   const accessToken = jwt.sign(payload, config.jwt.secret, {
     expiresIn: config.jwt.accessExpiresIn || '2h'
   })
-  const refreshToken = jwt.sign(payload, config.jwt.secret, {
-    expiresIn: config.jwt.refreshExpiresIn || '7d'
-  })
-  return { accessToken, refreshToken }
+  return { accessToken }
 }
 
 function verifyToken(token) {

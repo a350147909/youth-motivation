@@ -22,6 +22,7 @@ async function exportAssessments(filters, adminId) {
 
   const assessments = await Assessment.findAll({
     where,
+    limit: 10000,
     order: [[col('Assessment.created_at'), 'DESC']],
     include: [
       { model: User, as: 'user', required: false },
@@ -86,6 +87,7 @@ async function exportAuthCodes(filters, adminId) {
 
   const authCodes = await AuthCode.findAll({
     where,
+    limit: 10000,
     order: [[col('AuthCode.created_at'), 'DESC']],
     include: [{ model: Assessment, as: 'assessment', required: false }]
   })

@@ -578,7 +578,7 @@ describe('分支覆盖: 无效答案隐含else分支 + JWT config fallback', () 
     expect(decoded.adminId).toBe(1);
   });
 
-  test('generateTokens: config fallback时使用默认2h/7d', () => {
+  test('generateTokens: config fallback时使用默认2h', () => {
     jest.resetModules();
     jest.doMock('../config', () => ({
       jwt: { secret: 'test-secret-key-for-jwt-testing-minimum-32-chars' }
@@ -587,7 +587,6 @@ describe('分支覆盖: 无效答案隐含else分支 + JWT config fallback', () 
     const payload = { adminId: 2, username: 'fallback_test' };
     const tokens = generateTokensFallback(payload);
     expect(tokens.accessToken).toBeDefined();
-    expect(tokens.refreshToken).toBeDefined();
     jest.dontMock('../config');
   });
 });

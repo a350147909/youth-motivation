@@ -125,8 +125,7 @@ async function checkDailyLimit(keyType, keyValue, limit) {
     await record.update({ count: record.count + 1 })
     return { allowed: true, remaining: limit - record.count - 1 }
   } catch (error) {
-    logger.error('Rate limit check error:', error)
-    // 数据库错误时允许请求通过，避免阻塞用户
+    logger.error('Rate limit check error - failing open:', error)
     return { allowed: true, remaining: limit }
   }
 }
@@ -164,8 +163,9 @@ function dailyDeviceLimiter(req, res, next) {
         )
       }
       next()
-    }).catch(() => {
-      next() // 出错时放行
+    }).catch((err) => {
+      logger.error('Daily device limiter error - failing open:', err)
+      next()
     })
   } else {
     checkDailyLimit(keyType, visitorId, limit).then(result => {
@@ -175,8 +175,9 @@ function dailyDeviceLimiter(req, res, next) {
         )
       }
       next()
-    }).catch(() => {
-      next() // 出错时放行
+    }).catch((err) => {
+      logger.error('Daily device limiter error - failing open:', err)
+      next()
     })
   }
 }

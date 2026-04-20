@@ -96,6 +96,7 @@ describe('exportService.exportAssessments', () => {
 
     expect(Assessment.findAll).toHaveBeenCalledWith({
       where: { isDeleted: false },
+      limit: 10000,
       order: [[col('Assessment.created_at'), 'DESC']],
       include: [
         { model: User, as: 'user', required: false },
@@ -242,6 +243,7 @@ describe('exportService.exportAuthCodes', () => {
 
     expect(AuthCode.findAll).toHaveBeenCalledWith({
       where: {},
+      limit: 10000,
       order: [[col('AuthCode.created_at'), 'DESC']],
       include: [{ model: Assessment, as: 'assessment', required: false }]
     })

@@ -71,7 +71,7 @@ async function startServer() {
     await sequelize.authenticate()
     logger.info('Database connection established successfully.')
     
-    await sequelize.sync({ alter: config.env === 'development' })
+    await sequelize.sync()
     logger.info('Database models synchronized.')
     
     app.listen(PORT, () => {

@@ -182,7 +182,6 @@ describe('adminController.login', () => {
     expect(res.json).toHaveBeenCalledWith(formatResponse(0, 'success', {
       id: 1,
       accessToken: 'access_token_123',
-      refreshToken: 'refresh_token_456',
       expiresIn: 7200,
       isSuperAdmin: undefined
     }));
@@ -596,7 +595,7 @@ describe('adminController.getUsers', () => {
       }
     ];
     User.findAndCountAll.mockResolvedValue({ count: 1, rows: mockUsers });
-    Assessment.count.mockResolvedValue(3);
+    Assessment.findAll.mockResolvedValue([{ userId: 'uuid-1', count: '3' }]);
 
     const req = createMockReq({ query: { page: '1', pageSize: '50' } });
     const res = createMockRes();
