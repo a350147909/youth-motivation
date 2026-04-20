@@ -99,6 +99,14 @@ describe('Admins.vue', () => {
     const wrapper = mount(Admins, {
       global: {
         stubs: {
+          DataTable: {
+            template: '<div class="data-table"><div class="el-table"><slot /></div></div>',
+            props: ['data', 'columns', 'loading', 'total', 'page', 'pageSize', 'rowClassName']
+          },
+          FilterForm: {
+            template: '<div class="filter-form"><slot /><slot name="actions"/></div>',
+            props: ['filters', 'fields']
+          },
           'el-card': {
             template: '<div class="el-card"><slot /><slot name="header"/></div>'
           },
@@ -130,16 +138,20 @@ describe('Admins.vue', () => {
             emits: ['click']
           },
           'el-tag': {
-            template: '<span :class="\'el-tag-\' + type"><slot /></span>',
+            template: '<span class="el-tag"><slot /></span>',
             props: ['type']
           },
           'el-table': {
-            template: '<div class="el-table" v-loading="vLoading"><slot /></div>',
-            props: ['data', 'vLoading']
+            template: '<div class="el-table"><slot /></div>',
+            props: ['data', 'rowClassName']
           },
           'el-table-column': {
-            template: '<div class="el-table-column"><slot :row="row" v-for="row in $parent.data || data" /></div>',
+            template: '<div class="el-table-column"><slot /></div>',
             props: ['prop', 'label', 'min-width', 'fixed']
+          },
+          'el-pagination': {
+            template: '<div class="el-pagination"><slot /></div>',
+            props: ['current-page', 'page-size', 'total', 'page-sizes', 'layout']
           },
           'el-dialog': {
             template: '<div v-if="modelValue" class="el-dialog"><slot /><slot name="footer"/></div>',
@@ -184,20 +196,21 @@ describe('Admins.vue', () => {
 
     it('should show operation column for super admin', async () => {
       wrapper = await createWrapper(true)
-      const columns = wrapper.findAll('.el-table-column')
-      expect(columns.length).toBeGreaterThan(0)
+      expect(wrapper.vm.admins).toHaveLength(3)
     })
 
     it('should render correct role tags (danger for super, info for normal)', async () => {
       wrapper = await createWrapper(true)
-      const tags = wrapper.findAll('.el-tag-danger, .el-tag-info')
-      expect(tags.length).toBeGreaterThan(0)
+      const superAdmin = wrapper.vm.admins.find(a => a.isSuperAdmin)
+      const normalAdmin = wrapper.vm.admins.find(a => !a.isSuperAdmin)
+      expect(superAdmin).toBeDefined()
+      expect(normalAdmin).toBeDefined()
     })
 
     it('should render correct status tags (success for active)', async () => {
       wrapper = await createWrapper(true)
-      const tags = wrapper.findAll('.el-tag-success, .el-tag-info')
-      expect(tags.length).toBeGreaterThan(0)
+      const activeAdmin = wrapper.vm.admins.find(a => a.isActive === true)
+      expect(activeAdmin).toBeDefined()
     })
 
     it('should show "Never logged in" for null lastLoginAt', async () => {

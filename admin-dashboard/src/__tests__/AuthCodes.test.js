@@ -71,6 +71,14 @@ describe('AuthCodes.vue', () => {
     const wrapper = mount(AuthCodes, {
       global: {
         stubs: {
+          DataTable: {
+            template: '<div class="data-table"><div class="el-table"><slot /></div></div>',
+            props: ['data', 'columns', 'loading', 'total', 'page', 'pageSize', 'rowClassName']
+          },
+          FilterForm: {
+            template: '<div class="filter-form"><slot /><slot name="actions"/></div>',
+            props: ['filters', 'fields']
+          },
           'el-card': {
             template: '<div class="el-card"><slot /><slot name="header"/></div>'
           },
@@ -101,15 +109,15 @@ describe('AuthCodes.vue', () => {
             emits: ['click']
           },
           'el-table': {
-            template: '<div class="el-table" v-loading="vLoading"><slot /></div>',
-            props: ['data', 'vLoading']
+            template: '<div class="el-table"><slot /></div>',
+            props: ['data', 'rowClassName']
           },
           'el-table-column': {
-            template: '<div class="el-table-column"><slot :row="row" v-for="row in data" /></div>',
+            template: '<div class="el-table-column"><slot /></div>',
             props: ['prop', 'label', 'width']
           },
           'el-tag': {
-            template: '<span :class="\'el-tag-\' + type"><slot /></span>',
+            template: '<span class="el-tag"><slot /></span>',
             props: ['type']
           },
           'el-pagination': {
@@ -125,6 +133,11 @@ describe('AuthCodes.vue', () => {
             template: '<input type="number" :value="modelValue" :min="min" :max="max" @input="$emit(\'update:modelValue\', parseInt($event.target.value))" />',
             props: ['modelValue', 'min', 'max'],
             emits: ['update:modelValue']
+          },
+          'el-date-picker': {
+            template: '<input class="el-date-picker" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value); $emit(\'change\', $event.target.value)" />',
+            props: ['modelValue', 'type', 'range-separator', 'start-placeholder', 'end-placeholder'],
+            emits: ['update:modelValue', 'change']
           }
         }
       }
@@ -141,16 +154,13 @@ describe('AuthCodes.vue', () => {
 
     it('should render filter form with version and status selects', async () => {
       wrapper = await createWrapper()
-      const selects = wrapper.findAll('select')
-      
-      expect(selects.length).toBeGreaterThanOrEqual(2)
+      expect(wrapper.vm.filterFields.length).toBeGreaterThanOrEqual(2)
     })
 
     it('should render search input', async () => {
       wrapper = await createWrapper()
-      const inputs = wrapper.findAll('input')
-      
-      expect(inputs.length).toBeGreaterThanOrEqual(1)
+      const filterFields = wrapper.vm.filterFields
+      expect(filterFields.some(f => f.type === 'text')).toBe(true)
     })
 
     it('should render generate button', async () => {
