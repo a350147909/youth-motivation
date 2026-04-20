@@ -157,8 +157,7 @@ test.describe('组合按钮条件渲染', () => {
 
     // Step 3: Navigate to report and unlock
     await reportPage.goto(assessmentId);
-    await reportPage.unlock(authCode);
-    await page.waitForTimeout(3000);
+    await reportPage.unlockAndWait(authCode);
 
     // Step 4: Verify combo-section is NOT visible
     const comboSectionVisible = await page.locator('.combo-section').isVisible().catch(() => false);
@@ -181,8 +180,7 @@ test.describe('组合按钮条件渲染', () => {
 
     // Step 3: Navigate to report and unlock
     await reportPage.goto(assessmentId);
-    await reportPage.unlock(authCode);
-    await page.waitForTimeout(3000);
+    await reportPage.unlockAndWait(authCode);
 
     // Step 4: Verify combo-section is NOT visible
     const comboSectionVisible = await page.locator('.combo-section').isVisible().catch(() => false);
@@ -204,8 +202,7 @@ test.describe('组合按钮条件渲染', () => {
 
     // Step 3: Navigate to report and unlock
     await reportPage.goto(assessmentId);
-    await reportPage.unlock(authCode);
-    await page.waitForTimeout(3000);
+    await reportPage.unlockAndWait(authCode);
 
     // Step 4: Verify combo-section is NOT visible
     const comboSectionVisible = await page.locator('.combo-section').isVisible().catch(() => false);

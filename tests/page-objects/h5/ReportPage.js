@@ -14,28 +14,46 @@ class ReportPage {
   }
 
   async isLocked() {
-    return await this.page.locator('.blur-overlay').first().isVisible().catch(() => false)
+    return await this.page.locator('.blur-overlay').isVisible().catch(() => false)
   }
 
   async unlock(code) {
-    // Expand auth section if collapsed
     const authCollapsed = await this.page.locator('.auth-collapsed').isVisible().catch(() => false)
     if (authCollapsed) {
       await this.page.click('.auth-collapsed')
-      await this.page.waitForTimeout(500)
+      await this.page.waitForSelector('.auth-expanded', { timeout: 5000 })
     }
 
-    await this.page.fill('input[placeholder="请输入授权码"]', code)
-    await this.page.click('button:has-text("解锁报告")')
-    await this.page.waitForTimeout(3000)
+    const input = this.page.locator('.auth-expanded input')
+    await input.waitFor({ state: 'visible', timeout: 5000 })
+    await input.fill(code)
+
+    const button = this.page.locator('.auth-expanded button:has-text("解锁报告")')
+    await button.waitFor({ state: 'visible', timeout: 5000 })
+    await button.click()
+  }
+
+  async unlockAndWait(code) {
+    await this.unlock(code)
+    await this.page.waitForSelector('.blur-overlay', { state: 'hidden', timeout: 10000 })
   }
 
   async unlockReport(code) {
     await this.page.click('.auth-collapsed')
-    await this.page.waitForSelector('.auth-expanded')
-    await this.page.fill('.auth-expanded input', code)
-    await this.page.click('.auth-expanded .auth-submit')
-    await this.page.waitForTimeout(2000)
+    await this.page.waitForSelector('.auth-expanded', { timeout: 5000 })
+
+    const input = this.page.locator('.auth-expanded input')
+    await input.waitFor({ state: 'visible', timeout: 5000 })
+    await input.fill(code)
+
+    const button = this.page.locator('.auth-expanded .auth-submit')
+    await button.waitFor({ state: 'visible', timeout: 5000 })
+    await button.click()
+  }
+
+  async unlockReportAndWait(code) {
+    await this.unlockReport(code)
+    await this.page.waitForSelector('.blur-overlay', { state: 'hidden', timeout: 10000 })
   }
 
   async getReportTypeName() {
@@ -47,7 +65,10 @@ class ReportPage {
   }
 
   async submit() {
-    await this.page.click('.btn-next')
+    const button = this.page.locator('.btn-next')
+    await button.waitFor({ state: 'visible', timeout: 5000 })
+    await button.waitFor({ state: 'enabled', timeout: 10000 })
+    await button.click()
     await this.page.waitForURL('**/report/**', { timeout: 30000 })
   }
 }

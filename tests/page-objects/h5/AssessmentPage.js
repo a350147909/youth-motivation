@@ -15,7 +15,17 @@ class AssessmentPage {
 
   async answerQuestion(choice) {
     await this.page.click(`.option:has(.option-label:has-text("${choice}"))`)
-    await this.page.waitForTimeout(400)
+    await this.waitForOptionSelected()
+  }
+
+  async waitForOptionSelected() {
+    // Wait for option to be selected (visual feedback)
+    await this.page.waitForFunction(() => {
+      const selected = document.querySelector('.option.selected')
+      return selected !== null
+    }, { timeout: 5000 }).catch(() => {})
+    // Small delay for UI transition
+    await this.page.waitForTimeout(300)
   }
 
   async getQuestionText() {
@@ -27,12 +37,22 @@ class AssessmentPage {
   }
 
   async submit() {
+    // Wait for the next button to be enabled
+    await this.page.waitForFunction(() => {
+      const btn = document.querySelector('.btn-next')
+      return btn && !btn.disabled
+    }, { timeout: 10000 })
     await this.page.click('.btn-next')
     // Wait for navigation to report page
     await this.page.waitForURL('**/report/**', { timeout: 30000 })
   }
 
   async submitAssessment() {
+    // Wait for the next button to be enabled
+    await this.page.waitForFunction(() => {
+      const btn = document.querySelector('.btn-next')
+      return btn && !btn.disabled
+    }, { timeout: 10000 })
     await this.page.click('.btn-next')
     // Wait for navigation to report page
     await this.page.waitForURL('**/report/**', { timeout: 30000 })

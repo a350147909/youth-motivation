@@ -66,7 +66,7 @@ test.describe('报告分享测试', () => {
 
     const reportPage = new ReportPage(page);
     await reportPage.goto(assessmentId);
-    await reportPage.unlock(authCode);
+    await reportPage.unlockAndWait(authCode);
 
     const shareButton = page.locator('button:has-text("生成分享图")');
     await expect(shareButton).toBeVisible();
@@ -103,7 +103,7 @@ test.describe('报告分享测试', () => {
 
     const reportPage = new ReportPage(page);
     await reportPage.goto(childAssessmentId);
-    await reportPage.unlock(authCode);
+    await reportPage.unlockAndWait(authCode);
 
     await page.waitForURL(url => url.toString().includes('combo=true'), { timeout: 10000 });
 
@@ -145,7 +145,7 @@ test.describe('报告分享测试', () => {
 
     const reportPage = new ReportPage(page);
     await reportPage.goto(childAssessmentId);
-    await reportPage.unlock(authCode);
+    await reportPage.unlockAndWait(authCode);
 
     await page.waitForTimeout(2000);
 
@@ -191,7 +191,7 @@ test.describe('报告分享测试', () => {
 
     const reportPage = new ReportPage(page);
     await reportPage.goto(assessmentId);
-    await reportPage.unlock(authCode);
+    await reportPage.unlockAndWait(authCode);
 
     const shareButton = page.locator('button:has-text("生成分享图")');
     await expect(shareButton).toBeVisible();

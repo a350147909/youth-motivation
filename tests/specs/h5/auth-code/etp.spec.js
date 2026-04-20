@@ -186,8 +186,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
     
     // Step 4: Unlock report with E code
     await test.step('Unlock report with E auth code', async () => {
-      await reportPage.unlock(authCode);
-      await page.waitForTimeout(3000);
+      await reportPage.unlockAndWait(authCode);
       
       // Verify unlock success - full report displayed
       const isLocked = await reportPage.isLocked();
@@ -260,8 +259,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
     
     // Step 4: Unlock report with T code
     await test.step('Unlock report with T auth code', async () => {
-      await reportPage.unlock(authCode);
-      await page.waitForTimeout(3000);
+      await reportPage.unlockAndWait(authCode);
       
       const isLocked = await reportPage.isLocked();
       expect(isLocked).toBe(false);
@@ -330,8 +328,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
     
     // Step 4: Unlock report with P code
     await test.step('Unlock report with P auth code', async () => {
-      await reportPage.unlock(authCode);
-      await page.waitForTimeout(3000);
+      await reportPage.unlockAndWait(authCode);
       
       const isLocked = await reportPage.isLocked();
       expect(isLocked).toBe(false);
@@ -394,8 +391,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
     }
     
     // Use the code first time
-    await reportPage.unlock(usedCode);
-    await page.waitForTimeout(3000);
+    await reportPage.unlockAndWait(usedCode);
     
     // Verify unlock succeeded
     let isLocked = await reportPage.isLocked();
