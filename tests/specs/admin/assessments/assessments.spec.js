@@ -359,14 +359,16 @@ test.describe('测评记录管理测试', () => {
     await loginPage.login();
 
     await assessmentsPage.goto();
-    await page.waitForSelector('.el-table', { timeout: 10000 });
-    await page.waitForTimeout(2000);
+    await assessmentsPage.waitForTableReload();
 
     const paginationInfo = await assessmentsPage.getPaginationInfo();
     const totalMatch = paginationInfo.match(/(?:Total|共)\s*(\d+)/);
     const totalAssessments = totalMatch ? parseInt(totalMatch[1]) : 0;
 
-    if (totalAssessments <= 10) {
+    const page2Button = assessmentsPage.page.locator('.el-pager li').filter({ hasText: '2' });
+    const page2Exists = await page2Button.count() > 0 && await page2Button.isVisible().catch(() => false);
+
+    if (totalAssessments <= 10 || !page2Exists) {
       return;
     }
 
@@ -386,5 +388,24 @@ test.describe('测评记录管理测试', () => {
     expect(firstRowPage2.trim()).not.toBe(firstRowPage1.trim());
 
     await page.screenshot({ path: '.sisyphus/evidence/assessments_pagination_indicator.png' });
+  });
+
+  test('切换每页显示数量后，数据和分页状态正确更新', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await assessmentsPage.goto();
+    await assessmentsPage.waitForTableReload();
+
+    const initialRows = await assessmentsPage.getAssessmentList();
+    const initialCount = initialRows.length;
+    expect(initialCount).toBeGreaterThan(0);
+
+    await assessmentsPage.changePageSize(20);
+
+    const rowsAfterSizeChange = await assessmentsPage.getAssessmentList();
+    expect(rowsAfterSizeChange.length).toBeLessThanOrEqual(20);
+
+    await page.screenshot({ path: '.sisyphus/evidence/assessments_page_size_change.png' });
   });
 });

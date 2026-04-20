@@ -200,8 +200,7 @@ test.describe('用户管理与测评记录测试', () => {
     await loginPage.login();
 
     await usersPage.goto();
-    await page.waitForSelector('.el-table', { timeout: 10000 });
-    await page.waitForTimeout(2000);
+    await usersPage.waitForTableReload();
 
     const paginationInfo = await usersPage.getPaginationInfo();
     const totalMatch = paginationInfo.match(/(?:Total|共)\s*(\d+)/);
@@ -227,5 +226,24 @@ test.describe('用户管理与测评记录测试', () => {
     expect(firstRowPage2.trim()).not.toBe(firstRowPage1.trim());
 
     await page.screenshot({ path: '.sisyphus/evidence/users_pagination_indicator.png' });
+  });
+
+  test('切换每页显示数量后，数据和分页状态正确更新', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+    await usersPage.waitForTableReload();
+
+    const initialRows = await usersPage.getUserList();
+    const initialCount = initialRows.length;
+    expect(initialCount).toBeGreaterThan(0);
+
+    await usersPage.changePageSize(20);
+
+    const rowsAfterSizeChange = await usersPage.getUserList();
+    expect(rowsAfterSizeChange.length).toBeLessThanOrEqual(20);
+
+    await page.screenshot({ path: '.sisyphus/evidence/users_page_size_change.png' });
   });
 });

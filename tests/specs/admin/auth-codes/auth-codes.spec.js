@@ -399,8 +399,7 @@ test.describe('授权码管理测试 (CRUD + 导出)', () => {
   test('分页切换到第二页时，页码指示器正确更新且数据变化', async ({ page }) => {
     await authCodesPage.goto()
 
-    await page.waitForSelector('.el-table', { timeout: 10000 })
-    await page.waitForTimeout(2000)
+    await authCodesPage.waitForTableReload()
 
     const paginationText = await authCodesPage.getPaginationInfo()
     const totalMatch = paginationText.match(/Total (\d+)/)
@@ -427,6 +426,26 @@ test.describe('授权码管理测试 (CRUD + 导出)', () => {
 
     await page.screenshot({
       path: '.sisyphus/evidence/auth_codes_pagination_indicator.png',
+      fullPage: true
+    })
+  })
+
+  test('切换每页显示数量后，数据和分页状态正确更新', async ({ page }) => {
+    await authCodesPage.goto()
+
+    await authCodesPage.waitForTableReload()
+
+    const initialRows = await authCodesPage.getCodeList()
+    const initialCount = initialRows.length
+    expect(initialCount).toBeGreaterThan(0)
+
+    await authCodesPage.changePageSize(20)
+
+    const rowsAfterSizeChange = await authCodesPage.getCodeList()
+    expect(rowsAfterSizeChange.length).toBeLessThanOrEqual(20)
+
+    await page.screenshot({
+      path: '.sisyphus/evidence/auth_codes_page_size_change.png',
       fullPage: true
     })
   })

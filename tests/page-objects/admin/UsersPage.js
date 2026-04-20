@@ -60,17 +60,31 @@ class UsersPage {
     return null
   }
 
-  async clickPageNumber(pageNum) {
-    await this.page.locator('.el-pager li.number').nth(pageNum - 1).click()
-    await this.page.waitForTimeout(2000)
-  }
-
   async getActivePage() {
     const active = this.page.locator('.el-pager li.is-active')
     if (await active.count() > 0) {
       return active.textContent()
     }
     return null
+  }
+
+  async clickPageNumber(pageNum) {
+    const pageButton = this.page.locator(`.el-pager li.number:has-text("${pageNum}")`)
+    await pageButton.waitFor({ state: 'visible', timeout: 5000 })
+    await pageButton.click()
+    await this.waitForTableReload()
+  }
+
+  async waitForTableReload() {
+    await this.page.waitForSelector('.el-table__body tr', { timeout: 5000 })
+    await this.page.waitForTimeout(500)
+  }
+
+  async changePageSize(size) {
+    await this.page.locator('.el-pagination__sizes .el-select__wrapper').click()
+    await this.page.waitForTimeout(300)
+    await this.page.locator(`.el-select-dropdown__item:has-text("${size}")`).click()
+    await this.waitForTableReload()
   }
 }
 
