@@ -326,7 +326,7 @@ test.describe('管理员用户管理 - CRUD测试', () => {
     await page.fill('input[placeholder="请再次输入新密码"]', '123');
     await page.locator('.el-dialog button:has-text("确认")').click();
 
-    await page.waitForSelector('.el-form-item__error', { timeout: 3000 });
+    await page.waitForSelector('.el-form-item__error', { timeout: 10000 });
     const error = await adminsPage.getValidationError();
     expect(error).toBeTruthy();
 

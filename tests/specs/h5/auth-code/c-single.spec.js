@@ -108,7 +108,7 @@ test.describe('C码首次使用与单版本解锁测试', () => {
     await page.click('button:has-text("解锁报告")');
 
     // Wait for unlock to complete
-    await page.waitForTimeout(3000);
+    await page.waitForSelector('.combo-guidance', { timeout: 10000 });
 
     // Verify "first use" message appears - "已解锁当前版本报告" prompt
     const pageContent = await page.locator('.report-container').textContent();
@@ -156,8 +156,8 @@ test.describe('C码首次使用与单版本解锁测试', () => {
     await page.fill('input[placeholder="请输入授权码"]', cCode);
     await page.click('button:has-text("解锁报告")');
 
-    // Wait for unlock to complete
-    await page.waitForTimeout(3000);
+    // Wait for unlock to complete - wait for combo guidance to appear
+    await page.waitForSelector('.combo-guidance', { timeout: 10000 });
 
     // Verify combo guidance card is shown (indicating incomplete sibling version)
     const comboGuidance = await page.locator('.combo-guidance').isVisible().catch(() => false);
@@ -201,7 +201,7 @@ test.describe('C码首次使用与单版本解锁测试', () => {
     await page.click('button:has-text("解锁报告")');
 
     // Wait for unlock to complete
-    await page.waitForTimeout(3000);
+    await page.waitForSelector('.combo-guidance', { timeout: 10000 });
 
     // Verify combo guidance section is visible
     await expect(page.locator('.combo-guidance')).toBeVisible();
@@ -247,7 +247,7 @@ test.describe('C码首次使用与单版本解锁测试', () => {
     }
     await page.fill('input[placeholder="请输入授权码"]', cCode);
     await page.click('button:has-text("解锁报告")');
-    await page.waitForTimeout(3000);
+    await page.waitForSelector('.report-container:has-text("已解锁当前版本报告")', { timeout: 10000 });
 
     const homePage = new HomePage(page);
     await homePage.goto();
@@ -265,7 +265,6 @@ test.describe('C码首次使用与单版本解锁测试', () => {
     const parentAssessmentId = parentAssessmentIdMatch ? parentAssessmentIdMatch[1] : null;
     expect(parentAssessmentId).toBeTruthy();
 
-    await page.waitForTimeout(1000);
     await reportPage.goto(parentAssessmentId);
 
     const parentAuthCollapsed = await page.locator('.auth-collapsed').isVisible().catch(() => false);
@@ -275,7 +274,7 @@ test.describe('C码首次使用与单版本解锁测试', () => {
     }
     await page.fill('input[placeholder="请输入授权码"]', cCode);
     await page.click('button:has-text("解锁报告")');
-    await page.waitForTimeout(3000);
+    await page.waitForSelector('.report-container:has-text("已解锁当前版本报告")', { timeout: 10000 });
 
     const siblingResponse = await page.evaluate(async (childId) => {
       const token = localStorage.getItem('visitorToken') || localStorage.getItem('visitorId');

@@ -14,7 +14,8 @@ class ReportPage {
   }
 
   async isLocked() {
-    return await this.page.locator('.blur-overlay').isVisible().catch(() => false)
+    const count = await this.page.locator('.blur-overlay').count()
+    return count > 0
   }
 
   async unlock(code) {

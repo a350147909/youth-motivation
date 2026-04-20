@@ -197,7 +197,7 @@ test.describe('报告分享测试', () => {
     await expect(shareButton).toBeVisible();
     await shareButton.click();
 
-    await page.waitForTimeout(2000);
+    await page.waitForSelector('.modal-overlay img[alt="分享图片预览"]', { timeout: 10000 });
 
     const shareModal = page.locator('.modal-overlay');
     await expect(shareModal).toBeVisible();

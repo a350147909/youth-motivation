@@ -34,7 +34,7 @@ class HistoryPage {
     await this.page.waitForSelector('.unlock-input-section')
     await this.page.fill('.unlock-input-section input', code)
     await this.page.click('.unlock-input-section .unlock-btn')
-    await this.page.waitForTimeout(2000)
+    await this.page.waitForSelector('.history-item-wrapper:not(:has(.unlock-input-section))', { timeout: 10000 })
   }
 }
 

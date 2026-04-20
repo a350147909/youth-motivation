@@ -294,7 +294,11 @@ test.describe('边界情况与数据清理测试', () => {
 
       await page.fill('input[placeholder="请输入授权码"]', authCode);
       await page.click('button:has-text("解锁报告")');
-      await page.waitForTimeout(2000);
+
+      await page.waitForFunction(() => {
+        return document.querySelector('.error-message') ||
+               document.querySelector('input.error');
+      }, { timeout: 10000 });
 
       await page.screenshot({
         path: '.sisyphus/evidence/used_code_error.png',

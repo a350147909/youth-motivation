@@ -133,7 +133,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
 
   test('Child assessment: complete and unlock with E code on report page', async ({ page }) => {
     const reportPage = new ReportPage(page);
-    
+
     // Step 1: Complete child assessment
     const assessmentId = await test.step('Complete child assessment', async () => {
       const id = await completeChildAssessment(page);
@@ -141,7 +141,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
       console.log('Child assessment ID:', id);
       return id;
     });
-    
+
     // Step 2: Verify report is locked
     await test.step('Verify report is locked', async () => {
       await page.waitForSelector('.report-container', { timeout: 10000 });
@@ -519,7 +519,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
     // Navigate to history page
     await test.step('Navigate to history page', async () => {
       await historyPage.goto();
-      await page.waitForTimeout(2000);
+      await page.waitForSelector('.history-item-wrapper', { timeout: 10000 });
       
       const historyItems = await historyPage.getHistoryList();
       expect(historyItems.length).toBeGreaterThan(0);
@@ -567,7 +567,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
       if (unlockInput) {
         await page.fill('.unlock-input-section input, .auth-code-input input', authCode);
         await page.click('button:has-text("解锁"), button:has-text("解锁报告"), button:has-text("确认")');
-        await page.waitForTimeout(3000);
+        await page.waitForSelector('.history-item-wrapper:not(:has(.unlock-input-section, .auth-code-input))', { timeout: 10000 });
         
         // Verify list refreshes - unlock input should disappear
         const unlockInputStillVisible = await page.locator('.unlock-input-section, .auth-code-input').isVisible().catch(() => false);
@@ -575,7 +575,7 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
         
         // Reload page to verify the item is now unlocked
         await page.reload();
-        await page.waitForTimeout(2000);
+        await page.waitForSelector('.history-item-wrapper', { timeout: 10000 });
         
         const historyItems = await historyPage.getHistoryList();
         expect(historyItems.length).toBeGreaterThan(0);
