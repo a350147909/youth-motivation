@@ -133,7 +133,10 @@ test.describe('报告页面测试', () => {
     await page.click('button:has-text("解锁报告")');
 
     // Wait for unlock to complete
-    await page.waitForTimeout(3000);
+    await page.waitForFunction(() => {
+      return document.querySelectorAll('.auth-expanded, .auth-collapsed').length === 0
+    }, { timeout: 10000 });
+    await page.waitForTimeout(300);
 
     // Verify report content is now visible (no blur overlays)
     const blurOverlays = await page.locator('.blur-overlay').all();

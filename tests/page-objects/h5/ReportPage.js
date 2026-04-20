@@ -14,7 +14,7 @@ class ReportPage {
   }
 
   async isLocked() {
-    const count = await this.page.locator('.blur-overlay').count()
+    const count = await this.page.locator('.blur-overlay').filter({ visible: true }).count()
     return count > 0
   }
 
@@ -36,7 +36,10 @@ class ReportPage {
 
   async unlockAndWait(code) {
     await this.unlock(code)
-    await this.page.waitForSelector('.blur-overlay', { state: 'hidden', timeout: 10000 })
+    await this.page.waitForFunction(() => {
+      return document.querySelectorAll('.auth-expanded, .auth-collapsed').length === 0
+    }, { timeout: 10000 })
+    await this.page.waitForTimeout(300)
   }
 
   async unlockReport(code) {
@@ -54,7 +57,10 @@ class ReportPage {
 
   async unlockReportAndWait(code) {
     await this.unlockReport(code)
-    await this.page.waitForSelector('.blur-overlay', { state: 'hidden', timeout: 10000 })
+    await this.page.waitForFunction(() => {
+      return document.querySelectorAll('.auth-expanded, .auth-collapsed').length === 0
+    }, { timeout: 10000 })
+    await this.page.waitForTimeout(300)
   }
 
   async getReportTypeName() {
