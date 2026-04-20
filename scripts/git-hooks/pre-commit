@@ -26,10 +26,10 @@ TESTS_CHANGED=false
 
 for file in $STAGED_FILES; do
   case "$file" in
-    backend/*) BACKEND_CHANGED=true ;;
-    frontend-h5/*) FRONTEND_H5_CHANGED=true ;;
-    admin-dashboard/*) ADMIN_DASHBOARD_CHANGED=true ;;
-    tests/*) TESTS_CHANGED=true ;;
+    backend/**/*) BACKEND_CHANGED=true ;;
+    frontend-h5/**/*) FRONTEND_H5_CHANGED=true ;;
+    admin-dashboard/**/*) ADMIN_DASHBOARD_CHANGED=true ;;
+    tests/**/*) TESTS_CHANGED=true ;;
   esac
 done
 
@@ -81,8 +81,14 @@ if [ "$ADMIN_DASHBOARD_CHANGED" = true ]; then
 fi
 
 # If only docs/tests/config files changed, skip heavy checks
+# (But if tests/* changed, run backend tests to verify test infra still works)
 if [ "$BACKEND_CHANGED" = false ] && [ "$FRONTEND_H5_CHANGED" = false ] && [ "$ADMIN_DASHBOARD_CHANGED" = false ]; then
-  echo -e "${YELLOW}⚠️  Only docs/config/tests changed — skipping lint/unit test checks${NC}"
+  if [ "$TESTS_CHANGED" = true ]; then
+    echo -e "${YELLOW}⚠️  Only tests/* changed — running backend tests to verify${NC}"
+    run_unit_tests "backend" "(cd backend && npm test)"
+  else
+    echo -e "${YELLOW}⚠️  Only docs/config changed — skipping lint/unit test checks${NC}"
+  fi
 fi
 
 echo ""

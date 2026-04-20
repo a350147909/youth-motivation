@@ -26,8 +26,7 @@ echo "🧪 Running frontend-h5 unit tests..."
 
 echo ""
 echo "🧪 Running admin-dashboard unit tests..."
-cd admin-dashboard && npm run test
-cd ..
+(cd admin-dashboard && npm run test)
 
 echo ""
 echo -e "${GREEN}✅ All pre-push checks passed!${NC}"
