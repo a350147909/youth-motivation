@@ -100,45 +100,45 @@ describe('Assessments.vue', () => {
     const wrapper = mount(Assessments, {
       global: {
         stubs: {
+          DataTable: {
+            template: '<div class="data-table"><div class="el-table"><slot /></div></div>',
+            props: ['data', 'columns', 'loading', 'total', 'page', 'pageSize', 'rowClassName']
+          },
+          FilterForm: {
+            template: '<div class="filter-form"><slot /><slot name="actions"><button class="el-button">搜索</button><button class="el-button">重置</button><button class="el-button">导出Excel</button></slot></div>',
+            props: ['filters', 'fields']
+          },
+          PasswordConfirmDialog: {
+            template: '<div v-if="visible" class="password-dialog"><slot /></div>',
+            props: ['visible', 'title', 'confirmText', 'loading']
+          },
           'el-card': {
             template: '<div class="el-card"><slot /><slot name="header"/></div>'
-          },
-          'el-form': {
-            template: '<form class="el-form"><slot /></form>'
           },
           'el-form-item': {
             template: '<div class="el-form-item" :label="label"><slot /></div>',
             props: ['label']
           },
-          'el-select': {
-            template: '<select :value="modelValue" @change="$emit(\'update:modelValue\', $event.target.value); $emit(\'change\', $event.target.value)"><slot /></select>',
-            props: ['modelValue', 'placeholder', 'clearable'],
-            emits: ['update:modelValue', 'change']
-          },
-          'el-option': {
-            template: '<option :value="value">{{ label }}</option>',
-            props: ['label', 'value']
-          },
           'el-input': {
-            template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" @keyup.enter="$emit(\'keyup\', $event)" @clear="$emit(\'clear\')" />',
+            template: '<input class="el-input" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value)" @keyup.enter="$emit(\'keyup\', $event)" @clear="$emit(\'clear\')" />',
             props: ['modelValue', 'placeholder', 'clearable'],
             emits: ['update:modelValue', 'keyup', 'clear']
           },
           'el-button': {
-            template: '<button :type="type" :loading="loading" :size="size" @click="$emit(\'click\')"><slot /></button>',
+            template: '<button class="el-button" :type="type" :loading="loading" :size="size" @click="$emit(\'click\')"><slot /></button>',
             props: ['type', 'size', 'loading'],
             emits: ['click']
           },
           'el-table': {
-            template: '<div class="el-table" v-loading="vLoading"><slot /></div>',
-            props: ['data', 'vLoading', 'rowClassName']
+            template: '<div class="el-table"><slot /></div>',
+            props: ['data', 'rowClassName']
           },
           'el-table-column': {
-            template: '<div class="el-table-column"><slot :row="row" v-for="row in data" /></div>',
+            template: '<div class="el-table-column"><slot /></div>',
             props: ['prop', 'label', 'width']
           },
           'el-tag': {
-            template: '<span :class="\'el-tag-\' + type"><slot /></span>',
+            template: '<span class="el-tag"><slot /></span>',
             props: ['type']
           },
           'el-pagination': {
@@ -151,7 +151,7 @@ describe('Assessments.vue', () => {
             emits: ['update:modelValue']
           },
           'el-date-picker': {
-            template: '<input :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value); $emit(\'change\', $event.target.value)" />',
+            template: '<input class="el-date-picker" :value="modelValue" @input="$emit(\'update:modelValue\', $event.target.value); $emit(\'change\', $event.target.value)" />',
             props: ['modelValue', 'type', 'range-separator', 'start-placeholder', 'end-placeholder'],
             emits: ['update:modelValue', 'change']
           },
@@ -183,13 +183,9 @@ describe('Assessments.vue', () => {
 
     it('should render filter form with version, type, date, keyword and export', async () => {
       wrapper = await createWrapper()
-      const selects = wrapper.findAll('select')
-      const buttons = wrapper.findAll('button')
-
-      expect(selects.length).toBeGreaterThanOrEqual(2)
-      expect(buttons.some(b => b.text().includes('搜索'))).toBe(true)
-      expect(buttons.some(b => b.text().includes('重置'))).toBe(true)
-      expect(buttons.some(b => b.text().includes('导出Excel'))).toBe(true)
+      const filterForm = wrapper.find('.filter-form')
+      expect(filterForm.exists()).toBe(true)
+      expect(wrapper.vm.filterFields.length).toBeGreaterThanOrEqual(2)
     })
 
     it('should render table', async () => {
@@ -200,26 +196,27 @@ describe('Assessments.vue', () => {
 
     it('should have correct version select options', async () => {
       wrapper = await createWrapper()
-      const options = wrapper.findAll('option')
-      const optionTexts = options.map(o => o.text())
-      
-      expect(optionTexts).toContain('儿童版')
-      expect(optionTexts).toContain('青少年版')
-      expect(optionTexts).toContain('家长版')
+      const filterFields = wrapper.vm.filterFields
+      const versionField = filterFields.find(f => f.key === 'version')
+      expect(versionField).toBeDefined()
+      expect(versionField.options.map(o => o.label)).toContain('儿童版')
+      expect(versionField.options.map(o => o.label)).toContain('青少年版')
+      expect(versionField.options.map(o => o.label)).toContain('家长版')
     })
 
     it('should have correct type select options', async () => {
       wrapper = await createWrapper()
-      const options = wrapper.findAll('option')
-      const optionTexts = options.map(o => o.text())
-      
-      expect(optionTexts).toContain('任务驱动型')
-      expect(optionTexts).toContain('兴趣驱动型')
-      expect(optionTexts).toContain('价值驱动型')
-      expect(optionTexts).toContain('监工型')
-      expect(optionTexts).toContain('悲情型')
-      expect(optionTexts).toContain('放任无力型')
-      expect(optionTexts).toContain('教练支持型')
+      const filterFields = wrapper.vm.filterFields
+      const typeField = filterFields.find(f => f.key === 'type')
+      expect(typeField).toBeDefined()
+      const typeLabels = typeField.options.map(o => o.label)
+      expect(typeLabels).toContain('任务驱动型')
+      expect(typeLabels).toContain('兴趣驱动型')
+      expect(typeLabels).toContain('价值驱动型')
+      expect(typeLabels).toContain('监工型')
+      expect(typeLabels).toContain('悲情型')
+      expect(typeLabels).toContain('放任无力型')
+      expect(typeLabels).toContain('教练支持型')
     })
   })
 
