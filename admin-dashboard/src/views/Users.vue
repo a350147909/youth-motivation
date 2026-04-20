@@ -21,8 +21,8 @@
         :columns="tableColumns"
         :loading="loading"
         :total="pagination.total"
-        :page="pagination.page"
-        :page-size="pagination.pageSize"
+        v-model:currentPage="pagination.page"
+        v-model:pageSize="pagination.pageSize"
         @page-change="fetchUsers"
         @size-change="fetchUsers"
       >

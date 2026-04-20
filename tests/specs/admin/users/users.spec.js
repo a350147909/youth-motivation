@@ -194,4 +194,38 @@ test.describe('用户管理与测评记录测试', () => {
       await page.screenshot({ path: '.sisyphus/evidence/users-pagination.png' });
     }
   });
+
+  test('分页切换到第二页时，页码指示器正确更新且数据变化', async ({ page }) => {
+    await loginPage.goto();
+    await loginPage.login();
+
+    await usersPage.goto();
+    await page.waitForSelector('.el-table', { timeout: 10000 });
+    await page.waitForTimeout(2000);
+
+    const paginationInfo = await usersPage.getPaginationInfo();
+    const totalMatch = paginationInfo.match(/(?:Total|共)\s*(\d+)/);
+    const totalUsers = totalMatch ? parseInt(totalMatch[1]) : 0;
+
+    if (totalUsers <= 10) {
+      return;
+    }
+
+    const activePage1 = await usersPage.getActivePage();
+    expect(activePage1.trim()).toBe('1');
+
+    const firstRowPage1 = await usersPage.getFirstRowUserId();
+    expect(firstRowPage1).toBeTruthy();
+
+    await usersPage.clickPageNumber(2);
+
+    const activePage2 = await usersPage.getActivePage();
+    expect(activePage2.trim()).toBe('2');
+
+    const firstRowPage2 = await usersPage.getFirstRowUserId();
+    expect(firstRowPage2).toBeTruthy();
+    expect(firstRowPage2.trim()).not.toBe(firstRowPage1.trim());
+
+    await page.screenshot({ path: '.sisyphus/evidence/users_pagination_indicator.png' });
+  });
 });

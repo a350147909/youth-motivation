@@ -24,19 +24,20 @@
     </el-table-column>
   </el-table>
   <el-pagination
-    v-model:current-page="currentPage"
-    v-model:page-size="currentPageSize"
+    v-model:current-page="internalPage"
+    v-model:page-size="internalPageSize"
     :total="total"
     :page-sizes="[10, 20, 50, 100]"
     layout="total, sizes, prev, pager, next"
     style="margin-top: 20px"
+    :pager-count="5"
     @size-change="handleSizeChange"
     @current-change="handlePageChange"
   />
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { ref, watch } from 'vue'
 
 const props = defineProps({
   data: { type: Array, default: () => [] },
@@ -48,23 +49,23 @@ const props = defineProps({
   rowClassName: { type: [String, Function], default: '' }
 })
 
-const emit = defineEmits(['pageChange', 'sizeChange', 'sortChange', 'rowClick', 'update:page', 'update:pageSize'])
+const emit = defineEmits(['pageChange', 'sizeChange', 'sortChange', 'rowClick', 'update:currentPage', 'update:pageSize'])
 
-const currentPage = computed({
-  get: () => props.page,
-  set: (val) => emit('update:page', val)
-})
+const internalPage = ref(props.page)
+const internalPageSize = ref(props.pageSize)
 
-const currentPageSize = computed({
-  get: () => props.pageSize,
-  set: (val) => emit('update:pageSize', val)
-})
+watch(() => props.page, (val) => { internalPage.value = val })
+watch(() => props.pageSize, (val) => { internalPageSize.value = val })
 
 function handlePageChange(val) {
+  internalPage.value = val
+  emit('update:currentPage', val)
   emit('pageChange', val)
 }
 
 function handleSizeChange(val) {
+  internalPageSize.value = val
+  emit('update:pageSize', val)
   emit('sizeChange', val)
 }
 

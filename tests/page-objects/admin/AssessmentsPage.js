@@ -108,6 +108,27 @@ class AssessmentsPage {
     await this.page.click('button:has-text("导出")')
     await this.page.waitForTimeout(1000)
   }
+
+  async getFirstRowAssessmentId() {
+    const rows = await this.getAssessmentList()
+    if (rows.length > 0) {
+      return rows[0].locator('td').first().textContent()
+    }
+    return null
+  }
+
+  async clickPageNumber(pageNum) {
+    await this.page.locator('.el-pager li.number').nth(pageNum - 1).click()
+    await this.page.waitForTimeout(2000)
+  }
+
+  async getActivePage() {
+    const active = this.page.locator('.el-pager li.is-active')
+    if (await active.count() > 0) {
+      return active.textContent()
+    }
+    return null
+  }
 }
 
 module.exports = { AssessmentsPage }
