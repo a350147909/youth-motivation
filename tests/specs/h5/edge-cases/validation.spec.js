@@ -297,7 +297,9 @@ test.describe('边界情况与数据清理测试', () => {
 
       await page.waitForFunction(() => {
         return document.querySelector('.error-message') ||
-               document.querySelector('input.error');
+               document.querySelector('input.error') ||
+               document.querySelector('.van-toast--fail') ||
+               document.querySelector('.el-message--error');
       }, { timeout: 10000 });
 
       await page.screenshot({

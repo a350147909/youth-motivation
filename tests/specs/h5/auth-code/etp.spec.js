@@ -356,7 +356,13 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
     // Test non-existent code
     await test.step('Error: non-existent auth code', async () => {
       await reportPage.unlock('INVALID_CODE_123');
-      await page.waitForTimeout(2000);
+      
+      await page.waitForFunction(() => {
+        return document.querySelector('.el-message--error') ||
+               document.querySelector('.error-message') ||
+               document.querySelector('.van-toast--fail') ||
+               document.querySelector('.van-toast');
+      }, { timeout: 10000 });
       
       // Verify error message is shown
       const errorVisible = await page.locator('.el-message--error, .error-message, .van-toast--fail').isVisible().catch(() => false);
@@ -411,7 +417,13 @@ test.describe('E/T/P授权码验证与解锁测试', () => {
     // Try to use the same code again
     await test.step('Error: already used auth code', async () => {
       await reportPage.unlock(usedCode);
-      await page.waitForTimeout(2000);
+      
+      await page.waitForFunction(() => {
+        return document.querySelector('.el-message--error') ||
+               document.querySelector('.error-message') ||
+               document.querySelector('.van-toast--fail') ||
+               document.querySelector('.van-toast');
+      }, { timeout: 10000 });
       
       // Verify error message is shown for used code
       const errorVisible = await page.locator('.el-message--error, .error-message, .van-toast--fail').isVisible().catch(() => false);
