@@ -4,15 +4,65 @@ const PLACEHOLDER_JWT_SECRET = 'your-secret-key-change-in-production'
 const isProduction = process.env.NODE_ENV === 'production'
 const jwtSecret = process.env.JWT_SECRET || PLACEHOLDER_JWT_SECRET
 
-// JWT secret validation
-if (isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
-  throw new Error('JWT_SECRET cannot be placeholder in production. Set a secure secret in environment variables.')
-}
-if (!isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
-  // JWT_SECRET placeholder warning suppressed
+function validateJwtSecretStrength(secret) {
+  const errors = []
+
+  if (secret.length < 32) {
+    errors.push(`JWT_SECRET 长度不足: 当前 ${secret.length} 字符, 需要至少 32 字符`)
+  }
+
+  if (!/[A-Z]/.test(secret)) {
+    errors.push('JWT_SECRET 必须包含至少一个大写字母 (A-Z)')
+  }
+
+  if (!/[a-z]/.test(secret)) {
+    errors.push('JWT_SECRET 必须包含至少一个小写字母 (a-z)')
+  }
+
+  if (!/[0-9]/.test(secret)) {
+    errors.push('JWT_SECRET 必须包含至少一个数字 (0-9)')
+  }
+
+  if (!/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(secret)) {
+    errors.push('JWT_SECRET 必须包含至少一个特殊字符 (!@#$%^&*等)')
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  }
 }
 
-// CORS origin validation
+if (isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
+  throw new Error(
+    '【安全错误】JWT_SECRET 在生产环境中不能使用占位符。\n' +
+    '请在环境变量中设置一个安全的密钥。\n' +
+    '建议生成方式: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"'
+  )
+}
+
+if (isProduction) {
+  const strengthCheck = validateJwtSecretStrength(jwtSecret)
+  if (!strengthCheck.valid) {
+    throw new Error(
+      '【安全错误】JWT_SECRET 强度不足，存在安全风险。\n' +
+      '请使用更强的密钥，要求:\n' +
+      '  - 至少 32 个字符\n' +
+      '  - 包含大写字母 (A-Z)\n' +
+      '  - 包含小写字母 (a-z)\n' +
+      '  - 包含数字 (0-9)\n' +
+      '  - 包含特殊字符 (!@#$%^&*等)\n\n' +
+      '具体问题:\n' +
+      strengthCheck.errors.map(e => '  - ' + e).join('\n') + '\n\n' +
+      '建议生成方式: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"'
+    )
+  }
+}
+
+if (!isProduction && jwtSecret === PLACEHOLDER_JWT_SECRET) {
+  void 0
+}
+
 const corsOrigin = process.env.CORS_ORIGIN
 if (isProduction && !corsOrigin) {
   throw new Error('CORS_ORIGIN must be set in production environment.')
@@ -23,7 +73,6 @@ module.exports = {
   env: process.env.NODE_ENV || 'development',
   logLevel: process.env.LOG_LEVEL || 'info',
   
-  // 数据库配置
   database: {
     host: process.env.DB_HOST || 'localhost',
     port: process.env.DB_PORT || 3306,
@@ -40,21 +89,19 @@ module.exports = {
     }
   },
   
-  // JWT配置
   jwt: {
     secret: jwtSecret,
     accessExpiresIn: '2h',
     refreshExpiresIn: '7d'
   },
   
-  // 限流配置
   rateLimit: {
-    windowMs: 60 * 1000, // 1分钟
-    max: isProduction ? 60 : 600, // 每分钟最多60次(生产) / 600次(开发)
+    windowMs: 60 * 1000,
+    max: isProduction ? 60 : 600,
     message: '操作过于频繁，请稍后再试',
     authCode: {
       windowMs: 60 * 1000,
-      max: isProduction ? 30 : 300 // 每次30次(生产) / 300次(开发)
+      max: isProduction ? 30 : 300
     },
     submitAssessment: {
       windowMs: 24 * 60 * 60 * 1000,
@@ -70,22 +117,19 @@ module.exports = {
     }
   },
   
-  // 测评配置
   assessment: {
-    dailyLimit: 100, // 每日测评次数限制
-    tempIdLimit: 10, // 临时ID会话限制
-    ipLimit: 50, // IP每日限制
-    anonymousRetentionDays: 30, // 匿名数据保留天数
-    physicalRetentionDays: 90 // 物理删除保留天数
+    dailyLimit: 100,
+    tempIdLimit: 10,
+    ipLimit: 50,
+    anonymousRetentionDays: 30,
+    physicalRetentionDays: 90
   },
   
-  // 授权码配置
   authCode: {
-    length: 12, // 授权码长度（不含前缀）
-    expiresInDays: null // null表示永久有效
+    length: 12,
+    expiresInDays: null
   },
   
-  // 跨域配置
   cors: {
     origin: corsOrigin || '*',
     credentials: true
