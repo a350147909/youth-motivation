@@ -80,6 +80,40 @@ if [ "$ADMIN_DASHBOARD_CHANGED" = true ]; then
   run_unit_tests "admin-dashboard" "(cd admin-dashboard && npm run test)"
 fi
 
+# 文档同步检查：核心代码变更时，要求 docs/ 目录也有变更
+# 豁免：纯测试文件、配置文件、脚本文件变更
+check_docs_sync() {
+  local has_code_changes=false
+  local has_doc_changes=false
+
+  for file in $STAGED_FILES; do
+    case "$file" in
+      backend/src/*|frontend-h5/src/*|admin-dashboard/src/*)
+        has_code_changes=true
+        ;;
+      docs/*)
+        has_doc_changes=true
+        ;;
+    esac
+  done
+
+  if [ "$has_code_changes" = true ] && [ "$has_doc_changes" = false ]; then
+    echo ""
+    echo -e "${YELLOW}⚠️  文档同步检查${NC}"
+    echo "   检测到 src/ 目录代码变更，但未同步更新 docs/ 目录。"
+    echo "   根据 AGENTS.md 规范：功能调整必须同步更新 docs/PRD_需求规格说明书.md 及 docs/superpowers/"
+    echo ""
+    echo "   如需跳过此检查（仅文档/配置变更），请使用："
+    echo "     git commit --no-verify"
+    echo ""
+    # 不阻塞提交，仅警告（避免过度阻塞开发流程）
+    # 如需强制阻塞，取消下面这行的注释：
+    # exit 1
+  fi
+}
+
+check_docs_sync
+
 # If only docs/tests/config files changed, skip heavy checks
 # (But if tests/* changed, run backend tests to verify test infra still works)
 if [ "$BACKEND_CHANGED" = false ] && [ "$FRONTEND_H5_CHANGED" = false ] && [ "$ADMIN_DASHBOARD_CHANGED" = false ]; then
