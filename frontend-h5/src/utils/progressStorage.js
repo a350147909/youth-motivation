@@ -12,12 +12,21 @@ export function saveProgress(version, answers, currentIndex) {
     currentIndex,
     savedAt: Date.now()
   }
-  localStorage.setItem(storageKey(version), JSON.stringify(data))
+  try {
+    localStorage.setItem(storageKey(version), JSON.stringify(data))
+  } catch {
+    /* empty */
+  }
 }
 
 export function loadProgress(version) {
   const key = version ? storageKey(version) : STORAGE_PREFIX
-  const stored = localStorage.getItem(key)
+  let stored = null
+  try {
+    stored = localStorage.getItem(key)
+  } catch {
+    return null
+  }
   if (!stored) return null
 
   try {
@@ -25,7 +34,11 @@ export function loadProgress(version) {
     const expiryMs = EXPIRY_DAYS * 24 * 60 * 60 * 1000
 
     if (Date.now() - data.savedAt > expiryMs) {
-      localStorage.removeItem(key)
+      try {
+        localStorage.removeItem(key)
+      } catch {
+        /* empty */
+      }
       return null
     }
 
@@ -37,12 +50,21 @@ export function loadProgress(version) {
 
 export function clearProgress(version) {
   const key = version ? storageKey(version) : STORAGE_PREFIX
-  localStorage.removeItem(key)
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    /* empty */
+  }
 }
 
 export function getProgressExpiry(version) {
   const key = version ? storageKey(version) : STORAGE_PREFIX
-  const stored = localStorage.getItem(key)
+  let stored = null
+  try {
+    stored = localStorage.getItem(key)
+  } catch {
+    return null
+  }
   if (!stored) return null
 
   try {
