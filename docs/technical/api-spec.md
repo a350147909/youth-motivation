@@ -505,7 +505,7 @@ Authorization: Bearer {visitorToken}
 
 ### 认证
 
-#### POST /admin/auth/login
+#### POST /admin/login
 管理员登录
 
 **请求参数**:
@@ -531,7 +531,7 @@ Authorization: Bearer {visitorToken}
 }
 ```
 
-#### POST /admin/auth/logout
+#### POST /admin/logout
 管理员登出
 
 **请求头**:
