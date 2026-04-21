@@ -268,25 +268,25 @@ $professional-primary: #1E3A5F;
   }
 }
 
-  .combo-report-content.challenge {
-    .combo-analysis,
-    .combo-suggestions,
-    .combo-actions {
-      background: #EFF6FF;
-      border: 1px solid #BFDBFE;
-      box-shadow: 0 2px 6px rgba(59, 130, 246, 0.1);
-    }
+.combo-report-content.challenge {
+  .combo-analysis,
+  .combo-suggestions,
+  .combo-actions {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.1);
   }
+}
 
-  .combo-report-content.professional {
-    .combo-analysis,
-    .combo-suggestions,
-    .combo-actions {
-      background: #F0FDFA;
-      border: 1px solid #99F6E4;
-      box-shadow: 0 2px 6px rgba(30, 58, 95, 0.1);
-    }
+.combo-report-content.professional {
+  .combo-analysis,
+  .combo-suggestions,
+  .combo-actions {
+    background: #F0FDFA;
+    border: 1px solid #99F6E4;
+    box-shadow: 0 2px 6px rgba(30, 58, 95, 0.1);
   }
+}
 
 .analysis-title,
 .suggestions-title,
