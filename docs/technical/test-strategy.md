@@ -53,7 +53,7 @@
 | `helpers.test.js` | calculateChild/Teen/ParentResult 计分 |
 | `logger.test.js` | 日志工具 |
 | `rateLimit.test.js` | 限流中间件 |
-| `reports.test.js` | 10 种报告模板生成 |
+| `reports.test.js` | 11 种报告模板生成（10 单版本 + 1 组合） |
 | `scoring.test.js` | 评分边界、特殊规则（Q4/Q5） |
 
 #### Frontend H5 — Vitest + Vue Test Utils

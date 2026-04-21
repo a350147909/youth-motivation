@@ -26,7 +26,7 @@ youth-motivation/
 | H5 UI | frontend-h5/src/views/ | |
 | Scoring logic | backend/src/utils/helpers.js | calculateChild/Teen/ParentResult |
 | Questions | database/seeds/seed.sql + seed.js | |
-| Report content | backend/src/data/reports.js | 10 report types |
+| Report content | backend/src/data/reports.js | 10 single + 1 combo = 11 report types |
 | Auth/JWT | backend/src/middleware/auth.js | validateAdminToken |
 | Config | backend/src/config/index.js | JWT_SECRET, DB creds, CORS |
 | Data retention | backend/src/services/dataRetention.js | Scheduled cleanup |

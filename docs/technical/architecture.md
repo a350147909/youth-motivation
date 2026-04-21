@@ -174,7 +174,7 @@ backend/src/
 │   ├── auditLog.js             # 审计日志辅助函数（重构新增）
 │   └── logger.js               # 日志工具
 ├── data/
-│   ├── reports.js              # 报告文本内容（9 种单版本报告 + 组合报告）
+│   ├── reports.js              # 报告文本内容（10 种单版本报告 + 1 种组合报告）
 │   └── assessmentMeta.js       # 测评元数据（版本名称、类型映射等）
 └── __tests__/                  # Jest 测试套件
 ```
