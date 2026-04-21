@@ -67,6 +67,9 @@ const corsOrigin = process.env.CORS_ORIGIN
 if (isProduction && !corsOrigin) {
   throw new Error('CORS_ORIGIN must be set in production environment.')
 }
+if (isProduction && corsOrigin === '*') {
+  throw new Error('CORS_ORIGIN cannot be "*" in production environment.')
+}
 
 module.exports = {
   port: process.env.PORT || 3000,
@@ -91,8 +94,7 @@ module.exports = {
   
   jwt: {
     secret: jwtSecret,
-    accessExpiresIn: '2h',
-    refreshExpiresIn: '7d'
+    accessExpiresIn: '2h'
   },
   
   rateLimit: {
@@ -131,7 +133,7 @@ module.exports = {
   },
   
   cors: {
-    origin: corsOrigin || '*',
+    origin: corsOrigin || (isProduction ? null : 'http://localhost:3001'),
     credentials: true
   }
 }

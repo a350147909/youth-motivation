@@ -11,14 +11,18 @@ const authCodeService = require('../services/authCodeService')
 const assessmentManagementService = require('../services/assessmentManagementService')
 const exportService = require('../services/exportService')
 
-function handleServiceError(err, res) {
+function handleServiceError(err, res, next) {
   if (err instanceof AppError) {
     return res.status(err.statusCode).json(formatResponse(err.code, err.message, err.details))
   }
-  throw err
+  if (typeof next === 'function') {
+    next(err)
+  } else {
+    throw err
+  }
 }
 
-exports.login = async (req, res) => {
+exports.login = async (req, res, next) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
@@ -28,38 +32,38 @@ exports.login = async (req, res) => {
     const data = await adminService.login(req.body.username, req.body.password, req.ip)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.logout = async (req, res) => {
+exports.logout = async (req, res, next) => {
   try {
     await adminService.logout(req.admin.adminId, req.ip)
     res.json(formatResponse(0, 'success'))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getOverview = async (req, res) => {
+exports.getOverview = async (req, res, next) => {
   try {
     const data = await statsService.getStats()
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getTrends = async (req, res) => {
+exports.getTrends = async (req, res, next) => {
   try {
     const data = await statsService.getTrends(req.query)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.generateAuthCodes = async (req, res) => {
+exports.generateAuthCodes = async (req, res, next) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
@@ -69,33 +73,33 @@ exports.generateAuthCodes = async (req, res) => {
     const data = await authCodeService.generateAuthCodes(req.admin.adminId, req.body.version, req.body.count)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getAuthCodes = async (req, res) => {
+exports.getAuthCodes = async (req, res, next) => {
   try {
     const { version, status, keyword, startDate, endDate } = req.query
     const pagination = parsePagination(req.query)
     const data = await authCodeService.getAuthCodes({ version, status, keyword, startDate, endDate }, pagination)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getUsers = async (req, res) => {
+exports.getUsers = async (req, res, next) => {
   try {
     const { keyword, startDate, endDate } = req.query
     const pagination = parsePagination(req.query)
     const data = await adminService.getUsers({ keyword, startDate, endDate }, pagination)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getAssessments = async (req, res) => {
+exports.getAssessments = async (req, res, next) => {
   try {
     const { version, type, typeResult, startDate, endDate, keyword } = req.query
     const pagination = parsePagination(req.query)
@@ -105,11 +109,11 @@ exports.getAssessments = async (req, res) => {
     )
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getDeletedAssessments = async (req, res) => {
+exports.getDeletedAssessments = async (req, res, next) => {
   try {
     const { version, type, typeResult, startDate, endDate, keyword } = req.query
     const pagination = parsePagination(req.query)
@@ -117,11 +121,11 @@ exports.getDeletedAssessments = async (req, res) => {
     const data = await assessmentManagementService.getDeletedAssessments(filters, pagination)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.deleteAssessment = async (req, res) => {
+exports.deleteAssessment = async (req, res, next) => {
   const { id } = req.params
   const { password, reason } = req.body
 
@@ -133,66 +137,66 @@ exports.deleteAssessment = async (req, res) => {
     await assessmentManagementService.deleteAssessment(req.admin.adminId, password, id, reason)
     res.json(formatResponse(0, 'success'))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.restoreAssessment = async (req, res) => {
+exports.restoreAssessment = async (req, res, next) => {
   try {
     const data = await assessmentManagementService.restoreAssessment(req.params.id, req.admin.adminId)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.deleteAuthCode = async (req, res) => {
+exports.deleteAuthCode = async (req, res, next) => {
   try {
     await authCodeService.deleteAuthCode(req.params.id, req.admin.adminId)
     res.json(formatResponse(0, 'success'))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getUser = async (req, res) => {
+exports.getUser = async (req, res, next) => {
   try {
     const data = await assessmentManagementService.getUser(req.params.id)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getDistribution = async (req, res) => {
+exports.getDistribution = async (req, res, next) => {
   try {
     const data = await statsService.getDistribution()
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getUserAssessments = async (req, res) => {
+exports.getUserAssessments = async (req, res, next) => {
   try {
     const pagination = parsePagination(req.query)
     const data = await assessmentManagementService.getUserAssessments(req.params.id, pagination)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getAssessment = async (req, res) => {
+exports.getAssessment = async (req, res, next) => {
   try {
     const data = await assessmentManagementService.getAssessment(req.params.id, req.admin.isSuperAdmin)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.exportAssessments = async (req, res) => {
+exports.exportAssessments = async (req, res, next) => {
   try {
     const { startDate, endDate, version, type } = req.query
     const result = await exportService.exportAssessments({ startDate, endDate, version, type }, req.admin.adminId)
@@ -201,11 +205,11 @@ exports.exportAssessments = async (req, res) => {
     res.setHeader('Content-Length', result.buffer.length)
     res.send(result.buffer)
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.exportAuthCodes = async (req, res) => {
+exports.exportAuthCodes = async (req, res, next) => {
   try {
     const { version, status, startDate, endDate } = req.query
     const result = await exportService.exportAuthCodes({ version, status, startDate, endDate }, req.admin.adminId)
@@ -214,11 +218,11 @@ exports.exportAuthCodes = async (req, res) => {
     res.setHeader('Content-Length', result.buffer.length)
     res.send(result.buffer)
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.exportUserData = async (req, res) => {
+exports.exportUserData = async (req, res, next) => {
   try {
     const { format = 'excel' } = req.query
     const result = await exportService.exportUserData(req.params.id, format, req.admin.adminId)
@@ -230,11 +234,11 @@ exports.exportUserData = async (req, res) => {
     res.setHeader('Content-Length', result.buffer.length)
     res.send(result.buffer)
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.createAdmin = async (req, res) => {
+exports.createAdmin = async (req, res, next) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
@@ -245,20 +249,20 @@ exports.createAdmin = async (req, res) => {
     const data = await adminService.createAdmin(req.admin.adminId, username, password, isSuperAdmin)
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.getAdmins = async (req, res) => {
+exports.getAdmins = async (req, res, next) => {
   try {
     const data = await adminService.getAdmins()
     res.json(formatResponse(0, 'success', data))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.changeOwnPassword = async (req, res) => {
+exports.changeOwnPassword = async (req, res, next) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
@@ -268,20 +272,20 @@ exports.changeOwnPassword = async (req, res) => {
     await adminService.changePassword(req.admin.adminId, req.body.oldPassword, req.body.newPassword)
     res.json(formatResponse(0, 'success'))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.deleteAdmin = async (req, res) => {
+exports.deleteAdmin = async (req, res, next) => {
   try {
     await adminService.deleteAdmin(req.admin.adminId, parseInt(req.params.id))
     res.json(formatResponse(0, 'success'))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }
 
-exports.changeAdminPassword = async (req, res) => {
+exports.changeAdminPassword = async (req, res, next) => {
   const errors = validationResult(req)
   if (!errors.isEmpty()) {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
@@ -291,6 +295,6 @@ exports.changeAdminPassword = async (req, res) => {
     await adminService.resetPassword(req.admin.adminId, parseInt(req.params.id), req.body.newPassword)
     res.json(formatResponse(0, 'success'))
   } catch (err) {
-    handleServiceError(err, res)
+    handleServiceError(err, res, next)
   }
 }

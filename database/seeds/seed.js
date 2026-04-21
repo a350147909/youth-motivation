@@ -1,3 +1,14 @@
+/**
+ * @fileoverview 数据库种子脚本
+ *
+ * 数据来源：手动整理自项目需求文档
+ * - 儿童版（15题）- 探险主题
+ * - 青少年版（10题）- 闯关主题
+ * - 家长版（11题）- 家庭教育主题
+ *
+ * @module database/seeds/seed
+ */
+
 const { Question, Admin, AuthCode } = require('../src/models');
 const { hashPassword, generateAuthCode } = require('../src/utils/helpers');
 

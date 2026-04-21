@@ -3,6 +3,10 @@ const { col, Op } = require('sequelize')
 const dayjs = require('dayjs')
 const XLSX = require('xlsx')
 const { versionCodeNames, versionKeyNames, getTypeName } = require('../data/assessmentMeta')
+const logger = require('../utils/logger')
+
+const EXPORT_BATCH_SIZE = 5000
+const EXPORT_MAX_RECORDS = 50000
 
 /**
  * 导出测评记录为 Excel
@@ -20,17 +24,36 @@ async function exportAssessments(filters, adminId) {
     where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] }
   }
 
-  const assessments = await Assessment.findAll({
-    where,
-    limit: 10000,
-    order: [[col('Assessment.created_at'), 'DESC']],
-    include: [
-      { model: User, as: 'user', required: false },
-      { model: AuthCode, as: 'authCode', required: false }
-    ]
-  })
+  let offset = 0
+  let allAssessments = []
+  let hasMore = true
 
-  const excelData = assessments.map(a => ({
+  while (hasMore) {
+    const batch = await Assessment.findAll({
+      where,
+      limit: EXPORT_BATCH_SIZE,
+      offset,
+      order: [[col('Assessment.created_at'), 'DESC']],
+      include: [
+        { model: User, as: 'user', required: false },
+        { model: AuthCode, as: 'authCode', required: false }
+      ]
+    })
+
+    if (batch.length === 0) {
+      hasMore = false
+    } else {
+      allAssessments = allAssessments.concat(batch)
+      offset += batch.length
+
+      if (allAssessments.length >= EXPORT_MAX_RECORDS) {
+        logger.warn('Export limit reached (50000 records)')
+        break
+      }
+    }
+  }
+
+  const excelData = allAssessments.map(a => ({
     '测评ID': a.id,
     '用户ID': a.userId,
     '访客ID': a.user?.visitorId || '',
@@ -59,7 +82,7 @@ async function exportAssessments(filters, adminId) {
     adminId,
     action: 'EXPORT_ASSESSMENTS',
     targetType: 'assessment',
-    details: { count: assessments.length, filters: { startDate, endDate, version, type } }
+    details: { count: allAssessments.length, filters: { startDate, endDate, version, type } }
   })
 
   return {
@@ -85,14 +108,33 @@ async function exportAuthCodes(filters, adminId) {
     where.createdAt = { [Op.between]: [new Date(startDate), new Date(endDate)] }
   }
 
-  const authCodes = await AuthCode.findAll({
-    where,
-    limit: 10000,
-    order: [[col('AuthCode.created_at'), 'DESC']],
-    include: [{ model: Assessment, as: 'assessment', required: false }]
-  })
+  let offset = 0
+  let allAuthCodes = []
+  let hasMore = true
 
-  const excelData = authCodes.map(code => ({
+  while (hasMore) {
+    const batch = await AuthCode.findAll({
+      where,
+      limit: EXPORT_BATCH_SIZE,
+      offset,
+      order: [[col('AuthCode.created_at'), 'DESC']],
+      include: [{ model: Assessment, as: 'assessment', required: false }]
+    })
+
+    if (batch.length === 0) {
+      hasMore = false
+    } else {
+      allAuthCodes = allAuthCodes.concat(batch)
+      offset += batch.length
+
+      if (allAuthCodes.length >= EXPORT_MAX_RECORDS) {
+        logger.warn('Export limit reached (50000 records)')
+        break
+      }
+    }
+  }
+
+  const excelData = allAuthCodes.map(code => ({
     '授权码': code.code,
     '版本': versionCodeNames[code.version] || code.version,
     '状态': code.status === 'used' ? '已使用' : '未使用',
@@ -117,7 +159,7 @@ async function exportAuthCodes(filters, adminId) {
     adminId,
     action: 'EXPORT_AUTH_CODES',
     targetType: 'auth_code',
-    details: { count: authCodes.length, filters: { version, status, startDate, endDate } }
+    details: { count: allAuthCodes.length, filters: { version, status, startDate, endDate } }
   })
 
   return {

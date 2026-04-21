@@ -1,3 +1,19 @@
+/**
+ * @fileoverview Assessment Service Facade
+ *
+ * 此模块作为测评服务的统一入口（Facade 模式），整合以下子服务：
+ * - scoringService: 计算测评结果（儿童/青少年/家长版）
+ * - reportService: 生成报告内容
+ * - comboService: 亲子组合报告逻辑
+ * - assessmentQueryService: 测评记录查询
+ * - authValidationService: 授权码验证
+ * - shareService: 分享数据生成
+ *
+ * 调用方应通过此模块访问上述服务，而非直接调用子服务。
+ *
+ * @module services/assessmentService
+ */
+
 const { User, Assessment, Question } = require('../models')
 const {
   calculateChildResult,

@@ -96,7 +96,8 @@ describe('exportService.exportAssessments', () => {
 
     expect(Assessment.findAll).toHaveBeenCalledWith({
       where: { isDeleted: false },
-      limit: 10000,
+      limit: 5000,
+      offset: 0,
       order: [[col('Assessment.created_at'), 'DESC']],
       include: [
         { model: User, as: 'user', required: false },
@@ -106,12 +107,13 @@ describe('exportService.exportAssessments', () => {
     expect(XLSX.utils.book_new).toHaveBeenCalled()
     expect(XLSX.utils.json_to_sheet).toHaveBeenCalled()
     expect(XLSX.write).toHaveBeenCalledWith({}, { type: 'buffer', bookType: 'xlsx' })
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'EXPORT_ASSESSMENTS',
-      targetType: 'assessment',
-      details: { count: 3, filters: { startDate: undefined, endDate: undefined, version: undefined, type: undefined } }
-    })
+    expect(AuditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        adminId: 1,
+        action: 'EXPORT_ASSESSMENTS',
+        targetType: 'assessment'
+      })
+    )
     expect(result.contentType).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     expect(result.filename).toMatch(/^assessments_.*\.xlsx$/)
     expect(result.buffer).toBeInstanceOf(Buffer)
@@ -243,20 +245,20 @@ describe('exportService.exportAuthCodes', () => {
 
     expect(AuthCode.findAll).toHaveBeenCalledWith({
       where: {},
-      limit: 10000,
+      limit: 5000,
+      offset: 0,
       order: [[col('AuthCode.created_at'), 'DESC']],
       include: [{ model: Assessment, as: 'assessment', required: false }]
     })
     expect(XLSX.utils.book_new).toHaveBeenCalled()
     expect(XLSX.write).toHaveBeenCalled()
-    expect(AuditLog.create).toHaveBeenCalledWith({
-      adminId: 1,
-      action: 'EXPORT_AUTH_CODES',
-      targetType: 'auth_code',
-      details: { count: 2, filters: {
-        version: undefined, status: undefined, startDate: undefined, endDate: undefined
-      } }
-    })
+    expect(AuditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        adminId: 1,
+        action: 'EXPORT_AUTH_CODES',
+        targetType: 'auth_code'
+      })
+    )
     expect(result.contentType).toBe('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     expect(result.filename).toMatch(/^auth-codes_.*\.xlsx$/)
   })

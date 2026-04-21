@@ -65,37 +65,36 @@ describe('validateVisitorToken', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
-  test('有效Bearer token但用户不存在 → 401 无效的Token', async () => {
+  test('verifyVisitorToken返回null → 401 无效的Token，不调用User.findOne', async () => {
     const { req, res, next } = createMocks({ authorization: 'Bearer test-visitor-id' });
     verifyVisitorToken.mockReturnValue(null);
-    User.findOne.mockResolvedValue(null);
 
     await validateVisitorToken(req, res, next);
 
-    expect(User.findOne).toHaveBeenCalledWith({ where: { visitorId: 'test-visitor-id' } });
+    expect(User.findOne).not.toHaveBeenCalled();
     expect(res.statusCode).toBe(401);
     expect(res.body).toEqual({ code: 401, message: '无效的Token' });
     expect(next).not.toHaveBeenCalled();
   });
 
   test('有效Bearer token且用户存在 → 调用next，设置req.user和req.visitorId', async () => {
-    const mockUser = { id: 1, visitorId: 'test-visitor-id' };
-    const { req, res, next } = createMocks({ authorization: 'Bearer test-visitor-id' });
-    verifyVisitorToken.mockReturnValue(null);
+    const mockUser = { id: 1, visitorId: 'valid-visitor-id' };
+    const { req, res, next } = createMocks({ authorization: 'Bearer valid-visitor-id' });
+    verifyVisitorToken.mockReturnValue('valid-visitor-id');
     User.findOne.mockResolvedValue(mockUser);
 
     await validateVisitorToken(req, res, next);
 
-    expect(User.findOne).toHaveBeenCalledWith({ where: { visitorId: 'test-visitor-id' } });
+    expect(User.findOne).toHaveBeenCalledWith({ where: { visitorId: 'valid-visitor-id' } });
     expect(req.user).toBe(mockUser);
-    expect(req.visitorId).toBe('test-visitor-id');
+    expect(req.visitorId).toBe('valid-visitor-id');
     expect(next).toHaveBeenCalled();
     expect(res.statusCode).toBe(200);
   });
 
   test('数据库异常 → 500 服务器内部错误', async () => {
-    const { req, res, next } = createMocks({ authorization: 'Bearer test-visitor-id' });
-    verifyVisitorToken.mockReturnValue(null);
+    const { req, res, next } = createMocks({ authorization: 'Bearer valid-visitor-id' });
+    verifyVisitorToken.mockReturnValue('valid-visitor-id');
     User.findOne.mockRejectedValue(new Error('DB connection lost'));
 
     await validateVisitorToken(req, res, next);

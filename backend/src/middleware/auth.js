@@ -19,10 +19,10 @@ async function validateVisitorToken(req, res, next) {
     }
 
     const token = authHeader.replace('Bearer ', '')
-    let visitorId = verifyVisitorToken(token)
+    const visitorId = verifyVisitorToken(token)
 
     if (!visitorId) {
-      visitorId = token
+      return res.status(UNAUTHORIZED).json(formatResponse(UNAUTHORIZED, INVALID_TOKEN))
     }
 
     const user = await User.findOne({ where: { visitorId } })
