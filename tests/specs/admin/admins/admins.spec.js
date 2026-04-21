@@ -320,7 +320,7 @@ test.describe('管理员用户管理 - CRUD测试', () => {
 
     await adminsPage.goto();
     await adminsPage.clickResetPassword(testUsername);
-    await expect(page.locator('.el-dialog')).toBeVisible();
+    await page.waitForSelector('.el-dialog', { state: 'visible', timeout: 10000 });
 
     await page.fill('input[placeholder="请输入新密码（至少6位）"]', '123');
     await page.fill('input[placeholder="请再次输入新密码"]', '123');

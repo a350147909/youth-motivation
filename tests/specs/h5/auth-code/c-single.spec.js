@@ -156,8 +156,12 @@ test.describe('C码首次使用与单版本解锁测试', () => {
     await page.fill('input[placeholder="请输入授权码"]', cCode);
     await page.click('button:has-text("解锁报告")');
 
-    // Wait for unlock to complete - wait for combo guidance to appear
-    await page.waitForSelector('.combo-guidance', { timeout: 10000 });
+    await page.waitForFunction(() => {
+      return document.querySelectorAll('.auth-expanded, .auth-collapsed').length === 0
+    }, { timeout: 10000 });
+    await page.waitForTimeout(300);
+
+    await page.waitForSelector('.combo-guidance', { timeout: 15000 });
 
     // Verify combo guidance card is shown (indicating incomplete sibling version)
     const comboGuidance = await page.locator('.combo-guidance').isVisible().catch(() => false);

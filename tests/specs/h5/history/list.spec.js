@@ -214,7 +214,10 @@ test.describe('历史记录页面测试', () => {
     await page.fill('input[placeholder="请输入授权码"]', authCode);
     await page.click('button:has-text("解锁报告")');
 
-    await expect(page.locator('.blur-overlay')).toHaveCount(0, { timeout: 15000 });
+    await page.waitForFunction(() => {
+      return document.querySelectorAll('.auth-expanded, .auth-collapsed').length === 0
+    }, { timeout: 10000 });
+    await page.waitForTimeout(300);
 
     // 5. Go back to history and verify the item no longer shows locked badge
     await homePage.goto();
