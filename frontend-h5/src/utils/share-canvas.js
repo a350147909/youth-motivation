@@ -132,7 +132,7 @@ async function drawMagazineLayout(ctx, theme, result, reportUrl, version, option
 
   const tags = options.tags || []
   if (tags.length > 0) {
-    drawTags(ctx, tags, theme, 490)
+    drawTags(ctx, tags, theme, 490, CANVAS_WIDTH)
   }
 
   if (version !== 'combo' && result.score !== null) {

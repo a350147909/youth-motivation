@@ -60,6 +60,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useAssessmentStore } from '@/stores'
 
 import LoadingSpinner from '@/components/base/LoadingSpinner.vue'
+import ComboCard from './ComboCard.vue'
 
 const props = defineProps({
   assessmentId: {
@@ -254,19 +255,38 @@ $professional-primary: #1E3A5F;
   padding: 20px;
   background: #F9FAFB;
   border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
 
-  .adventure & {
-    background: #FFF7ED;
-  }
-
-  .challenge & {
-    background: #EFF6FF;
-  }
-
-  .professional & {
-    background: #F0FDFA;
+.combo-report-content.adventure {
+  .combo-analysis,
+  .combo-suggestions,
+  .combo-actions {
+    background: #FFEDD5;
+    border: 1px solid #FFD4A3;
+    box-shadow: 0 2px 6px rgba(255, 107, 53, 0.1);
   }
 }
+
+  .combo-report-content.challenge {
+    .combo-analysis,
+    .combo-suggestions,
+    .combo-actions {
+      background: #EFF6FF;
+      border: 1px solid #BFDBFE;
+      box-shadow: 0 2px 6px rgba(59, 130, 246, 0.1);
+    }
+  }
+
+  .combo-report-content.professional {
+    .combo-analysis,
+    .combo-suggestions,
+    .combo-actions {
+      background: #F0FDFA;
+      border: 1px solid #99F6E4;
+      box-shadow: 0 2px 6px rgba(30, 58, 95, 0.1);
+    }
+  }
 
 .analysis-title,
 .suggestions-title,
@@ -275,10 +295,30 @@ $professional-primary: #1E3A5F;
   font-weight: 700;
   margin-bottom: 12px;
   color: #1F2937;
+}
 
-  .adventure & { color: $adventure-primary; }
-  .challenge & { color: $challenge-primary; }
-  .professional & { color: $professional-primary; }
+.combo-report-content.adventure {
+  .analysis-title,
+  .suggestions-title,
+  .actions-title {
+    color: $adventure-primary;
+  }
+}
+
+.combo-report-content.challenge {
+  .analysis-title,
+  .suggestions-title,
+  .actions-title {
+    color: $challenge-primary;
+  }
+}
+
+.combo-report-content.professional {
+  .analysis-title,
+  .suggestions-title,
+  .actions-title {
+    color: $professional-primary;
+  }
 }
 
 .analysis-text {
@@ -319,10 +359,19 @@ $professional-primary: #1E3A5F;
         display: flex;
         align-items: center;
         justify-content: center;
+        background: #9CA3AF;
+      }
 
-        .adventure & { background: $adventure-primary; }
-        .challenge & { background: $challenge-primary; }
-        .professional & { background: $professional-primary; }
+      .combo-report-content.adventure & .suggestion-number {
+        background: $adventure-primary;
+      }
+
+      .combo-report-content.challenge & .suggestion-number {
+        background: $challenge-primary;
+      }
+
+      .combo-report-content.professional & .suggestion-number {
+        background: $professional-primary;
       }
 
       .tip-marker {
