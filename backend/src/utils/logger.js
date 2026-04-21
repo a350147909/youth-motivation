@@ -14,7 +14,6 @@ const levels = {
 
 const currentLevel = levels[LOG_LEVEL] ?? levels.info
 
-/* eslint-disable no-console */
 function shouldLog(level) {
   return levels[level] <= currentLevel
 }

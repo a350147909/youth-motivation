@@ -9,7 +9,6 @@ function formatMessage(level, message) {
   return `[${timestamp}] [${level.toUpperCase()}] ${message}`
 }
 
-/* eslint-disable no-console */
 export const logger = {
   error(message, meta) {
     console.error(formatMessage('error', message), meta || '')

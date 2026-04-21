@@ -19,10 +19,21 @@ module.exports = [
       eqeqeq: ['error', 'always'],
       'no-var': 'error',
       'prefer-const': 'error',
-      'no-console': 'warn',
+      'no-console': ['error', { allow: ['error', 'warn', 'info', 'debug'] }],
+      'no-restricted-syntax': ['error', {
+        selector: 'MemberExpression[object.name="process"][property.name="env"]',
+        message: '禁止直接访问 process.env，请通过 src/config/index.js 读取配置'
+      }],
       'object-curly-spacing': ['error', 'always'],
       'comma-dangle': ['error', 'never'],
       'no-unused-vars': ['error', { caughtErrors: 'none', argsIgnorePattern: '^_' }]
+    }
+  },
+  {
+    files: ['src/utils/logger.js', 'src/config/**/*.js'],
+    rules: {
+      'no-console': 'off',
+      'no-restricted-syntax': 'off'
     }
   },
   {
