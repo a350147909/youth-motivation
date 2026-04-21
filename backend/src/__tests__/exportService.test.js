@@ -90,7 +90,9 @@ describe('exportService.exportAssessments', () => {
   ]
 
   test('无筛选条件 - 导出所有测评记录', async () => {
-    Assessment.findAll.mockResolvedValue(mockAssessments)
+    Assessment.findAll
+      .mockResolvedValueOnce(mockAssessments)
+      .mockResolvedValueOnce([])
 
     const result = await exportAssessments({}, 1)
 
@@ -120,7 +122,9 @@ describe('exportService.exportAssessments', () => {
   })
 
   test('带版本筛选条件', async () => {
-    Assessment.findAll.mockResolvedValue(mockAssessments)
+    Assessment.findAll
+      .mockResolvedValueOnce(mockAssessments)
+      .mockResolvedValueOnce([])
 
     await exportAssessments({ version: 'child' }, 1)
 
@@ -132,7 +136,9 @@ describe('exportService.exportAssessments', () => {
   })
 
   test('带类型筛选条件', async () => {
-    Assessment.findAll.mockResolvedValue(mockAssessments)
+    Assessment.findAll
+      .mockResolvedValueOnce(mockAssessments)
+      .mockResolvedValueOnce([])
 
     await exportAssessments({ type: 'task_driven' }, 1)
 
@@ -144,7 +150,9 @@ describe('exportService.exportAssessments', () => {
   })
 
   test('带日期范围筛选条件', async () => {
-    Assessment.findAll.mockResolvedValue(mockAssessments)
+    Assessment.findAll
+      .mockResolvedValueOnce(mockAssessments)
+      .mockResolvedValueOnce([])
 
     await exportAssessments({ startDate: '2025-01-01', endDate: '2025-01-31' }, 1)
 
@@ -154,7 +162,9 @@ describe('exportService.exportAssessments', () => {
   })
 
   test('带全部筛选条件', async () => {
-    Assessment.findAll.mockResolvedValue(mockAssessments)
+    Assessment.findAll
+      .mockResolvedValueOnce(mockAssessments)
+      .mockResolvedValueOnce([])
 
     await exportAssessments({
       version: 'child',
@@ -183,7 +193,9 @@ describe('exportService.exportAssessments', () => {
   })
 
   test('测评记录中authCode状态为used映射为已使用', async () => {
-    Assessment.findAll.mockResolvedValue([mockAssessments[0]])
+    Assessment.findAll
+      .mockResolvedValueOnce([mockAssessments[0]])
+      .mockResolvedValueOnce([])
 
     await exportAssessments({}, 1)
 
@@ -192,7 +204,9 @@ describe('exportService.exportAssessments', () => {
   })
 
   test('测评记录中authCode状态为unused映射为未使用', async () => {
-    Assessment.findAll.mockResolvedValue([mockAssessments[1]])
+    Assessment.findAll
+      .mockResolvedValueOnce([mockAssessments[1]])
+      .mockResolvedValueOnce([])
 
     await exportAssessments({}, 1)
 
@@ -201,7 +215,9 @@ describe('exportService.exportAssessments', () => {
   })
 
   test('测评记录中无authCode时状态为空', async () => {
-    Assessment.findAll.mockResolvedValue([mockAssessments[2]])
+    Assessment.findAll
+      .mockResolvedValueOnce([mockAssessments[2]])
+      .mockResolvedValueOnce([])
 
     await exportAssessments({}, 1)
 
@@ -239,7 +255,9 @@ describe('exportService.exportAuthCodes', () => {
   ]
 
   test('无筛选条件 - 导出所有授权码', async () => {
-    AuthCode.findAll.mockResolvedValue(mockAuthCodes)
+    AuthCode.findAll
+      .mockResolvedValueOnce(mockAuthCodes)
+      .mockResolvedValueOnce([])
 
     const result = await exportAuthCodes({}, 1)
 
@@ -264,7 +282,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('带版本筛选条件', async () => {
-    AuthCode.findAll.mockResolvedValue(mockAuthCodes)
+    AuthCode.findAll
+      .mockResolvedValueOnce(mockAuthCodes)
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({ version: 'E' }, 1)
 
@@ -276,7 +296,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('带状态筛选条件', async () => {
-    AuthCode.findAll.mockResolvedValue(mockAuthCodes)
+    AuthCode.findAll
+      .mockResolvedValueOnce(mockAuthCodes)
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({ status: 'used' }, 1)
 
@@ -288,7 +310,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('带日期范围筛选条件', async () => {
-    AuthCode.findAll.mockResolvedValue(mockAuthCodes)
+    AuthCode.findAll
+      .mockResolvedValueOnce(mockAuthCodes)
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({ startDate: '2025-01-01', endDate: '2025-01-31' }, 1)
 
@@ -297,7 +321,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('带全部筛选条件', async () => {
-    AuthCode.findAll.mockResolvedValue(mockAuthCodes)
+    AuthCode.findAll
+      .mockResolvedValueOnce(mockAuthCodes)
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({ version: 'E', status: 'used', startDate: '2025-01-01', endDate: '2025-01-31' }, 1)
 
@@ -308,7 +334,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('已使用的授权码状态映射为已使用', async () => {
-    AuthCode.findAll.mockResolvedValue([mockAuthCodes[0]])
+    AuthCode.findAll
+      .mockResolvedValueOnce([mockAuthCodes[0]])
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({}, 1)
 
@@ -317,7 +345,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('未使用的授权码状态映射为未使用', async () => {
-    AuthCode.findAll.mockResolvedValue([mockAuthCodes[1]])
+    AuthCode.findAll
+      .mockResolvedValueOnce([mockAuthCodes[1]])
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({}, 1)
 
@@ -326,7 +356,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('授权码有使用时间时正确格式化', async () => {
-    AuthCode.findAll.mockResolvedValue([mockAuthCodes[0]])
+    AuthCode.findAll
+      .mockResolvedValueOnce([mockAuthCodes[0]])
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({}, 1)
 
@@ -337,7 +369,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('授权码无使用时间时显示空', async () => {
-    AuthCode.findAll.mockResolvedValue([mockAuthCodes[1]])
+    AuthCode.findAll
+      .mockResolvedValueOnce([mockAuthCodes[1]])
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({}, 1)
 
@@ -348,7 +382,9 @@ describe('exportService.exportAuthCodes', () => {
   })
 
   test('无关联测评时绑定测评ID为空', async () => {
-    AuthCode.findAll.mockResolvedValue([mockAuthCodes[1]])
+    AuthCode.findAll
+      .mockResolvedValueOnce([mockAuthCodes[1]])
+      .mockResolvedValueOnce([])
 
     await exportAuthCodes({}, 1)
 
@@ -489,6 +525,17 @@ describe('exportService.exportUserData', () => {
     expect(authCodeSheetData[0]['绑定测评ID']).toBe('')
   })
 
+  test('Excel导出 - 授权码空值处理', async () => {
+    User.findByPk.mockResolvedValue(mockUser)
+    Assessment.findAll.mockResolvedValue(mockAssessments)
+    AuthCode.findAll.mockResolvedValue([])
+
+    await exportUserData(10, 'excel', 1)
+
+    const authCodeSheetData = XLSX.utils.json_to_sheet.mock.calls[2][0]
+    expect(authCodeSheetData).toEqual([])
+  })
+
   test('Excel导出 - 版本和类型使用回退值', async () => {
     User.findByPk.mockResolvedValue(mockUser)
     const unknownAssessment = {
@@ -508,6 +555,7 @@ describe('exportService.exportUserData', () => {
     // Assessment sheet is the 2nd call
     const assessmentSheetData = XLSX.utils.json_to_sheet.mock.calls[1][0]
     expect(assessmentSheetData[0]['版本']).toBe('unknown_version')
+    expect(assessmentSheetData[0]['类型']).toBe('unknown_type')
   })
 
   test('Excel导出 - 授权码版本使用回退值', async () => {

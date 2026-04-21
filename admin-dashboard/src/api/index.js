@@ -34,9 +34,16 @@ api.interceptors.response.use(
   }
 )
 
-export default api
-
 export * from './auth'
 export * from './users'
 export * from './reports'
 export * from './system'
+
+import * as auth from './auth'
+import * as users from './users'
+import * as reports from './reports'
+import * as system from './system'
+
+Object.assign(api, auth, users, reports, system)
+
+export default api

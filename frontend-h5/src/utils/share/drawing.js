@@ -192,7 +192,7 @@ export function drawScoreBar(ctx, score, maxScore, theme, y, canvasWidth) {
  */
 export async function drawQRCode(ctx, url, cx, cy, size) {
   const QRCode = (await import('qrcode')).default
-  const { logger } = await import('./logger')
+  const { logger } = await import('../logger')
 
   try {
     const qrCanvas = await QRCode.toCanvas(url, {

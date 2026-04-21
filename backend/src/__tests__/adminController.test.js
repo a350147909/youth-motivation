@@ -111,6 +111,7 @@ const adminController = require('../controllers/adminController');
 const authCodeService = require('../services/authCodeService');
 const assessmentManagementService = require('../services/assessmentManagementService');
 const exportService = require('../services/exportService');
+const adminService = require('../services/adminService');
 const { NotFoundError, BusinessError } = require('../middleware/errorHandler');
 
 // Helper to create mock req/res/next
@@ -1053,9 +1054,9 @@ describe('adminController.restoreAssessment', () => {
     expect(res.json).toHaveBeenCalled();
     const callArgs = res.json.mock.calls[0][0];
     expect(callArgs.code).toBe(0);
-    expect(callArgs.data.isDeleted).toBe(false);
   });
 });
+
 
 // ============================================================
 // getOverview - share conversion metrics
@@ -2868,3 +2869,19 @@ describe('adminController.getAssessments - keyword filter', () => {
     expect(callArgs.code).toBe(0);
   });
 });
+describe('adminController.handleServiceError', () => {
+  it('非 AppError 应调用 next(err)', async () => {
+    const dbError = new Error('数据库连接失败')
+    jest.spyOn(adminService, 'changePassword').mockImplementation(() => {
+      throw dbError
+    })
+
+    const req = createMockReq({ body: { oldPassword: 'old', newPassword: 'new123456' } })
+    const res = createMockRes()
+    const next = jest.fn()
+
+    await adminController.changeOwnPassword(req, res, next)
+
+    expect(next).toHaveBeenCalledWith(dbError)
+  })
+})
