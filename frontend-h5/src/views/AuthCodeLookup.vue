@@ -51,8 +51,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { assessmentService } from '../services/api.service'
-import { sessionStorageSet } from '../utils/storage'
+import { assessmentService } from '@/services/api.service'
+import { sessionStorageSet } from '@/utils/storage'
 
 const router = useRouter()
 

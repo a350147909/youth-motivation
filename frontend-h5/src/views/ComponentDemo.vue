@@ -196,7 +196,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { BaseButton, BaseCard, BaseModal, LoadingSpinner, ProgressBar } from '../components/base'
+import { BaseButton, BaseCard, BaseModal, LoadingSpinner, ProgressBar } from '@/components/base'
 
 const showModal1 = ref(false)
 const showModal2 = ref(false)

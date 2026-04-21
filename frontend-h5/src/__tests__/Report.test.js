@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import Report from '../views/Report.vue'
+import Report from '@/views/Report.vue'
 
 vi.mock('vue-router', () => ({
   useRoute: vi.fn(() => ({ params: { id: 'test-assessment-id' }, query: {} })),
@@ -21,8 +21,8 @@ vi.mock('../utils/share-canvas.js', () => ({
   canShare: vi.fn(() => false)
 }))
 
-import { assessmentService } from '../services/api.service'
-import { generateShareImage } from '../utils/share-canvas.js'
+import { assessmentService } from '@/services/api.service'
+import { generateShareImage } from '@/utils/share-canvas'
 import { useRoute } from 'vue-router'
 
 describe('Report.vue', () => {

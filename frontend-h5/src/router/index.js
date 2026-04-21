@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import Home from '../views/Home.vue'
-import Assessment from '../views/Assessment.vue'
-import Report from '../views/Report.vue'
-import AuthCode from '../views/AuthCode.vue'
-import History from '../views/History.vue'
-import AuthCodeLookup from '../views/AuthCodeLookup.vue'
-import { storageGet } from '../utils/storage'
+import Home from '@/views/Home.vue'
+import Assessment from '@/views/Assessment.vue'
+import Report from '@/views/Report.vue'
+import AuthCode from '@/views/AuthCode.vue'
+import History from '@/views/History.vue'
+import AuthCodeLookup from '@/views/AuthCodeLookup.vue'
+import { storageGet } from '@/utils/storage'
 
 const routes = [
   {

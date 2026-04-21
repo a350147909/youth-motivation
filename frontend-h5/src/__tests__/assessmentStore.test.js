@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { useAssessmentStore } from '../stores'
+import { useAssessmentStore } from '@/stores'
 
 const mockFns = {
   get: vi.fn(),

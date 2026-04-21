@@ -51,7 +51,7 @@ app.use('/api/v1/admin', require('./routes/admin'))
 
 // 健康检查
 app.get('/health', (req, res) => {
-  res.json({ code: 0, message: 'OK', timestamp: new Date().toISOString() })
+  res.json(formatResponse(0, 'OK', { timestamp: new Date().toISOString() }))
 })
 
 // 404处理

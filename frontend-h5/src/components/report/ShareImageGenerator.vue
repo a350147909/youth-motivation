@@ -14,7 +14,7 @@
 import { ref, computed } from 'vue'
 import { useRoute } from 'vue-router'
 import ShareModal from './ShareModal.vue'
-import { generateShareImage } from '../../utils/share-canvas.js'
+import { generateShareImage } from '@/utils/share-canvas'
 
 const props = defineProps({
   isComboMode: {

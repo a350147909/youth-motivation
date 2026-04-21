@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import AuthCodeLookup from '../views/AuthCodeLookup.vue'
-import { assessmentService } from '../services/api.service'
+import AuthCodeLookup from '@/views/AuthCodeLookup.vue'
+import { assessmentService } from '@/services/api.service'
 
 vi.mock('../services/api.service', () => ({
   assessmentService: {

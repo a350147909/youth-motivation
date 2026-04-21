@@ -134,24 +134,26 @@ async function checkDailyLimit(keyType, keyValue, limit) {
  * 提交测评的每日设备限流中间件
  * 检查visitorId对应的每日测评次数（100次/天）
  */
-function dailyDeviceLimiter(req, res, next) {
-  const visitorId = req.visitorId
-  if (!visitorId) {
-    return res.status(HTTP_STATUS.UNAUTHORIZED).json(formatResponse(HTTP_STATUS.UNAUTHORIZED, '未提供认证Token'))
-  }
+async function dailyDeviceLimiter(req, res, next) {
+  try {
+    const visitorId = req.visitorId
+    if (!visitorId) {
+      return res.status(HTTP_STATUS.UNAUTHORIZED).json(formatResponse(HTTP_STATUS.UNAUTHORIZED, '未提供认证Token'))
+    }
 
-  // 判断是否是临时ID
-  const isTempId = visitorId.startsWith('temp_')
-  const keyType = isTempId ? 'temp' : 'visitor'
-  const limit = isTempId ? config.assessment.tempIdLimit || 10 : config.assessment.dailyLimit || 100
+    // 判断是否是临时ID
+    const isTempId = visitorId.startsWith('temp_')
+    const keyType = isTempId ? 'temp' : 'visitor'
+    const limit = isTempId ? config.assessment.tempIdLimit || 10 : config.assessment.dailyLimit || 100
 
-  // 临时ID需要同时检查IP限制和临时ID限制
-  if (isTempId) {
-    const ipKey = req.ip || req.connection.remoteAddress
-    Promise.all([
-      checkDailyLimit('ip', ipKey, config.assessment.ipLimit || 50),
-      checkDailyLimit('temp', visitorId, config.assessment.tempIdLimit || 10)
-    ]).then(([ipResult, tempResult]) => {
+    // 临时ID需要同时检查IP限制和临时ID限制
+    if (isTempId) {
+      const ipKey = req.ip || req.connection.remoteAddress
+      const [ipResult, tempResult] = await Promise.all([
+        checkDailyLimit('ip', ipKey, config.assessment.ipLimit || 50),
+        checkDailyLimit('temp', visitorId, config.assessment.tempIdLimit || 10)
+      ])
+
       if (!ipResult.allowed) {
         return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json(
           formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '今日测评次数已达上限，请明天再试')
@@ -163,22 +165,20 @@ function dailyDeviceLimiter(req, res, next) {
         )
       }
       next()
-    }).catch((err) => {
-      logger.error('Daily device limiter error - failing open:', err)
-      next()
-    })
-  } else {
-    checkDailyLimit(keyType, visitorId, limit).then(result => {
+    } else {
+      const result = await checkDailyLimit(keyType, visitorId, limit)
       if (!result.allowed) {
         return res.status(HTTP_STATUS.TOO_MANY_REQUESTS).json(
           formatResponse(HTTP_STATUS.TOO_MANY_REQUESTS, '今日测评次数已达上限，请明天再试')
         )
       }
       next()
-    }).catch((err) => {
-      logger.error('Daily device limiter error - failing open:', err)
-      next()
-    })
+    }
+  } catch (err) {
+    logger.error('Daily device limiter error:', err)
+    return res.status(HTTP_STATUS.INTERNAL_SERVER_ERROR).json(
+      formatResponse(HTTP_STATUS.INTERNAL_SERVER_ERROR, '限流检查失败，请稍后重试')
+    )
   }
 }
 

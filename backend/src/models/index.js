@@ -9,7 +9,6 @@ const sequelize = new Sequelize(
     host: config.database.host,
     port: config.database.port,
     dialect: 'mysql',
-    logging: false,
     underscored: true,
     pool: {
       max: 10,

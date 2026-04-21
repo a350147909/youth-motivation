@@ -33,18 +33,30 @@ exports.login = async (req, res) => {
 }
 
 exports.logout = async (req, res) => {
-  await adminService.logout(req.admin.adminId, req.ip)
-  res.json(formatResponse(0, 'success'))
+  try {
+    await adminService.logout(req.admin.adminId, req.ip)
+    res.json(formatResponse(0, 'success'))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.getOverview = async (req, res) => {
-  const data = await statsService.getStats()
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const data = await statsService.getStats()
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.getTrends = async (req, res) => {
-  const data = await statsService.getTrends(req.query)
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const data = await statsService.getTrends(req.query)
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.generateAuthCodes = async (req, res) => {
@@ -53,40 +65,60 @@ exports.generateAuthCodes = async (req, res) => {
     return res.status(BAD_REQUEST).json(formatResponse(BAD_REQUEST, REQUEST_PARAM_ERROR, { errors: errors.array() }))
   }
 
-  const data = await authCodeService.generateAuthCodes(req.admin.adminId, req.body.version, req.body.count)
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const data = await authCodeService.generateAuthCodes(req.admin.adminId, req.body.version, req.body.count)
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.getAuthCodes = async (req, res) => {
-  const { version, status, keyword, startDate, endDate } = req.query
-  const pagination = parsePagination(req.query)
-  const data = await authCodeService.getAuthCodes({ version, status, keyword, startDate, endDate }, pagination)
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const { version, status, keyword, startDate, endDate } = req.query
+    const pagination = parsePagination(req.query)
+    const data = await authCodeService.getAuthCodes({ version, status, keyword, startDate, endDate }, pagination)
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.getUsers = async (req, res) => {
-  const { keyword, startDate, endDate } = req.query
-  const pagination = parsePagination(req.query)
-  const data = await adminService.getUsers({ keyword, startDate, endDate }, pagination)
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const { keyword, startDate, endDate } = req.query
+    const pagination = parsePagination(req.query)
+    const data = await adminService.getUsers({ keyword, startDate, endDate }, pagination)
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.getAssessments = async (req, res) => {
-  const { version, type, typeResult, startDate, endDate, keyword } = req.query
-  const pagination = parsePagination(req.query)
-  const data = await assessmentManagementService.getAssessments(
-    { version, type, typeResult, startDate, endDate, keyword },
-    pagination
-  )
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const { version, type, typeResult, startDate, endDate, keyword } = req.query
+    const pagination = parsePagination(req.query)
+    const data = await assessmentManagementService.getAssessments(
+      { version, type, typeResult, startDate, endDate, keyword },
+      pagination
+    )
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.getDeletedAssessments = async (req, res) => {
-  const { version, type, typeResult, startDate, endDate, keyword } = req.query
-  const pagination = parsePagination(req.query)
-  const filters = { version, type, typeResult, startDate, endDate, keyword }
-  const data = await assessmentManagementService.getDeletedAssessments(filters, pagination)
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const { version, type, typeResult, startDate, endDate, keyword } = req.query
+    const pagination = parsePagination(req.query)
+    const filters = { version, type, typeResult, startDate, endDate, keyword }
+    const data = await assessmentManagementService.getDeletedAssessments(filters, pagination)
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.deleteAssessment = async (req, res) => {
@@ -133,8 +165,12 @@ exports.getUser = async (req, res) => {
 }
 
 exports.getDistribution = async (req, res) => {
-  const data = await statsService.getDistribution()
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const data = await statsService.getDistribution()
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.getUserAssessments = async (req, res) => {
@@ -157,33 +193,45 @@ exports.getAssessment = async (req, res) => {
 }
 
 exports.exportAssessments = async (req, res) => {
-  const { startDate, endDate, version, type } = req.query
-  const result = await exportService.exportAssessments({ startDate, endDate, version, type }, req.admin.adminId)
-  res.setHeader('Content-Type', result.contentType)
-  res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`)
-  res.setHeader('Content-Length', result.buffer.length)
-  res.send(result.buffer)
+  try {
+    const { startDate, endDate, version, type } = req.query
+    const result = await exportService.exportAssessments({ startDate, endDate, version, type }, req.admin.adminId)
+    res.setHeader('Content-Type', result.contentType)
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`)
+    res.setHeader('Content-Length', result.buffer.length)
+    res.send(result.buffer)
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.exportAuthCodes = async (req, res) => {
-  const { version, status, startDate, endDate } = req.query
-  const result = await exportService.exportAuthCodes({ version, status, startDate, endDate }, req.admin.adminId)
-  res.setHeader('Content-Type', result.contentType)
-  res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`)
-  res.setHeader('Content-Length', result.buffer.length)
-  res.send(result.buffer)
+  try {
+    const { version, status, startDate, endDate } = req.query
+    const result = await exportService.exportAuthCodes({ version, status, startDate, endDate }, req.admin.adminId)
+    res.setHeader('Content-Type', result.contentType)
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`)
+    res.setHeader('Content-Length', result.buffer.length)
+    res.send(result.buffer)
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.exportUserData = async (req, res) => {
-  const { format = 'excel' } = req.query
-  const result = await exportService.exportUserData(req.params.id, format, req.admin.adminId)
-  if (result.userNotFound) {
-    return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, USER_NOT_EXIST))
+  try {
+    const { format = 'excel' } = req.query
+    const result = await exportService.exportUserData(req.params.id, format, req.admin.adminId)
+    if (result.userNotFound) {
+      return res.status(NOT_FOUND).json(formatResponse(NOT_FOUND, USER_NOT_EXIST))
+    }
+    res.setHeader('Content-Type', result.contentType)
+    res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`)
+    res.setHeader('Content-Length', result.buffer.length)
+    res.send(result.buffer)
+  } catch (err) {
+    handleServiceError(err, res)
   }
-  res.setHeader('Content-Type', result.contentType)
-  res.setHeader('Content-Disposition', `attachment; filename="${result.filename}"`)
-  res.setHeader('Content-Length', result.buffer.length)
-  res.send(result.buffer)
 }
 
 exports.createAdmin = async (req, res) => {
@@ -202,8 +250,12 @@ exports.createAdmin = async (req, res) => {
 }
 
 exports.getAdmins = async (req, res) => {
-  const data = await adminService.getAdmins()
-  res.json(formatResponse(0, 'success', data))
+  try {
+    const data = await adminService.getAdmins()
+    res.json(formatResponse(0, 'success', data))
+  } catch (err) {
+    handleServiceError(err, res)
+  }
 }
 
 exports.changeOwnPassword = async (req, res) => {

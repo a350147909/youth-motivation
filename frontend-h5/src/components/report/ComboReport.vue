@@ -57,9 +57,9 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { useAssessmentStore } from '../../stores'
-import ComboCard from './ComboCard.vue'
-import LoadingSpinner from '../base/LoadingSpinner.vue'
+import { useAssessmentStore } from '@/stores'
+
+import LoadingSpinner from '@/components/base/LoadingSpinner.vue'
 
 const props = defineProps({
   assessmentId: {

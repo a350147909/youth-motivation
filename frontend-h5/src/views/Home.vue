@@ -100,8 +100,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAssessmentStore } from '../stores'
-import { generateShareImage, downloadImage } from '../utils/share-canvas'
+import { useAssessmentStore } from '@/stores'
+import { generateShareImage, downloadImage } from '@/utils/share-canvas'
 
 const router = useRouter()
 const assessmentStore = useAssessmentStore()

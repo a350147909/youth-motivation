@@ -28,9 +28,9 @@
 </template>
 
 <script setup>
-import BaseModal from '../base/BaseModal.vue'
-import BaseButton from '../base/BaseButton.vue'
-import { downloadImage, shareImage, canShare } from '../../utils/share-canvas.js'
+import BaseModal from '@/components/base/BaseModal.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import { downloadImage, shareImage, canShare } from '@/utils/share-canvas'
 
 const props = defineProps({
   visible: {

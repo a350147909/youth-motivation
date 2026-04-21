@@ -18,7 +18,7 @@
 </template>
 
 <script setup>
-import AuthCodeInput from '../AuthCodeInput.vue'
+import AuthCodeInput from '@/components/AuthCodeInput.vue'
 
 defineProps({
   loading: {

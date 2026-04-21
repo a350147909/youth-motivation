@@ -38,10 +38,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { assessmentService } from '../services/api.service'
-import { authService } from '../services/api.service'
-import HistoryList from '../components/history/HistoryList.vue'
-import BaseButton from '../components/base/BaseButton.vue'
+import { assessmentService } from '@/services/api.service'
+import { authService } from '@/services/api.service'
+import HistoryList from '@/components/history/HistoryList.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import { logger } from '@/utils/logger'
 
 const router = useRouter()

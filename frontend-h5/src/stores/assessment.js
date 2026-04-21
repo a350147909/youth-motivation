@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import api from '../services/api.service'
+import api from '@/services/api.service'
 
 export const useAssessmentStore = defineStore('assessment', {
   state: () => ({

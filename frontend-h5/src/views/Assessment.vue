@@ -69,10 +69,10 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useAssessmentStore } from '../stores'
-import { saveProgress, loadProgress, clearProgress } from '../utils/progressStorage'
-import { useImagePreload } from '../composables/useImagePreload'
-import { useAutoAdvance } from '../composables/useAutoAdvance'
+import { useAssessmentStore } from '@/stores'
+import { saveProgress, loadProgress, clearProgress } from '@/utils/progressStorage'
+import { useImagePreload } from '@/composables/useImagePreload'
+import { useAutoAdvance } from '@/composables/useAutoAdvance'
 
 const route = useRoute()
 const router = useRouter()

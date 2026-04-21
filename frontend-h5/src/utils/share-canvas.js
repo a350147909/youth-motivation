@@ -7,8 +7,8 @@
  */
 
 import QRCode from 'qrcode'
-import { logger } from './logger.js'
-import { THEMES } from '../constants/themes.js'
+import { logger } from './logger'
+import { THEMES } from '@/constants/themes'
 
 const CANVAS_WIDTH = 750
 const CANVAS_HEIGHT = 1334

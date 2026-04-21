@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { storageGet, storageSet } from '../utils/storage'
+import { storageGet, storageSet } from '@/utils/storage'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 

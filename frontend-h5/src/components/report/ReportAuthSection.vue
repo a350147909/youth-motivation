@@ -29,8 +29,8 @@
 
 <script setup>
 import { ref } from 'vue'
-import { authService } from '../../services/api.service'
-import AuthCodeInput from '../AuthCodeInput.vue'
+import { authService } from '@/services/api.service'
+import AuthCodeInput from '@/components/AuthCodeInput.vue'
 
 const props = defineProps({
   assessmentId: {

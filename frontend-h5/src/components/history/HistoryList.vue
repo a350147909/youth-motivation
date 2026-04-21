@@ -55,8 +55,8 @@
 </template>
 
 <script setup>
-import BaseButton from '../base/BaseButton.vue'
-import LoadingSpinner from '../base/LoadingSpinner.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import LoadingSpinner from '@/components/base/LoadingSpinner.vue'
 import HistoryItem from './HistoryItem.vue'
 
 defineProps({

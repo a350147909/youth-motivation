@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import History from '../views/History.vue'
-import { assessmentService } from '../services/api.service'
-import { getVersionName, getVersionIcon, getVersionClass, formatDate } from '../utils/version-helpers'
+import History from '@/views/History.vue'
+import { assessmentService } from '@/services/api.service'
+import { getVersionName, getVersionIcon, getVersionClass, formatDate } from '@/utils/version-helpers'
 
 vi.mock('../services/api.service', () => ({
   assessmentService: {

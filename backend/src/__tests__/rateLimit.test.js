@@ -1,6 +1,7 @@
 const { rateLimit } = require('express-rate-limit');
 const { RateLimit: RateLimitModel } = require('../models');
 const config = require('../config');
+const { HTTP_STATUS } = require('../constants');
 const {
   generalLimiter,
   authCodeLimiter,
@@ -545,7 +546,7 @@ describe('dailyDeviceLimiter', () => {
     expect(next).toHaveBeenCalled();
   });
 
-  test('visitor: catch handler triggered by error in then callback', async () => {
+  test('visitor: error thrown by res.status in normal flow is caught and returns 500', async () => {
     const mockRecord = {
       count: 100,
       resetAt: new Date(Date.now() + 86400000),
@@ -555,17 +556,21 @@ describe('dailyDeviceLimiter', () => {
 
     const req = { visitorId: 'visitor-123', headers: {} };
     const res = createMockRes();
-    const errorStatus = jest.fn(() => { throw new Error('status error'); });
-    res.status = errorStatus;
+    jest.spyOn(res, 'status').mockImplementation((code) => {
+      if (code === HTTP_STATUS.TOO_MANY_REQUESTS) throw new Error('status error');
+      res.statusCode = code;
+      return res;
+    });
     const next = jest.fn();
 
-    dailyDeviceLimiter(req, res, next);
-    await flushPromises();
+    await dailyDeviceLimiter(req, res, next);
 
-    expect(next).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(HTTP_STATUS.TOO_MANY_REQUESTS);
+    expect(res.status).toHaveBeenCalledWith(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    expect(next).not.toHaveBeenCalled();
   });
 
-  test('temp ID: catch handler triggered by error in then callback', async () => {
+  test('temp ID: error thrown by res.status in normal flow is caught and returns 500', async () => {
     const ipRecord = {
       count: 50,
       resetAt: new Date(Date.now() + 86400000),
@@ -582,14 +587,18 @@ describe('dailyDeviceLimiter', () => {
 
     const req = { visitorId: 'temp_abc123', ip: '1.2.3.4', headers: {} };
     const res = createMockRes();
-    const errorStatus = jest.fn(() => { throw new Error('status error'); });
-    res.status = errorStatus;
+    jest.spyOn(res, 'status').mockImplementation((code) => {
+      if (code === HTTP_STATUS.TOO_MANY_REQUESTS) throw new Error('status error');
+      res.statusCode = code;
+      return res;
+    });
     const next = jest.fn();
 
-    dailyDeviceLimiter(req, res, next);
-    await flushPromises();
+    await dailyDeviceLimiter(req, res, next);
 
-    expect(next).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(HTTP_STATUS.TOO_MANY_REQUESTS);
+    expect(res.status).toHaveBeenCalledWith(HTTP_STATUS.INTERNAL_SERVER_ERROR);
+    expect(next).not.toHaveBeenCalled();
   });
 
   test('visitor uses dailyLimit fallback when config missing', async () => {

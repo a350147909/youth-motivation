@@ -7,8 +7,8 @@ vi.mock('../services/api.service', () => ({
   }
 }))
 
-import { authService } from '../services/api.service'
-import AuthCode from '../views/AuthCode.vue'
+import { authService } from '@/services/api.service'
+import AuthCode from '@/views/AuthCode.vue'
 
 describe('AuthCode.vue', () => {
   let wrapper
