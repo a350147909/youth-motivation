@@ -77,10 +77,10 @@ youth-motivation/
 ## TESTING
 | App | Framework | Runner | Files | Tests | Coverage |
 |-----|-----------|--------|-------|-------|----------|
-| backend | Jest + Supertest | `npm test` | 11 files | 513 | 90% threshold |
-| frontend-h5 | Vitest + Vue Test Utils | `npm run test` | 9 files | 150 | None |
-| admin-dashboard | Vitest + Vue Test Utils | `npm run test` | 11 files | 205 | None |
-| E2E (Playwright) | Playwright | `cd tests && npx playwright test` | 17 spec files | ~200 | — |
+| backend | Jest + Supertest | `npm test` | 25 files | 513 | 90% threshold |
+| frontend-h5 | Vitest + Vue Test Utils | `npm run test` | 10 files | 150 | None |
+| admin-dashboard | Vitest + Vue Test Utils | `npm run test` | 14 files | 205 | None |
+| E2E (Playwright) | Playwright | `cd tests && npx playwright test` | 21 spec files | ~200 | — |
 
 **测试目录结构**：所有单元测试统一存放在 `src/__tests__/` 目录下（backend / frontend-h5 / admin-dashboard 一致）
 

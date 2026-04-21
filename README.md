@@ -32,13 +32,13 @@ cd admin-dashboard && npm install && npm run dev  # http://localhost:3002
 #### 单元测试
 
 ```bash
-# 后端测试 (Jest + Supertest) — 11 files, 534 tests
+# 后端测试 (Jest + Supertest) — 25 files, ~534 tests
 cd backend && npm test
 
-# H5 前端测试 (Vitest) — 10 files, 164 tests
+# H5 前端测试 (Vitest) — 10 files, ~164 tests
 cd frontend-h5 && npm run test
 
-# 后台管理测试 (Vitest) — 12 files, 230 tests
+# 后台管理测试 (Vitest) — 14 files, ~230 tests
 cd admin-dashboard && npm run test
 ```
 
@@ -255,6 +255,14 @@ youth-motivation-assessment/
 ### Development Environment
 
 - **No HTTPS**: Development environment does not use HTTPS. CORS_ORIGIN must match exactly (no wildcard relaxation).
+
+### Git Hooks
+
+- **Pre-commit / Pre-push**: Hooks exist in `scripts/git-hooks/` but are **not automatically installed**. Run:
+  ```bash
+  cp scripts/git-hooks/pre-commit .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit
+  cp scripts/git-hooks/pre-push .git/hooks/pre-push && chmod +x .git/hooks/pre-push
+  ```
 
 ### Code Quality
 
