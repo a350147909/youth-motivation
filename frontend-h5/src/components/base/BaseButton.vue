@@ -69,14 +69,17 @@ const handleClick = () => {
 $adventure-primary: #FF6B35;
 $adventure-secondary: #FFD93D;
 $adventure-bg: #FFF9F0;
+$adventure-primary-dark: #E85A2A;
 
 $challenge-primary: #3B82F6;
 $challenge-secondary: #06B6D4;
 $challenge-bg: #1E293B;
+$challenge-primary-dark: #2563EB;
 
 $professional-primary: #1E3A5F;
 $professional-secondary: #0D9488;
 $professional-bg: #F3F4F6;
+$professional-primary-dark: #152A45;
 
 $white: #ffffff;
 $black: #000000;
@@ -136,7 +139,7 @@ $black: #000000;
     box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
 
     &:hover:not(.is-disabled) {
-      background: darken($adventure-primary, 8%);
+      background: $adventure-primary-dark;
       box-shadow: 0 6px 20px rgba(255, 107, 53, 0.4);
       transform: translateY(-1px);
     }
@@ -161,7 +164,7 @@ $black: #000000;
     box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
 
     &:hover:not(.is-disabled) {
-      background: darken($challenge-primary, 8%);
+      background: $challenge-primary-dark;
       box-shadow: 0 6px 20px rgba(59, 130, 246, 0.4);
       transform: translateY(-1px);
     }
@@ -186,7 +189,7 @@ $black: #000000;
     box-shadow: 0 4px 15px rgba(30, 58, 95, 0.3);
 
     &:hover:not(.is-disabled) {
-      background: darken($professional-primary, 8%);
+      background: $professional-primary-dark;
       box-shadow: 0 6px 20px rgba(30, 58, 95, 0.4);
       transform: translateY(-1px);
     }

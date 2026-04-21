@@ -89,8 +89,10 @@ defineExpose({ expand, toggle })
 
 <style lang="scss" scoped>
 $adventure-primary: #FF6B35;
+$adventure-primary-dark: #D94E1F;
 $challenge-primary: #3B82F6;
 $professional-primary: #1E3A5F;
+$professional-primary-light: #2A4A73;
 
 .auth-section {
   margin: 24px 0;
@@ -140,7 +142,7 @@ $professional-primary: #1E3A5F;
   }
 
   &.adventure {
-    background: linear-gradient(135deg, $adventure-primary 0%, darken($adventure-primary, 15%) 100%);
+    background: linear-gradient(135deg, $adventure-primary 0%, $adventure-primary-dark 100%);
     box-shadow: 0 4px 15px rgba(255, 107, 53, 0.3);
     &:hover { box-shadow: 0 8px 25px rgba(255, 107, 53, 0.4); }
   }
@@ -152,7 +154,7 @@ $professional-primary: #1E3A5F;
   }
 
   &.professional {
-    background: linear-gradient(135deg, $professional-primary 0%, lighten($professional-primary, 10%) 100%);
+    background: linear-gradient(135deg, $professional-primary 0%, $professional-primary-light 100%);
     box-shadow: 0 4px 15px rgba(30, 58, 95, 0.3);
     &:hover { box-shadow: 0 8px 25px rgba(30, 58, 95, 0.4); }
   }

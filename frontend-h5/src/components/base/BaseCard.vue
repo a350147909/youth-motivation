@@ -49,6 +49,7 @@ $adventure-bg: #FFF9F0;
 $challenge-primary: #3B82F6;
 $challenge-secondary: #06B6D4;
 $challenge-bg: #1E293B;
+$challenge-bg-light: #2A3A4D;
 
 $professional-primary: #1E3A5F;
 $professional-secondary: #0D9488;
@@ -108,7 +109,7 @@ $white: #ffffff;
 }
 
 .theme-challenge {
-  background: lighten($challenge-bg, 5%);
+  background: $challenge-bg-light;
   color: $white;
   border-left: 4px solid $challenge-primary;
 

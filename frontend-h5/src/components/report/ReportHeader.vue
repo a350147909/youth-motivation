@@ -31,8 +31,10 @@ defineProps({
 
 <style lang="scss" scoped>
 $adventure-primary: #FF6B35;
+$adventure-primary-dark: #E85A2A;
 $challenge-primary: #3B82F6;
 $professional-primary: #1E3A5F;
+$professional-primary-light: #2A4A73;
 $challenge-text: var(--theme-challenge-text, #F8FAFC);
 
 .report-header {
@@ -77,7 +79,7 @@ $challenge-text: var(--theme-challenge-text, #F8FAFC);
   }
 
   &.adventure {
-    background: linear-gradient(135deg, $adventure-primary 0%, darken($adventure-primary, 10%) 100%);
+    background: linear-gradient(135deg, $adventure-primary 0%, $adventure-primary-dark 100%);
     color: white;
   }
 
@@ -87,7 +89,7 @@ $challenge-text: var(--theme-challenge-text, #F8FAFC);
   }
 
   &.professional {
-    background: linear-gradient(135deg, $professional-primary 0%, lighten($professional-primary, 15%) 100%);
+    background: linear-gradient(135deg, $professional-primary 0%, $professional-primary-light 100%);
     color: white;
   }
 }
