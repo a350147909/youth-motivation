@@ -4,6 +4,18 @@
  */
 
 /**
+ * Validate canvas width parameter
+ * @param {number} width - Canvas width in pixels
+ * @param {string} functionName - Name of the calling function for error messages
+ * @throws {Error} If width is not a positive finite number
+ */
+function validateCanvasWidth(width, functionName) {
+  if (typeof width !== 'number' || !Number.isFinite(width) || width <= 0) {
+    throw new Error(`${functionName}: canvasWidth must be a positive number`)
+  }
+}
+
+/**
  * Draw a rounded rectangle path
  * @param {CanvasRenderingContext2D} ctx
  * @param {number} x
@@ -76,8 +88,10 @@ export function wrapText(ctx, text, maxWidth) {
  * @param {string} versionName
  * @param {number} y
  * @param {number} canvasWidth
+ * @throws {Error} If canvasWidth is not a positive number
  */
 export function drawVersionBar(ctx, theme, versionCode, versionName, y, canvasWidth) {
+  validateCanvasWidth(canvasWidth, 'drawVersionBar')
   const cx = canvasWidth / 2
 
   ctx.fillStyle = theme.primary
@@ -102,8 +116,10 @@ export function drawVersionBar(ctx, theme, versionCode, versionName, y, canvasWi
  * @param {Object} theme
  * @param {number} y - Vertical position
  * @param {number} canvasWidth
+ * @throws {Error} If canvasWidth is not a positive number
  */
 export function drawTags(ctx, tags, theme, y, canvasWidth) {
+  validateCanvasWidth(canvasWidth, 'drawTags')
   if (!tags || tags.length === 0) return
 
   const pillHeight = 44
@@ -152,8 +168,10 @@ export function drawTags(ctx, tags, theme, y, canvasWidth) {
  * @param {Object} theme
  * @param {number} y - Vertical position of the bar center
  * @param {number} canvasWidth
+ * @throws {Error} If canvasWidth is not a positive number
  */
 export function drawScoreBar(ctx, score, maxScore, theme, y, canvasWidth) {
+  validateCanvasWidth(canvasWidth, 'drawScoreBar')
   const barWidth = canvasWidth * 0.6
   const barX = (canvasWidth - barWidth) / 2
   const barHeight = 16

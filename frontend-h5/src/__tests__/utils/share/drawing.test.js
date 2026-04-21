@@ -90,6 +90,22 @@ describe('drawing.js', () => {
       expect(ctx.fillRect).toHaveBeenCalledWith(0, 100, 300, 8)
       expect(ctx.fillText).not.toHaveBeenCalled()
     })
+
+    it('should throw for invalid canvasWidth', () => {
+      const ctx = createMockCtx()
+      const theme = { primary: '#FF6B35' }
+
+      expect(() => drawVersionBar(ctx, theme, 'E', '儿童版', 100, undefined))
+        .toThrow('drawVersionBar: canvasWidth must be a positive number')
+      expect(() => drawVersionBar(ctx, theme, 'E', '儿童版', 100, 0))
+        .toThrow('drawVersionBar: canvasWidth must be a positive number')
+      expect(() => drawVersionBar(ctx, theme, 'E', '儿童版', 100, -100))
+        .toThrow('drawVersionBar: canvasWidth must be a positive number')
+      expect(() => drawVersionBar(ctx, theme, 'E', '儿童版', 100, NaN))
+        .toThrow('drawVersionBar: canvasWidth must be a positive number')
+      expect(() => drawVersionBar(ctx, theme, 'E', '儿童版', 100, Infinity))
+        .toThrow('drawVersionBar: canvasWidth must be a positive number')
+    })
   })
 
   describe('drawTags', () => {
@@ -112,6 +128,23 @@ describe('drawing.js', () => {
       expect(ctx.fill).toHaveBeenCalled()
       expect(ctx.fillText).toHaveBeenCalledTimes(2)
     })
+
+    it('should throw for invalid canvasWidth', () => {
+      const ctx = createMockCtx()
+      const theme = { primary: '#FF6B35' }
+      const tags = ['tag1']
+
+      expect(() => drawTags(ctx, tags, theme, 100, undefined))
+        .toThrow('drawTags: canvasWidth must be a positive number')
+      expect(() => drawTags(ctx, tags, theme, 100, 0))
+        .toThrow('drawTags: canvasWidth must be a positive number')
+      expect(() => drawTags(ctx, tags, theme, 100, -100))
+        .toThrow('drawTags: canvasWidth must be a positive number')
+      expect(() => drawTags(ctx, tags, theme, 100, NaN))
+        .toThrow('drawTags: canvasWidth must be a positive number')
+      expect(() => drawTags(ctx, tags, theme, 100, Infinity))
+        .toThrow('drawTags: canvasWidth must be a positive number')
+    })
   })
 
   describe('drawScoreBar', () => {
@@ -128,6 +161,22 @@ describe('drawing.js', () => {
         150,
         expect.any(Number)
       )
+    })
+
+    it('should throw for invalid canvasWidth', () => {
+      const ctx = createMockCtx()
+      const theme = { primary: '#FF6B35', secondary: '#FF8C5A' }
+
+      expect(() => drawScoreBar(ctx, 85, 100, theme, 100, undefined))
+        .toThrow('drawScoreBar: canvasWidth must be a positive number')
+      expect(() => drawScoreBar(ctx, 85, 100, theme, 100, 0))
+        .toThrow('drawScoreBar: canvasWidth must be a positive number')
+      expect(() => drawScoreBar(ctx, 85, 100, theme, 100, -100))
+        .toThrow('drawScoreBar: canvasWidth must be a positive number')
+      expect(() => drawScoreBar(ctx, 85, 100, theme, 100, NaN))
+        .toThrow('drawScoreBar: canvasWidth must be a positive number')
+      expect(() => drawScoreBar(ctx, 85, 100, theme, 100, Infinity))
+        .toThrow('drawScoreBar: canvasWidth must be a positive number')
     })
   })
 })

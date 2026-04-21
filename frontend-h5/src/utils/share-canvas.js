@@ -136,7 +136,7 @@ async function drawMagazineLayout(ctx, theme, result, reportUrl, version, option
   }
 
   if (version !== 'combo' && result.score !== null) {
-    drawScoreBar(ctx, result.score, options.maxScore, theme, 590)
+    drawScoreBar(ctx, result.score, options.maxScore, theme, 590, CANVAS_WIDTH)
   }
 
   if (reportUrl) {
